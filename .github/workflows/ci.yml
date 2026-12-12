@@ -39,7 +39,12 @@ jobs:
 
       - name: Check documentation links
         working-directory: .
-        run: python3 scripts/check-docs.py
+        run: |
+          python3 scripts/check-docs.py
+          sh scripts/test-install.sh
+          python3 -m venv "$RUNNER_TEMP/docs"
+          "$RUNNER_TEMP/docs/bin/pip" install Markdown==3.9
+          "$RUNNER_TEMP/docs/bin/python" scripts/build-docs.py "$RUNNER_TEMP/site"
 
       - name: Install Rust toolchain (rust-toolchain.toml)
         run: rustup show active-toolchain
@@ -70,7 +75,7 @@ jobs:
         env:
           NAVHUB_SERVICES_TEST_URL: postgres://postgres:ci_ephemeral@127.0.0.1:5432/navhub_services_test
         run: |
-          cargo test --locked -- --ignored handlers::services:: handlers::fleet:: handlers::portal::
+          cargo test --locked -- --ignored handlers::api_keys:: integrations:: resources:: handlers::services:: handlers::fleet:: handlers::portal::
 
       - name: Check agent
         working-directory: agent
@@ -82,6 +87,10 @@ jobs:
       - name: Test backup heartbeat
         working-directory: .
         run: ./scripts/test-backup-heartbeat.sh
+
+      - name: Test NavHub skill
+        working-directory: .
+        run: python3 -B -m unittest discover -s skills/navhub/tests
 
       - name: Test Docker discovery
         working-directory: .
@@ -148,6 +157,16 @@ jobs:
 
       - name: Build static demo
         run: npm run build:demo
+
+      - name: Test extension and offline dashboards
+        env:
+          BROWSER_CHANNEL: chrome
+        run: |
+          node ../scripts/update-navhub-catalog.mjs --check
+          node --test ../extension/links.test.mjs
+          node scripts/operations.mjs
+          node scripts/scenes.mjs
+          node scripts/scenes-sync.mjs
 
       - name: Test browser and native client layouts
         env:

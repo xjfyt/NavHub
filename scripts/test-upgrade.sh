@@ -62,9 +62,9 @@ sql navhub <"$work/fields.sql" >"$work/before"
 start_app navhub "$candidate"
 sql navhub <"$work/fields.sql" >"$work/after"
 test -s "$work/before" && cmp "$work/before" "$work/after"
-test "$(sql navhub <<< 'SELECT max(version) FROM _sqlx_migrations')" -ge 47
-for table in service_entries service_pauses service_jobs service_samples \
-             service_alerts fleet_backup_runs fleet_devices fleet_traffic fleet_samples fleet_events service_spaces service_space_items \
+test "$(sql navhub <<< 'SELECT max(version) FROM _sqlx_migrations')" -ge 50
+for table in personal_api_keys service_entries service_pauses service_jobs service_samples \
+             resource_observations automation_channels service_alerts fleet_backup_runs fleet_devices fleet_traffic fleet_samples fleet_events service_spaces service_space_items \
              service_space_readers service_edges service_portals service_portal_items; do
   test "$(sql navhub <<< "SELECT count(*) FROM $table")" = 0
 done
