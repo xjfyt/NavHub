@@ -1,0 +1,121 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>服务中心 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" aria-current=page>服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="服务中心">服务中心</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>frontend/src/services/</code> — 目录、网络选择、服务详情与编辑
+- <code>backend/src/handlers/services/</code> — 成员权限、调度、历史和共享
+- <code>backend/migrations/038_services.sql</code> — 目录、维护记录、任务和样本</p>
+<p><strong>维护提示</strong> — 更改可见字段、探测策略或保留时间时一起更新<a href="02-targets.html">探测目标配置</a>
+<strong>最后验证</strong> — 2026-12-12</p>
+</blockquote>
+<p><a href="06-spaces.html">空间与巡检</a> · <a href="03-connectors.html">集成与发现</a> · <a href="04-fleet.html">设备与事件</a> · <a href="05-portal.html">拓扑与发布</a></p>
+<h2 id="一从导航到服务">一、从导航到服务</h2>
+<p>有访问权限的成员登录后点击左侧启动器上方的脉搏图标，或在桌面空白处右击，选择「服务中心」。管理员也可以在管理后台打开同一份目录。新安装和旧库升级均从空目录开始。自托管实例的访客无权访问。公开演示使用独立的模拟数据。</p>
+<p><a href="../../02-getting-started/04-first-workspace.html">从相册入口到第一台受监控的主机</a>演示了完整配置。</p>
+<p><img alt="本机服务中心与服务详情" src="../../assets/navhub-services.png" /></p>
+<ol>
+<li>右击一个网站图标，选择「加入服务中心」。复制名称、分类和地址路径，去除查询参数和锚点。若网站依赖这些参数，请核对地址后再保存。也可在「添加服务 → 从桌面网站填入」搜索名称、域名或文件夹，选择一项填入表单。替换已有外网地址时会请求确认并解除原外网检查目标，保存前不会写入服务。</li>
+<li>填写外网或内网入口，至少保留一个。入口用于点击打开网站。只填写入口不会触发服务器端检查。服务与原图标独立，修改或删除一方不会改写另一方。</li>
+<li>需要监控时，由部署者在服务器配置<a href="02-targets.html">受信任目标</a>，重启应用。管理员在编辑表单选择对应目标，保存后等待采样或点击「立即检查」。只有配置了相应入口才能绑定该方向的目标。</li>
+<li>通过搜索、分类和状态筛选定位服务。「需关注」包含待检查、响应慢、不可用、数据过期以及当前入口证书剩余 14 天及以内的情况。选择卡片查看详情，按需展开最近记录。勾选「维护中」暂停该服务的检查，恢复后等待新样本。</li>
+</ol>
+<h3 id="1在桌面上排查问题">1、在桌面上排查问题</h3>
+<ul>
+<li>点击左侧的正常数、需关注数筛选服务。点总数清空搜索、分类和状态条件。单击列表选择服务，点击行尾箭头直接打开对应网站。选中行后，可以用上下方向键切换服务或跨页。</li>
+<li>右侧显示当前服务的内外网读数。拥有管理权限且绑定了目标时，响应时间图按采样时刻显示最近的检查，外网为蓝线，内网为青线。移动指针读取采样值。键盘聚焦图表后按左右方向键逐个查看，Home 和 End 跳至最早和最新记录。失败或无效读数不会被绘制为 0 毫秒。</li>
+<li>可用率按下文主目标口径统计，底部色条对应最近的检查记录。点击展开查看每条记录的方向、时间和响应结果。桌面窗口可放大和还原。窄窗口自动改为上下布局。</li>
+<li>新建空目录可直接添加首个服务，管理员也可从 Docker 清单导入。空空间可选择已有服务。只读成员可返回全部服务查看各自有权访问的条目。</li>
+</ul>
+<p><img alt="深色主题的响应曲线与可用率" src="../../assets/navhub-services-dark.png" /></p>
+<h2 id="二内外网与可见性">二、内外网与可见性</h2>
+<p>自动模式将本次访问 NavHub 的主机名与 <code>services.local_hosts</code> 做精确匹配。匹配时选择内网，缺少内网入口时回退到外网。其他主机默认外网，仅内网服务需手动切换才能打开。若家中和外出都用同一域名访问，自动模式无法区分网络，可切换到「内网」或「外网」。选择按浏览器和账号保存。</p>
+<p>两个检查从部署 NavHub 的服务器发起，结果反映服务器到目标的路径。即使目标标为可用，访问设备仍需具备相应的网络和账户权限。要判断真正的公网可达性，应从另一网络观察。</p>
+<p>管理员和超级管理员始终有权进入。未设置 <code>services.allowed_user_ids</code> 时，所有已登录的非访客成员可用。配置后，普通成员还需已关联 SSO 且本地 UUID 在名单中。空名单仅允许管理员。下表的普通成员指满足访问条件的成员。</p>
+<table>
+<thead>
+<tr>
+<th>使用者</th>
+<th>管理范围</th>
+<th>读取范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未登录或访客</td>
+<td>无</td>
+<td>无</td>
+</tr>
+<tr>
+<td>普通成员</td>
+<td>自建私有入口</td>
+<td>自建服务及已共享服务的授权入口和状态摘要</td>
+</tr>
+<tr>
+<td>管理员</td>
+<td>自建服务，可绑定目标并共享</td>
+<td>自有服务详情，其他人共享的摘要</td>
+</tr>
+<tr>
+<td>超级管理员</td>
+<td>另可管理所有共享服务</td>
+<td>无权读取其他人的私有目录</td>
+</tr>
+</tbody>
+</table>
+<p>开启共享时检查名称、描述和地址是否适合所有能访问服务中心的成员。内网入口需要单独勾选，默认隐藏内网地址及对应状态。只读成员看不到探测目标、历史、耗时、业务指标或失败原因。取消共享后，其他成员下一次获取目录时移除该项。成员已看到或保存的地址无法追回。授权仍应在目标系统独立控制。</p>
+<h2 id="三状态与统计口径">三、状态与统计口径</h2>
+<table>
+<thead>
+<tr>
+<th>状态</th>
+<th>判定与处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未监控 / 待检查</td>
+<td>没绑定目标、尚未采样或无法判断。管理者可核对目标和失败原因</td>
+</tr>
+<tr>
+<td>可用 / 响应慢</td>
+<td>检查成功，耗时达到 1 秒计为慢，两者均计为可用</td>
+</tr>
+<tr>
+<td>不可用</td>
+<td>连接、超时或 HTTP 检查失败。对照另一入口和上游服务日志</td>
+</tr>
+<tr>
+<td>数据过期</td>
+<td>最近结果超过三个检查周期，检查后台任务和数据库连通性</td>
+</tr>
+<tr>
+<td>维护中</td>
+<td>排除本次维护期间采样，其他服务仍可继续使用同一目标</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>可用率按主目标最近 24 小时、7 天、30 天的成功样本占有效样本比例计算，优先外网探测，未绑定时采用内网探测。未知样本和维护期不参与统计。缺少有效样本时显示空值。采样间隙不能换算成精确停机时长。</li>
+<li>每个方向最多返回最近 24 个样本。重新绑定后从绑定时间起算，同一 ID 改变类型或 URL 时使用独立的采样标识。检查间隔最短 30 秒，手动请求按目标限制为 15 秒一次。任务按目标合并，多实例需保持相同配置。</li>
+<li>服务中心打开或桌面加载了「服务概览」组件时，目录在页面可见期间定期刷新，间隔 30 秒。手动检查是异步请求，界面会在提交后再次读取。已经进入执行阶段的单次检查可能在暂停后完成。</li>
+<li>样本按目标共用，保留约 30 天。删除服务移除目录和维护记录，已收集的目标样本按保留期清理。个人导出包含本人可导出的服务入口，不包含检查目标、凭据和历史。完整恢复需要数据库备份及部署配置。</li>
+</ul>
+<h2 id="四验收与排查">四、验收与排查</h2>
+<ol>
+<li>没有可选目标时，检查管理员角色和部署配置。容器内的回环地址不能用于此类检查。NavHub 自身的探活接口为 <code>/api/healthz</code>，就绪接口为 <code>/api/readyz</code>。</li>
+<li>检查保存和重检操作可在审计日志中按「服务中心」筛选。若探测被拒绝，先核实地址和授权，避免扩大网段范围。</li>
+<li>使用普通账号验证私有条目不可见，共享后只能看到授权内容。旧版升级前参阅<a href="../../07-deployment/04-upgrade.html">升级说明</a>。</li>
+</ol>
+<hr />
+<ul>
+<li><a href="../03-api/01-overview.html">接口说明</a></li>
+<li><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/docs/09-archive/plans/2026-12-12-navhub-services.md">实施计划</a></li>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

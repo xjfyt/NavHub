@@ -1,0 +1,149 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>服务依赖、公开状态页与 Webhook · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" aria-current=page>服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="服务依赖公开状态页与-webhook">服务依赖、公开状态页与 Webhook</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>backend/migrations/041_portal.sql</code> — 个人依赖、公开配置和自动撤销
+- <code>backend/src/handlers/portal/</code> — 权限校验、状态投影、页面与投递
+- <code>frontend/src/services/portal/</code> — 依赖图、影响范围与状态页编辑</p>
+<p><strong>维护提示</strong> — 调整共享策略、公开字段、投递条件或迁移时同步更新本文和权限测试
+<strong>最后验证</strong> — 2026-12-12</p>
+</blockquote>
+<h2 id="一沿依赖排查故障">一、沿依赖排查故障</h2>
+<p>在<a href="01-overview.html">服务中心</a>打开「拓扑与发布」。每位获准进入服务中心的成员都有独立的关系图，可引用当前可见的个人或共享服务。切换空间不改变依赖关系。</p>
+<p><img alt="本机服务依赖与影响范围" src="../../assets/navhub-topology.png" /></p>
+<p>以相册为例，选择「相册」作为当前服务，选择「数据库」作为上游，点击「添加依赖」。再选择「内网入口」作为当前服务，把「相册」添加为上游。回到「相册」后会看到以下路径。</p>
+<pre><code class="language-text">数据库 → 相册 → 内网入口
+</code></pre>
+<ul>
+<li>箭头从提供服务的一方指向依赖它的一方。点击上下游节点可切换当前服务。节点旁的关闭按钮只解除一条关系。</li>
+<li>「需关注的上游」列出响应慢、不可用、过期或维护中的直接和间接依赖。「可能影响的下游」包括所有沿箭头可到达的服务。依赖只表达潜在影响，服务是否可用仍由采样决定。</li>
+<li>优先展示外网采样，未绑定外网时采用可见的内网采样。可访问性以 NavHub 后端所在网络为准。</li>
+<li>每位成员最多设置 500 条关系。服务端拒绝自引用、循环依赖和不可见的服务。删除服务时会删除相关依赖，取消共享时会删除其他成员涉及该服务的关系。</li>
+</ul>
+<h2 id="二发布最小状态摘要">二、发布最小状态摘要</h2>
+<p>配置 <a href="../../02-getting-started/04-first-workspace.html#三限制服务中心访问"><code>services.allowed_user_ids</code></a> 后，包括空数组在内，公开状态页、发布和状态页 Webhook 均停用。已有设置会保留。以下发布步骤仅适用于未设置该项的实例。</p>
+<p>每位管理员可维护一个状态页。默认没有公开内容。普通成员没有发布权限，管理员只能发布自己管理的共享服务，超级管理员还可发布其他管理员的共享服务。</p>
+<ol>
+<li>在编辑服务时填写外网入口，绑定<a href="02-targets.html">受信任的外网检查</a>，并开启「共享给登录成员」。共享给登录成员后仍需单独发布才能公开。</li>
+<li>打开「拓扑与发布」中的「管理公开状态页」。填写公开标题，勾选 1 至 32 项，单独为每项填写公开名称。名称必须唯一，标题和名称各限 50 个字符。不要填写真实主机名、内部地址、账户或凭据。</li>
+<li>点击「发布状态页」并确认。用「查看状态页」或「复制链接」获得地址。建议在未登录窗口检查对外展示，再决定是否分发链接。</li>
+<li>「更新发布」保留原链接，更新后原有读者也能查看新内容。「撤销发布」使后续请求返回 404，重新发布会生成新链接。如遇配置冲突，用「重新读取配置」获取已保存版本，此操作会丢弃未保存的输入。</li>
+</ol>
+<p>公开地址为 <code>/status/{id}</code>。任何持有链接的人都可访问。页面只展示标题、另填的服务名称、外网状态及正常项计数。访问地址、内网状态、服务原名、描述、拓扑、业务指标、诊断原因和历史均不输出。服务器生成 HTML，禁止脚本和第三方资源，每分钟自动刷新一次。反向代理应保留 <code>Cache-Control: no-store</code>，并把 <code>/status/</code> 转给 NavHub 后端。静态演示站点不提供此能力。</p>
+<table>
+<thead>
+<tr>
+<th>变化</th>
+<th>状态页行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>暂停检查</td>
+<td>显示维护中</td>
+</tr>
+<tr>
+<td>未采样、超出三个检查周期、目标配置缺失</td>
+<td>显示暂无数据</td>
+</tr>
+<tr>
+<td>同一目标 ID 改变 URL 或类型</td>
+<td>新目标状态受原发布记录限制，需更新发布后才可展示</td>
+</tr>
+<tr>
+<td>取消共享、修改外网入口、切换外网检查或删除服务</td>
+<td>自动移除该项，重新共享不会自动恢复公开</td>
+</tr>
+<tr>
+<td>没有剩余项目</td>
+<td>链接暂停并返回 404。需要永久废弃原链接时选择撤销发布</td>
+</tr>
+<tr>
+<td>发布者失去管理员身份，或超级管理员降为普通管理员</td>
+<td>删除该发布者的状态页</td>
+</tr>
+</tbody>
+</table>
+<p>已加载的内容可能在下次刷新前保留。已发送或已保存的副本无法撤回。状态页与 NavHub 同机运行，主机或网络整体离线时应另配独立监控。</p>
+<h2 id="三授权-webhook">三、授权 Webhook</h2>
+<p>仅在部署者已配置接收端且超级管理员明确勾选时启用。状态页管理者不能在浏览器指定接收目标。未启用时没有相关外发请求。</p>
+<table>
+<thead>
+<tr>
+<th>部署环境变量</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NAVHUB_PORTAL_WEBHOOK</code></td>
+<td>由部署者控制的 HTTPS 域名和路径，如 <code>https://alerts.example.org/navhub</code>。不接受用户名、密码、查询参数、片段或 IP 字面量</td>
+</tr>
+<tr>
+<td><code>NAVHUB_PORTAL_TOKEN</code></td>
+<td>接收端专用的随机 Bearer 令牌，16 至 4096 个可打印且不含空白的 ASCII 字符。仅通过后端密钥管理设施提供</td>
+</tr>
+</tbody>
+</table>
+<p>部署时把两个变量显式传入应用容器，所有副本保持一致。更新或轮换变量后重启应用。接收端需验证令牌和请求体，并按 <code>Idempotency-Key</code> 去重。投递前会校验解析结果并固定连接地址，拒绝私网或特殊地址，不跟随跳转，不使用系统代理。请勿设置标准输出日志记录 Authorization 头。</p>
+<p>在「管理公开状态页」开启「发布及状态变化时发送 Webhook」，确认发布后，接收端将收到 <code>POST</code> 的 JSON 摘要。可点击「重新读取配置」查看上次送达时间或连续失败次数。示例如下。</p>
+<pre><code class="language-json">{
+  &quot;title&quot;: &quot;家庭服务&quot;,
+  &quot;services&quot;: [
+    { &quot;alias&quot;: &quot;照片&quot;, &quot;status&quot;: &quot;up&quot; },
+    { &quot;alias&quot;: &quot;影音&quot;, &quot;status&quot;: &quot;maintenance&quot; }
+  ]
+}
+</code></pre>
+<p>状态枚举为 <code>up</code>、<code>slow</code>、<code>down</code>、<code>maintenance</code> 和 <code>unknown</code>。首次发布或更新发布后会推送一次，随后通常每 30 秒检查变化。相同摘要不重复发送，短暂变化可能被合并。单次投递最多 6 秒，收到 2xx 视为送达。失败后按 30 秒起步、上限 15 分钟的退避策略重试。重试同一摘要会复用投递键，新摘要替代旧的待发内容。</p>
+<p>关闭发送并更新发布，或撤销整页，可停用后续投递。已经发出的请求无法取消。设置接收端只影响已明确启用的公开摘要，不包含个人服务、设备指标和拓扑关系。</p>
+<h2 id="四接口与验收">四、接口与验收</h2>
+<table>
+<thead>
+<tr>
+<th>请求</th>
+<th>权限与结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/portal/edges</code></td>
+<td>登录成员读取个人的可见依赖</td>
+</tr>
+<tr>
+<td><code>PUT</code> 或 <code>DELETE /api/portal/edges/{consumer}/{provider}</code></td>
+<td>登录成员添加或解除一条依赖，成功返回 204</td>
+</tr>
+<tr>
+<td><code>GET /api/portal</code></td>
+<td>管理员读取本人发布设置及是否可启用 Webhook</td>
+</tr>
+<tr>
+<td><code>PUT /api/portal</code></td>
+<td>管理员提交 <code>title</code>、<code>items</code>、<code>webhook</code>、<code>revision</code>。每个项目包含 <code>entryId</code> 和 <code>alias</code>，首次发布版本为 null，更新时须提交当前版本</td>
+</tr>
+<tr>
+<td><code>DELETE /api/portal</code></td>
+<td>管理员撤销自己的状态页，返回 204</td>
+</tr>
+<tr>
+<td><code>GET /status/{id}</code></td>
+<td>无需登录。无有效公开项目时返回 404</td>
+</tr>
+</tbody>
+</table>
+<p>发布和撤销写入 <code>service</code> 类别下的 <code>portal.publish</code> 与 <code>portal.revoke</code> 审计事件，不记录公开地址和凭据。</p>
+<p>在后端目录运行 <code>cargo test --locked handlers::portal</code>。如已准备独立的本机 <code>navhub_services_test</code> 数据库并设置 <code>NAVHUB_SERVICES_TEST_URL</code>，增加 <code>-- --include-ignored</code> 可验证并发依赖、共享撤回、重新发布、降权、换址隔离与投递重试。在前端目录运行 <code>npx vitest run src/services/portal</code>。本轮使用隔离数据库、模拟接收端与 Edge 合成目录，未向真实 Webhook 地址发送请求。</p>
+<hr />
+<ul>
+<li><a href="01-overview.html">服务中心</a></li>
+<li><a href="02-targets.html">目标与只读集成</a></li>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

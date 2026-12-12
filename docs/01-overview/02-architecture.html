@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>系统架构 · NavHub</title><link rel="stylesheet" href="../style.css"><script defer src="../site.js"></script></head>
+<body><header><a href="../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../config.html">配置生成器</a><a href="../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../index.html" >NavHub 文档中心</a><a href="../overview.html" >NavHub</a><a href="../01-overview/01-introduction.html" >项目简介</a><a href="../01-overview/02-architecture.html" aria-current=page>系统架构</a><a href="../01-overview/03-tech-stack.html" >技术栈</a><a href="../02-getting-started/01-build.html" >开发指南</a><a href="../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../03-config/01-config-file.html" >配置文件</a><a href="../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../03-config/03-i18n.html" >语言与文案</a><a href="../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../04-modules/07-services/01-overview.html" >服务中心</a><a href="../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../07-deployment/01-docker.html" >Docker 部署</a><a href="../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="系统架构">系统架构</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>backend/src/main.rs</code> — 应用启动、静态文件托管与后台任务
+- <code>backend/src/routes.rs</code> — 接口和鉴权中间件
+- <code>frontend/src/components/Shell.tsx</code> — 桌面与后台入口</p>
+<p><strong>维护提示</strong> — 更新数据流、登录、存储或构建链路时同步维护
+<strong>最后验证</strong> — 2026-12-12（路由、构建和本地部署）</p>
+</blockquote>
+<h2 id="一入口与数据">一、入口与数据</h2>
+<p>浏览器请求同一服务的页面、资源和 API。开发时 Vite 转发后端路径。生产模式下 Rust 服务直接托管前端产物。</p>
+<table>
+<thead>
+<tr>
+<th>路径</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code>、<code>/assets/</code>、<code>/brands/</code></td>
+<td>页面、构建产物、离线品牌图形</td>
+</tr>
+<tr>
+<td><code>/auth/</code></td>
+<td>OIDC、密码登录、退出和会话检查</td>
+</tr>
+<tr>
+<td><code>/api/</code></td>
+<td>工作区、偏好、资源、组件、管理和健康探针</td>
+</tr>
+<tr>
+<td><code>/uploads/</code></td>
+<td>使用稳定路径读取对象存储中的资源</td>
+</tr>
+</tbody>
+</table>
+<h2 id="二认证和写入">二、认证和写入</h2>
+<p>浏览器通过 HttpOnly Cookie 携带会话标识，服务端使用 Redis 存放会话与临时状态。服务公开地址为 HTTPS 时使用安全 Cookie。接口依据身份与资源归属重新检查权限。推送分类的写权限取决于角色、目标与共享配置。见<a href="../04-modules/01-auth/02-permissions.html">权限模型</a>。</p>
+<p>PostgreSQL 保存业务数据。拖动先在前端预览，服务端以分类为单位加锁并在同一事务完成跨组移动及文件夹更新。见<a href="../04-modules/06-grid/01-overview.html">网格与撤销</a>。</p>
+<h2 id="三资源和任务">三、资源和任务</h2>
+<p>S3 兼容桶保存上传与抓取的对象。壁纸预览由服务端受限解码后写入 PostgreSQL。后台任务还负责来源抓取、过期消息、审计和整理记录清理。部署和缓存策略分别见<a href="../07-deployment/01-docker.html">Docker</a>及<a href="../04-modules/04-frontend/04-wallpapers.html">壁纸</a>。</p>
+<hr />
+<ul>
+<li><a href="../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

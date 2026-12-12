@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>磁盘健康与 SMART 告警 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" aria-current=page>磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="磁盘健康与-smart-告警">磁盘健康与 SMART 告警</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>agent/smart_stats.py</code> — 宿主机按指定磁盘运行只读查询并生成摘要
+- <code>agent/src/smart.rs</code>、<code>agent/src/snapshot.rs</code> — 校验字段、文件大小和时效
+- <code>backend/src/handlers/fleet/stats.rs</code>、<code>backend/src/handlers/fleet/events.rs</code> — 校验上报和合并事件
+- <code>frontend/src/services/monitor/Disks.tsx</code> — 磁盘卡片与缺测状态</p>
+<p><strong>维护提示</strong> — 修改字段时同步更新生成脚本、两端校验、卡片和测试。保留旧采集器无磁盘信息时的未知状态。
+<strong>最后验证</strong> — 2026-12-12，OrbStack Linux 容器及桌面 Edge。使用合成样本，未访问真实硬盘或生产主机。</p>
+</blockquote>
+<h2 id="一先区分健康和容量">一、先区分健康和容量</h2>
+<p>打开「服务中心 → 监控面板 → 磁盘」。卡片顶部是主机最后一次上报时间，磁盘行内是各自的 SMART 采样时间。底部使用率来自主机采集器选择的挂载点。一个卷可能跨多块物理盘，容量和物理健康分别显示。</p>
+<p><img alt="磁盘面板示例，合成了通过、异常、需关注和未知四种情况" src="../../assets/navhub-disk.png" /></p>
+<table>
+<thead>
+<tr>
+<th>标识</th>
+<th>判定与处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>异常</td>
+<td>SMART 明确未通过，或 NVMe 的严重警告位非零。查看设备与事件中的磁盘告警及发生时间</td>
+</tr>
+<tr>
+<td>需关注</td>
+<td>SMART 通过，但 NVMe 累计介质错误非零、额定耐久度用量达到 100%，或备用空间低于设备阈值。此状态只在卡片提示，不触发故障告警</td>
+</tr>
+<tr>
+<td>通过</td>
+<td>收到明确通过结果且未触发上述规则。一次通过无法排除所有硬件故障</td>
+</tr>
+<tr>
+<td>未知</td>
+<td>未接入 SMART、设备不支持、休眠、读取失败或缺少判定字段。未知数值显示为短横线，实测零值保留</td>
+</tr>
+<tr>
+<td>已过期</td>
+<td>主机心跳无效、样本已超过 15 分钟，或采样时间超前本机时钟 60 秒以上。卡片仅保留上次读数</td>
+</tr>
+</tbody>
+</table>
+<p>NVMe 备用空间是设备预留容量比例，和卷的可用空间含义不同。图条最多显示满格，耐久度已用的原始数值允许大于 100%。介质错误按设备累计值显示。卡片不猜测 ATA 厂商自定义属性或剩余寿命。</p>
+<h2 id="二部署只读快照">二、部署只读快照</h2>
+<ol>
+<li>先升级 NavHub 和<a href="08-collector.html">独立采集器</a>。旧版只需保留原配置。确认 Linux <strong>宿主机</strong>已安装支持 JSON 输出的 smartmontools，并使用有读取权限的本地账户。不需要向采集容器授予设备访问权限、特权模式或 Docker Socket。</li>
+<li>确认磁盘路径及别名后，在宿主机执行下方示例。只列出已确认且授权查询的设备。不要对同一个 NVMe 控制器重复登记控制器和命名空间。</li>
+<li>在宿主机调度器中每 5 分钟更新一次快照，使用可信可执行文件搜索路径、脚本绝对路径和专用输出目录。目录和文件需要允许容器 UID 10001 读取，沿用 <a href="08-collector.html">Docker 快照权限设置</a>。脚本原子替换目标，权限最多为 0640。</li>
+<li>在 <code>collector.env</code> 中设置 <code>NAVHUB_SMART_FILE=/data/smart.json</code>。使用独立 Compose 时，默认数据目录已经只读挂载为 <code>/data</code>。重建采集器后核对控制台及磁盘卡片。</li>
+</ol>
+<pre><code class="language-sh">python3 -B agent/smart_stats.py \
+  --drive archive=/dev/sda --drive cache=/dev/nvme0 \
+  --output /srv/navhub-monitor/data/smart.json
+
+docker compose --env-file /etc/navhub/collector.env -f docker-compose.agent.yaml up -d --build --force-recreate
+</code></pre>
+<p>每台主机可指定 1 至 32 块磁盘，别名与设备路径分别唯一。别名长度为 1 至 32 个字符，以 ASCII 字母或数字开头，可包含点、下划线和短横线。别名会显示给设备所有人，避免使用设备序列号。仅支持 Linux 下的整盘 <code>/dev/sd…</code>、NVMe 控制器和命名空间。软件 RAID、需要特殊透传参数的控制器、虚拟机及云盘可能无法提供 SMART。</p>
+<p>脚本只查询指定设备，不枚举其他磁盘，不修改 SMART 设置，不启动自检。对 <code>/dev/sd…</code> 传入 <code>-n standby</code>，设备或桥接器是否支持低功耗检测取决于硬件。每块盘查询超时为 8 秒。脚本退出码 0 表示已写入且各盘都有明确判定，1 表示写入失败，2 表示参数错误或至少一块盘没有明确判定。即使某块盘不可读，也会尽量写入其他磁盘的结果及该盘的未知状态。检查结果应以文件中的各盘字段为准。</p>
+<h2 id="三数据边界和告警">三、数据边界和告警</h2>
+<p>快照使用 JSON 数组。每项必填 <code>name</code>、<code>protocol</code> 和 Unix 秒时间戳 <code>sampledAt</code>。可选字段只包含 <code>passed</code>、<code>temperature</code>、<code>hours</code>、<code>wear</code>、<code>criticalWarning</code>、<code>mediaErrors</code>、<code>spare</code>、<code>spareThreshold</code>。采集器仅接受绝对路径、非符号链接的普通文件，大小最多 16 KiB。文件和每条记录均须在 15 分钟内生成。格式错误、超龄或包含其他字段时整份 SMART 快照被跳过，主机其余数据照常上报。不要直接保存或上传 smartctl 的原始输出。</p>
+<p>服务端对异常磁盘按主机合并事件，以别名跟踪每块盘。收到同一别名明确、及时的通过结果时才移除该异常，所有异常都移除后结束事件。缺失、未知和过期读数均不能视为恢复。别名更改会影响判定，故障处置期间请保留原别名。请同步主机、服务器及桌面时钟。</p>
+<p>字段依据见 <a href="https://manpages.debian.org/trixie/smartmontools/smartctl.8.en.html">smartctl 手册</a>和 <a href="https://www.smartmontools.org/static/doxygen/nvmeprint_8cpp_source.html">smartmontools NVMe JSON 输出</a>。</p>
+<h2 id="四复测">四、复测</h2>
+<pre><code class="language-sh">python3 -B -W error agent/test_smart_stats.py
+(cd agent &amp;&amp; cargo test --locked smart::tests)
+(cd backend &amp;&amp; cargo test --locked handlers::fleet::stats::disk_tests)
+(cd frontend &amp;&amp; npx vitest run src/services/monitor/Disks.test.tsx)
+docker build --target test ./agent
+</code></pre>
+<p>上述单元测试只使用合成数据。实际运行效果取决于设备、桥接器和 smartmontools 版本，部署后应核对首份摘要。</p>
+<hr />
+<ul>
+<li><a href="09-monitor.html">监控面板</a></li>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

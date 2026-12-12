@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>空间、搜索和日常巡检 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" aria-current=page>空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="空间搜索和日常巡检">空间、搜索和日常巡检</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>backend/src/handlers/services/spaces.rs</code> — 空间访问、排序、版本和恢复事务
+- <code>frontend/src/services/</code> — 工作台、命令面板、模板和巡检规则
+- <code>frontend/src/widgets/ServiceWidget.tsx</code> — 桌面上的服务概览</p>
+<p><strong>维护提示</strong> — 变更角色、模板字段或状态阈值时，核对服务中心、组件与个人导出的可见范围
+<strong>最后验证</strong> — 2026-12-12（本机 Edge、隔离 PostgreSQL）</p>
+</blockquote>
+<h2 id="一建立工作空间">一、建立工作空间</h2>
+<p>在桌面打开「服务中心」，也可从管理后台进入。初次进入显示全部可见服务。先添加服务，再点「新建空间」。例如，给家人常用的照片、电影和下载服务建立「家庭影音」，给端口、存储和监控建立「基础设施」。</p>
+<p><img alt="从桌面查看服务目录与检查结果" src="../../assets/navhub-services.png" /></p>
+<ol>
+<li>从空白开始，或选择「家庭影音」「基础设施」「研发工具」。预设按当前可见服务的名称、分类、描述勾选候选项，请核对结果。不会自动扫描网络。</li>
+<li>选择服务、调整先后顺序并保存。在「服务概览」「巡检摘要」切换空间。浏览器按账号记录选择。依赖图、设备、集成和全局搜索不受当前空间筛选。</li>
+<li>「管理空间」可调整顺序、改名、导出或删除。删除一个空间不影响服务和其他空间。遇到并发更新冲突时，重新读取最新内容再操作。</li>
+</ol>
+<p>每人最多创建 32 个空间，名称最长 48 个字符，同一用户下忽略大小写判重。每个空间最多 256 个不同服务。管理员可按用户名邀请最多 50 名只读成员。协作空间只能加入已经共享的服务。成员看到的服务内容仍取决于原服务权限，原服务撤回共享后，成员再次读取时将看不到该服务。移除空间成员不会取消原服务的全员共享。请先确认适合全员访问，再共享服务。</p>
+<h2 id="二搜索与巡检">二、搜索与巡检</h2>
+<p>桌面和后台可按 <code>Alt + K</code>，也可使用 <code>⌘ + K</code> 或 <code>Ctrl + K</code>，浏览器保留快捷键时使用桌面右键菜单「全局搜索」。输入框和已打开的弹窗保留自己的键盘操作。可搜索网站、文件夹内网站、服务、空间和常用操作。用方向键切换，回车执行，Esc 退出。</p>
+<p><img alt="按名称检索服务和网站" src="../../assets/navhub-commands.png" /></p>
+<p>「巡检摘要」优先统计当前网络的检查结果，缺少样本时取另一侧。成功但慢的响应计入可用数，同时列入待查看项。维护中和未监控的服务单独统计。延迟取有权限读取的成功样本中位数。内外网分别检查失败、慢响应、数据过期、未知状态和证书到期风险。点击问题返回服务详情。</p>
+<p>有异常时按级别筛选，正常时可点选服务明细。导出的摘要包含当前空间的全部发现，不受级别筛选影响。</p>
+<p><img alt="巡检摘要与服务明细" src="../../assets/navhub-insights.png" /></p>
+<p>摘要由浏览器根据当前样本生成，不使用云端模型。导出的文本可能包含内部服务名和状态信息。需要长期趋势时查看服务详情中的可用率。检查从服务器发起，不能推断客户端一定能够访问。</p>
+<p>在可编辑分类选择「添加小组件 → 实时资讯 → 服务概览」，即可在桌面查看全部可见服务的统计，展开查看详情。组件预览只展示示例，实际添加后才读取登录账号的目录。页面可见时每 30 秒刷新，不会主动触发目标重检。访客看不到个人指标。</p>
+<p><img alt="服务概览组件显示本机四个服务的检查结果" src="../../assets/navhub-pulse.png" /></p>
+<h2 id="三模板导出与恢复">三、模板导出与恢复</h2>
+<p>在「管理空间」中选择「导出模板」。<code>navhub.space/1</code> 文件包含空间名和按序排列的名称、分类、描述、内外网 URL。<strong>地址保留链接参数和内网信息。</strong> 先检查内容，妥善保管文件。模板不含探测凭据、绑定、成员、历史、依赖和发布配置。</p>
+<p>从「新建空间 → 导入模板」选择不超过 2 MiB 的 JSON 文件。核对网址与数量，使用未占用的名称确认导入。服务端在同一个事务中新建空间和私有服务副本。格式错误或超出配额时整体失败。每次恢复都会创建独立服务，删除恢复出的空间仍需另行清理这些服务。导入后按需重新绑定受信任目标。</p>
+<p>完整迁移还需保存数据库、配置、凭据及对象存储，按<a href="../../07-deployment/02-backup-restore.html">备份与恢复</a>执行。</p>
+<hr />
+<ul>
+<li><a href="01-overview.html">服务中心</a></li>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

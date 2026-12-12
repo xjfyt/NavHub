@@ -1,0 +1,112 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>桌面工具与外部服务 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" aria-current=page>桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="桌面工具与外部服务">桌面工具与外部服务</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>frontend/src/widgets/tools.tsx</code> — 27 张工具卡、名称、配色与服务地址
+- <code>frontend/src/widgets/ToolPanel.tsx</code> — 输入、预览、处理与下载
+- <code>frontend/src/widgets/toolMath.ts</code> — 数字、文本清理和网页导出</p>
+<p><strong>维护提示</strong> — 更换第三方服务、输入限制或本机处理方式时同步更新
+<strong>最后验证</strong> — 2026-12-12（桌面 Edge 与单元测试）</p>
+</blockquote>
+<h2 id="一从组件库试用">一、从组件库试用</h2>
+<p>在可编辑分类的空白处右击，选择「添加小组件」。选中分类后搜索名称，点击「试用」打开详情。按 Esc 回到刚才的卡片，再按一次关闭组件库。在<a href="https://xjfyt.github.io/NavHub/">在线演示</a>中，右击空白处选择「浏览小组件」。</p>
+<p>工具卡保存到桌面后，点卡片打开工作区。页面只保存组件类型、位置和尺寸。输入内容与选取的文件随详情关闭而清除，需要保留时先复制或下载。</p>
+<h2 id="二本地处理">二、本地处理</h2>
+<table>
+<thead>
+<tr>
+<th>卡片</th>
+<th>操作</th>
+<th>范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文本工具、智能文本</td>
+<td>逐行去重、排序、去空行、转换大小写，批量提取邮箱和链接</td>
+<td>可撤销上一次清理。智能文本使用规则提取</td>
+</tr>
+<tr>
+<td>数字工具</td>
+<td>输入单个整数或由空格、逗号分隔的数字</td>
+<td>安全整数显示四种进制，多个数字显示合计与平均值</td>
+</tr>
+<tr>
+<td>加密工具</td>
+<td>生成 24 位随机密码，计算 UTF-8 文本的 SHA-256 摘要</td>
+<td>使用浏览器 Web Crypto。摘要不可逆，不提供文件加密。计算摘要需要 HTTPS 或本机环境</td>
+</tr>
+<tr>
+<td>办公辅助</td>
+<td>选择两个日期，编辑会议纪要</td>
+<td>日期差不含起始日，可下载文本</td>
+</tr>
+<tr>
+<td>文档处理、文档转换</td>
+<td>读取 TXT、Markdown、CSV 文件，另存为 TXT、Markdown 或 HTML</td>
+<td>本地读取上限 1 MiB，按纯文本显示，不执行输入的 HTML</td>
+</tr>
+<tr>
+<td>图片工具、图片编辑器、智能图像处理、证件照</td>
+<td>选择图片，调整尺寸、亮度、饱和度，导出 PNG、JPEG 或 WebP</td>
+<td>一寸为 295 × 413，二寸为 413 × 579。证件照按比例裁切，抠图需打开外部服务</td>
+</tr>
+<tr>
+<td>视频工具、音频工具</td>
+<td>本地循环播放、变速试听，视频可导出当前帧</td>
+<td>解码能力取决于浏览器。在线剪辑需要另行选择文件</td>
+</tr>
+<tr>
+<td>思维导图、数据图表</td>
+<td>每行一项，实时排版并导出 SVG</td>
+<td>导图支持中心主题与九个分支。条形图最多十项，数值需非负</td>
+</tr>
+<tr>
+<td>小红书模板、图片模板、PPT 模板、H5 网页模板</td>
+<td>修改标题、副标题和配色</td>
+<td>前三种分别生成竖版、方形、宽屏 SVG 封面。H5 导出单页 HTML，完整幻灯片模板可在外站选择</td>
+</tr>
+</tbody>
+</table>
+<h2 id="三在线服务与数据边界">三、在线服务与数据边界</h2>
+<table>
+<thead>
+<tr>
+<th>卡片</th>
+<th>需要外部服务的操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>翻译</td>
+<td>选择译入语言，点击「发送到 Google 翻译」时，原文与目标语言随网址传给 Google，可能出现在浏览记录中</td>
+</tr>
+<tr>
+<td>论文助手</td>
+<td>点击搜索时，将关键词传给 Google 学术。也可以复制阅读问题</td>
+</tr>
+<tr>
+<td>AI 助手、AI PPT、AI 写作、AI 一键绘图、文档对话</td>
+<td>在卡片内整理需求、复制提示词，再打开选定服务粘贴。模型生成、文档上传和账号认证均在服务商网站进行</td>
+</tr>
+<tr>
+<td>PDF 工具箱</td>
+<td>直接打开 <a href="https://www.ilovepdf.com/zh-cn">iLovePDF</a> 的合并、拆分、压缩或转换页面，在该页选择文件</td>
+</tr>
+</tbody>
+</table>
+<p>底部的服务按钮仅打开新窗口，不会自动传入已选文件或编辑器内容。外部网站可能要求登录、付费或限制地区。涉及敏感材料时，请优先使用上表列出的本地处理步骤。NavHub 无需配置第三方模型密钥。</p>
+<h2 id="四复测">四、复测</h2>
+<p>在 <code>frontend</code> 目录执行 <code>npm test -- src/widgets/catalog.test.ts</code> 和 <code>npm run build &amp;&amp; node scripts/widgets.mjs</code>。浏览器脚本使用合成工作区，检查预览期间的写入和外部请求、摘要结果、图表下载、证件照画布、组件尺寸、添加后展开及新闻切换备用来源。</p>
+<hr />
+<ul>
+<li><a href="01-overview.html">返回小组件系统</a></li>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

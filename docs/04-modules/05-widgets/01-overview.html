@@ -1,0 +1,132 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>小组件系统 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" aria-current=page>小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="小组件系统">小组件系统</h1>
+<blockquote>
+<p><strong>维护提示</strong> — 增减小组件、调整交互、修改尺寸映射或保存与缓存策略时同步更新本文档。
+<strong>最后验证</strong> — 2026-12-12（核对注册表、尺寸映射、天气接口、自动保存队列及单元测试）</p>
+</blockquote>
+<h2 id="一添加与使用">一、添加与使用</h2>
+<p>桌面空白处右击，选择「添加小组件」。左侧列表与右侧预览联动，分类内可搜索名称、别名、简介或英文标识。点击「小 / 中 / 大」查看卡片尺寸，在底部选定可编辑的分类，点击卡片上的「添加」。只读演示中隐藏添加操作。</p>
+<p><img alt="组件库中的尺寸预览和分类选择" src="../../assets/navhub-widgets.png" /></p>
+<p>共 62 种卡片。「精选」是跨分类选单。带「试用」按钮的 45 种可以在预览中打开详情，试用改动不会保存。组件库只在预览靠近可视区域时挂载磁贴，避免同时启动所有组件。</p>
+<table>
+<thead>
+<tr>
+<th>分类</th>
+<th>组件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>效率工具</td>
+<td>番茄钟、待办、便签、日历、习惯养成、Markdown 笔记、搜索、嵌入网页、翻译、思维导图、智能文本、办公辅助、数据图表</td>
+</tr>
+<tr>
+<td><a href="03-feeds.html">实时资讯</a></td>
+<td>股票、NBA 赛事、足球赛事、新闻、热搜、天气、汇率、精品应用、今日站点、系统状态、<a href="../07-services/06-spaces.html">服务概览</a></td>
+</tr>
+<tr>
+<td><a href="02-life.html">生活日历</a></td>
+<td>时钟、生日、节日、纪念日、倒计时、年进度、历史上的今日、世界时钟、全屏时钟</td>
+</tr>
+<tr>
+<td><a href="04-tools.html">AI 创作</a></td>
+<td>AI 助手、AI PPT、AI 写作、智能图像处理、AI 一键绘图</td>
+</tr>
+<tr>
+<td>即时工具</td>
+<td><a href="05-calculator.html">计算器</a>、单位换算、视频工具、音频工具、图片工具、文本工具、数字工具、加密工具</td>
+</tr>
+<tr>
+<td><a href="04-tools.html">设计工具</a></td>
+<td>小红书模板、图片模板、图片编辑器、PPT 模板、证件照、H5 网页模板</td>
+</tr>
+<tr>
+<td><a href="04-tools.html">文档工具</a></td>
+<td>论文助手、文档对话、PDF 工具箱、文档处理、文档转换</td>
+</tr>
+<tr>
+<td><a href="02-life.html">休闲娱乐</a></td>
+<td>赛博木鱼、一言、电影日历、星光记忆、音乐</td>
+</tr>
+</tbody>
+</table>
+<p>预览只展示示例。添加后创建独立实例，不会复制示例中的待办、笔记、城市或事件。搜索条固定在页面上方，选择器不提供尺寸切换。</p>
+<h3 id="1日期与时间">1、日期与时间</h3>
+<ul>
+<li>时钟默认使用北京时间。设置中可切换系统时区和 12 或 24 小时制。表盘、时间和日期使用同一时区。旧配置中无法识别的时区回退到浏览器本地时区。</li>
+<li>小号日历显示今天和本周，中号与大号展示月历。点击「今」清除手动选择的年月，此后随本地日期自动翻月。标记涵盖公历和农历节日，不提供调休安排。</li>
+<li>倒计时需填写日期。磁贴按本地自然日计算，跨夏令时也只计一天。详情按实际经过或剩余时长拆成天、小时和分钟，同一天内两个数字可能不同。</li>
+<li>番茄钟默认专注 25 分钟、休息 5 分钟。环形刻度显示剩余比例。桌面与详情共用计时状态，工作与休息时长写入设置。计时进度只在当前页面实例内保留，最后一个视图卸载后计时器释放。</li>
+</ul>
+<h3 id="2快速操作">2、快速操作</h3>
+<ul>
+<li>待办在输入框按回车或点加号添加，输入法选词时不提交。展开详情可筛选未完成项、清除已完成项。</li>
+<li>单位换算支持长度、质量、温度和存储容量。交换按钮将当前结果作为新输入并交换单位。<code>GB</code> 与 <code>GiB</code> 分别按十进制和二进制计算。结果最多取 12 位有效数字。换算在浏览器内完成，输入与结果不上传。</li>
+<li>天气磁贴右上角切换摄氏或华氏。展开后沿水平方向查看逐时天气和温度曲线。预览使用示例数据，不请求天气接口。</li>
+</ul>
+<h2 id="二实现与兼容">二、实现与兼容</h2>
+<h3 id="1桌面布局">1、桌面布局</h3>
+<p><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/frontend/src/widgets/index.tsx">注册表</a> 中的 <code>defaultSize</code> 决定首选尺寸。<code>snapWidgetSize</code> 识别历史尺寸，桌面通过 <a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/frontend/src/hooks/useNavDnd.ts">useNavDnd</a> 将其映射到当前网格。升级保留既有的 <code>widget_type</code>、<code>config</code>、排序和尺寸字段，新增单位换算使用 <code>converter</code> 标识，无需新增数据库列。</p>
+<table>
+<thead>
+<tr>
+<th>尺寸</th>
+<th>存储值 <code>wSpan × wRow</code></th>
+<th>桌面占格</th>
+<th>布局特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>小</td>
+<td>6 × 3</td>
+<td>3 × 1</td>
+<td>横向紧凑排列</td>
+</tr>
+<tr>
+<td>中</td>
+<td>6 × 6</td>
+<td>2 × 2</td>
+<td>纵向排列，适合列表和月历</td>
+</tr>
+<tr>
+<td>大</td>
+<td>12 × 5</td>
+<td>4 × 2</td>
+<td>宽版，可展示更多信息</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/frontend/src/widgets/cards.css">卡片样式</a> 使用命名容器 <code>desk</code>，根据磁贴实际宽高排列内容。数字采用等宽数字字形。明暗模式读取 <code>html[data-mode]</code>。仍沿用 <code>.widget</code> 的组件可通过 <code>widgetTier</code> 调整信息密度。</p>
+<h3 id="2交互与保存">2、交互与保存</h3>
+<p><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/frontend/src/components/NavView.tsx">NavView</a> 负责分发磁贴点击。提供 <code>renderDetail</code> 且用户启用展开时，点击空白区域打开详情。按钮、输入框、文本域、下拉框、链接和带 <code>data-nobubble</code> 的区域不触发展开。右键菜单的编辑入口由 <code>editable</code> 和当前用户权限决定。</p>
+<p><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/frontend/src/hooks/useWidgetConfig.ts">useWidgetConfig</a> 合并默认配置和已有字段。<a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/frontend/src/widgets/configQueue.ts">保存队列</a> 按实例标识合并 600 毫秒内的多次编辑。磁贴和详情共享待保存草稿，同一实例只允许一个在途写请求。关闭详情或卸载时会触发保存，设置面板提交前等待较早的修改写完。网络中断或强制关闭浏览器仍可能丢失尚未送达的更改。游客、只读实例与目录预览不发送保存请求。</p>
+<h3 id="3天气数据">3、天气数据</h3>
+<p><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/src/handlers/widgets/weather.rs">天气接口</a> 通过 <code>/api/widgets/weather</code> 为已登录用户提供天气。未指定城市时默认查询北京。若已设置和风天气密钥，优先请求和风天气，失败时尝试 Open-Meteo。两者都不可用时返回 <code>source=static</code>，温度显示为空，客户端允许重试。</p>
+<ul>
+<li>服务端 Redis 缓存成功响应 30 分钟。忽略旧版本缓存中的 <code>static</code> 数据，避免显示固定的 23° 占位温度。</li>
+<li><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/frontend/src/widgets/WeatherWidget.tsx">WeatherWidget</a> 通过 <code>useWidgetData</code> 按城市复用请求，30 分钟刷新一次，遇到旧服务端的占位响应按请求失败处理。</li>
+<li>逐时数据最多返回 24 条。上游缺测、旧版服务或升级前的有效缓存可能返回较少记录。磁贴按空间显示最近几条，详情按实际条数绘图，不补造数据。</li>
+</ul>
+<h2 id="三扩展与验证">三、扩展与验证</h2>
+<h3 id="1新组件接入">1、新组件接入</h3>
+<ol>
+<li>在 <code>frontend/src/widgets/</code> 添加磁贴，按需提供独立详情。注册 <code>id</code>、<code>name</code>、<code>description</code>、<code>icon</code>、<code>defaultSize</code> 和 <code>render</code>。按需补充 <code>renderDetail</code> 与 <code>editable</code>。</li>
+<li>在 <a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/frontend/src/widgets/catalog.ts">目录</a> 配置分类与搜索别名，按需添加 <code>DEMO_CONFIG</code> 示例。需要设置的组件在 <a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/frontend/src/components/WidgetEditModal.tsx">编辑面板</a> 增加表单。新增配置字段提供默认值，保留未知字段。</li>
+<li>远端数据通过 <code>useWidgetData</code> 处理加载、失败、重试与空数据。带密钥的请求放在后端。交互控件优先使用原生元素，提供可访问名称与可见的键盘焦点。</li>
+<li>检查三个尺寸、窄屏、明暗模式、长文本、只读分类、无结果搜索和从旧数据升级。确认磁贴内操作不会意外触发拖拽或展开。</li>
+</ol>
+<h3 id="2回归命令">2、回归命令</h3>
+<p>在仓库根目录运行下列命令。第二条使用纽约时区复核夏令时切换日的计算。</p>
+<pre><code class="language-sh">(cd frontend &amp;&amp; npm test &amp;&amp; npm run build &amp;&amp; node scripts/widgets.mjs)
+(cd frontend &amp;&amp; TZ=America/New_York npx vitest run src/widgets)
+(cd backend &amp;&amp; cargo test --locked handlers::widgets::weather)
+</code></pre>
+<p>相关模块见<a href="../04-frontend/02-migration.html">前端迁移</a>和<a href="../06-grid/01-overview.html">网格布局</a>。</p></article></main></body></html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>精选导航与内置图标 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" aria-current=page>精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="精选导航与内置图标">精选导航与内置图标</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>frontend/src/constants/starterGroups.json</code> — 精选分类、站点、域名别名
+- <code>frontend/src/utils/brandIcons.ts</code> — 按主机名匹配本地图标
+- <code>frontend/src/components/DesktopTools.tsx</code> — 个人分类导入入口
+- <code>backend/src/handlers/starter.rs</code> — 分类白名单、事务导入与图标路径校验
+- <code>backend/migrations/035_starter_groups.sql</code> — 新装桌面初始化</p>
+<p><strong>维护提示</strong> — 分类内容、图标来源、初始化条件或导入契约变动时同步更新
+<strong>最后验证</strong> — 2026-12-12（PostgreSQL 17 新装、升级、重复导入，Rust 与 Vitest 测试）</p>
+</blockquote>
+<h2 id="一使用精选导航">一、使用精选导航</h2>
+<p>新安装提供五个公共分类，每类 8 枚等大的圆角图标。「AI 首页」上方还有一个搜索框。站点图标随服务一起部署，打开桌面无需从第三方加载这些图片。访问站点本身仍取决于网络和站点的地区、登录要求。</p>
+<table>
+<thead>
+<tr>
+<th>分类</th>
+<th>站点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AI 首页</td>
+<td>ChatGPT、DeepSeek、Claude、Kimi、Gemini、千问、Perplexity、豆包</td>
+</tr>
+<tr>
+<td>技术论坛</td>
+<td>稀土掘金、V2EX、CSDN、知乎、Stack Overflow、DEV、Reddit、Medium</td>
+</tr>
+<tr>
+<td>常用工具</td>
+<td>百度、Google、DeepL、iLovePDF、Excalidraw、Photopea、阿里云、腾讯云</td>
+</tr>
+<tr>
+<td>影音娱乐</td>
+<td>哔哩哔哩、网易云音乐、豆瓣、小红书、YouTube、Spotify、Netflix、Twitch</td>
+</tr>
+<tr>
+<td>开发资源</td>
+<td>GitHub、Gitee、GitLab、Docker Hub、MDN、npm、PyPI、Figma</td>
+</tr>
+</tbody>
+</table>
+<p>普通用户可以浏览公共分类。需要自己排序、增删站点或从旧版升级后想使用精选内容时，按以下步骤添加个人副本。</p>
+<ol>
+<li>登录后右键桌面空白处，打开「精选导航」。</li>
+<li>核对分类名称和图标，选择「添加为个人分类」。</li>
+<li>在新分类中编辑。副本独立保存，重复添加会保留已有数据，遇到同名个人或公共分类时追加 <code>(2)</code>、<code>(3)</code> 等编号。</li>
+</ol>
+<h2 id="二新装与升级">二、新装与升级</h2>
+<p><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations/035_starter_groups.sql">迁移 035</a> 只替换初始演示数据。它在创建首个账号前运行，同时检查用户、文件夹内容、分类和条目数量，并核对旧版演示记录的内容摘要。摘要覆盖分类共享规则、链接、外观、排序和小组件配置，剔除随机行标识和时间戳。</p>
+<ol>
+<li>没有用户、没有文件夹子项，且 5 个分类、33 个图标、9 个小组件均与演示数据一致时，保留原分类 ID，更新为五个全员推送分类。普通用户只读，管理员可维护。</li>
+<li>已有用户或演示内容发生变动时，跳过替换，保留原布局和推送规则。升级前仍应执行常规数据库与上传资源备份。</li>
+<li>升级后需要新内容时，使用上一节的个人副本功能。无需删除数据库或清空迁移记录。</li>
+</ol>
+<h2 id="三导入接口">三、导入接口</h2>
+<p><code>POST /api/workspace/starter</code> 接受已登录用户的分类名称。请求体只允许一个字段，名称必须和<a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/frontend/src/constants/starterGroups.json">目录</a>完全匹配。</p>
+<pre><code class="language-json">{&quot;name&quot;:&quot;AI 首页&quot;}
+</code></pre>
+<p>服务端从内置目录读取站点，锁定当前用户的记录，在同一事务中写入个人分类、图标和可选搜索框。只有事务成功后才返回 HTTP <code>201</code>，响应的 <code>id</code> 为新分类的 UUID。审计事件名为 <code>import_starter</code>。</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分类名未知</td>
+<td>HTTP <code>400</code></td>
+</tr>
+<tr>
+<td>未登录</td>
+<td>HTTP <code>401</code></td>
+</tr>
+<tr>
+<td>访客角色</td>
+<td>HTTP <code>403</code></td>
+</tr>
+<tr>
+<td>请求体缺少名称、字段类型错误或附加了自选站点等字段</td>
+<td>JSON 反序列化失败，不执行导入</td>
+</tr>
+</tbody>
+</table>
+<h2 id="四图标来源与维护">四、图标来源与维护</h2>
+<p>前端和服务端共享同一份目录。浏览器只匹配站点主机名和显式别名，忽略大小写、开头的 <code>www.</code> 和末尾的点。例如 <code>gemini.google.com</code> 和 <code>www.google.com</code> 分别使用 Gemini 和 Google 的标志，其他子域名不会继承 Google 图标。</p>
+<table>
+<thead>
+<tr>
+<th>图标集合</th>
+<th>取用版本</th>
+<th>授权</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/lobehub/lobe-icons">Lobe Icons</a></td>
+<td><code>@lobehub/icons-static-svg</code> 1.107.0</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td><a href="https://github.com/simple-icons/simple-icons">Simple Icons</a></td>
+<td><code>simple-icons</code> 16.40.0</td>
+<td>CC0-1.0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/gilbarbara/logos">SVG Logos</a></td>
+<td><code>@iconify-json/logos</code> 1.2.21</td>
+<td>CC0-1.0</td>
+</tr>
+</tbody>
+</table>
+<p>图标保留矢量标志，统一底色和留白。商标归各权利人所有，原始图标名称、出处与授权文本见<a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/frontend/public/brands/LICENSE.txt">资源清单</a>。</p>
+<ol>
+<li>每个站点提供唯一的 <code>id</code>、显示名称、HTTPS 地址及显式域名别名。图标使用 <code>/brands/&lt;id&gt;.svg</code>，文件放在 <code>frontend/public/brands/</code>。新增、编辑及分类导入时，服务端按目录校验该命名空间下的图标。</li>
+<li>只引入自包含、无脚本、无外链图片的 SVG，更新资源清单。已发布的图标路径要继续可用，避免旧桌面失去图标。</li>
+<li>已发布迁移保留原样。后续调整初始化内容时，使用新迁移和对应快照测试，继续保护老数据。域名别名只影响前端匹配。</li>
+</ol>
+<h2 id="五回归验证">五、回归验证</h2>
+<p>在仓库根目录运行以下命令。快速测试覆盖名称和域名匹配、路径校验、图标文件、初始目录一致性和用户权限。</p>
+<pre><code class="language-bash">(cd frontend &amp;&amp; npm test -- src/utils/brandIcons.test.ts)
+(cd backend &amp;&amp; cargo test --locked handlers::starter)
+</code></pre>
+<p>数据库集成测试使用独立的本机 PostgreSQL 测试库，库名以 <code>navhub_starter_</code> 开头。把测试连接串放入 <code>NAVHUB_STARTER_TEST_URL</code>，认证信息通过本机 PostgreSQL 客户端配置提供。测试在事务中创建独立 schema，分别验证有用户、无用户但修改过链接、原始空库以及两次导入，结束时回滚。</p>
+<pre><code class="language-bash">(cd backend &amp;&amp; cargo test --locked handlers::starter::tests::postgres -- --ignored)
+</code></pre></article></main></body></html>

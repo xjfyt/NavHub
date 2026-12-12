@@ -1,0 +1,90 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>生活、时间与娱乐组件 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" aria-current=page>生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="生活时间与娱乐组件">生活、时间与娱乐组件</h1>
+<blockquote>
+<p><strong>维护提示</strong> — 更改日期算法、内容来源、组件标识或保存机制时同步更新
+<strong>最后验证</strong> — 2026-12-12（Edge 桌面端隔离渲染、详情操作和日期单元测试）</p>
+</blockquote>
+<h2 id="一使用与保存">一、使用与保存</h2>
+<p>在小组件库查看尺寸预览，添加到可编辑的分类。点击卡片空白处打开详情。姓名、生日、打卡记录和时区等设置通过现有组件配置队列保存。预览只使用样例数据。只读实例不能写入配置。</p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>标识</th>
+<th>操作与规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生日</td>
+<td><code>birthdays</code></td>
+<td>在详情添加姓名和公历出生日期，按距下一次生日的天数排序。显示将满的周岁，2 月 29 日在平年按 2 月 28 日提醒</td>
+</tr>
+<tr>
+<td>节日</td>
+<td><code>festivals</code></td>
+<td>展开可选择全部、农历或公历。仅标记节日，不提供法定放假和调休安排</td>
+</tr>
+<tr>
+<td>纪念日</td>
+<td><code>anniversary</code></td>
+<td>在详情填写名称、日期和风景。默认显示元旦以来经过的天数。当天计零，未来日期倒数</td>
+</tr>
+<tr>
+<td>习惯养成</td>
+<td><code>habits</code></td>
+<td>添加习惯后可在桌面打卡，在详情点击最近七天的日期补记或撤销。今天未完成时，连续天数统计至昨天</td>
+</tr>
+<tr>
+<td>赛博木鱼</td>
+<td><code>woodfish</code></td>
+<td>点击木鱼敲击，详情可开启合成音效或二次确认清零。初始静音</td>
+</tr>
+<tr>
+<td>电影日历</td>
+<td><code>movie-calendar</code></td>
+<td>31 部影片按日循环推荐，附原创观影提示。展开可前后翻日或在豆瓣搜索片名</td>
+</tr>
+<tr>
+<td>历史上的今日</td>
+<td><code>today-history</code></td>
+<td>每日显示三位同日出生的人物，展开查看生年、职业和对应日期大事记链接</td>
+</tr>
+<tr>
+<td>星光记忆</td>
+<td><code>mini-game</code></td>
+<td>在详情开始，观察九格中的亮起顺序，按相同顺序点击。每关增加一个星位，记录最高通过关数</td>
+</tr>
+<tr>
+<td>全屏时钟</td>
+<td><code>fullscreen-clock</code></td>
+<td>展开可切换翻页、数码和秒钟。点击全屏进入浏览器全屏，按 Esc 退出</td>
+</tr>
+<tr>
+<td>世界时钟</td>
+<td><code>world-clock</code></td>
+<td>添加预设城市、置顶或移除。按系统时区数据库计算夏令时，与设备日期比较标记昨天、今天或明天</td>
+</tr>
+</tbody>
+</table>
+<h2 id="二日期和数据来源">二、日期和数据来源</h2>
+<p>日期组件按浏览器本地自然日计算，跨夏令时按日期差计数。日历与节日共用浏览器 <code>Intl</code> 中国历法，按上海时区的对应公历日换算，闰月不重复标记节日。浏览器不支持该历法时保留公历。年进度按实际时间比例计算，剩余天数排除今天。</p>
+<p>历史人物索引根据 <a href="https://github.com/PrintNow/TodayInHistory">PrintNow/TodayInHistory</a> 收录的中文维基百科日期页，提取姓名、生年和职业事实，按月日筛选为 366 组共 1,098 人次。可从详情跳转原站核对。片单、时间、打卡、小游戏与木鱼均在浏览器本地运行。纪念日的风景使用<a href="../04-frontend/04-wallpapers.html">随站点提供的壁纸海报</a>，外部资料链接仅在点击后访问。</p>
+<h2 id="三维护与验证">三、维护与验证</h2>
+<ul>
+<li><code>frontend/src/widgets/life.tsx</code> 提供注册项和预览数据，<code>LifePanel.tsx</code> 与 <code>LifeInteractive.tsx</code> 延迟加载。</li>
+<li><code>lifeDates.ts</code> 实现日期换算，<code>lifeBirths.json</code> 和 <code>lifeFilms.ts</code> 分别保存历史人物索引与片单。</li>
+<li>在 <code>frontend</code> 目录运行 <code>npm test -- src/widgets/life.test.tsx src/widgets/cards.test.tsx</code>，验证预览、详情、日历、闰日和夏令时。</li>
+</ul>
+<hr />
+<ul>
+<li><a href="01-overview.html">返回小组件系统</a></li>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

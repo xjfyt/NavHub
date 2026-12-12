@@ -1,0 +1,135 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>常见问题排查 · NavHub</title><link rel="stylesheet" href="../style.css"><script defer src="../site.js"></script></head>
+<body><header><a href="../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../config.html">配置生成器</a><a href="../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../index.html" >NavHub 文档中心</a><a href="../overview.html" >NavHub</a><a href="../01-overview/01-introduction.html" >项目简介</a><a href="../01-overview/02-architecture.html" >系统架构</a><a href="../01-overview/03-tech-stack.html" >技术栈</a><a href="../02-getting-started/01-build.html" >开发指南</a><a href="../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../03-config/01-config-file.html" >配置文件</a><a href="../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../03-config/03-i18n.html" >语言与文案</a><a href="../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../04-modules/07-services/01-overview.html" >服务中心</a><a href="../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../05-maintenance/03-troubleshooting.html" aria-current=page>常见问题排查</a><a href="../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../07-deployment/01-docker.html" >Docker 部署</a><a href="../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="常见问题排查">常见问题排查</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- 全项目</p>
+<p><strong>维护提示</strong> — 发现新的常见问题时补充本文档。
+<strong>最后验证</strong> — 2026-12-12（文档结构与本地链接）</p>
+</blockquote>
+<h2 id="一构建问题">一、构建问题</h2>
+<h3 id="1rust-编译失败">1、Rust 编译失败</h3>
+<p><strong>问题</strong>：<code>error[E0463]: can't find crate</code></p>
+<p><strong>解决</strong>：检查 <code>backend/rust-toolchain.toml</code> 确保 Rust 版本为 <code>1.95.0</code>：</p>
+<pre><code class="language-bash">rustup show
+</code></pre>
+<h3 id="2数据库连接失败">2、数据库连接失败</h3>
+<p><strong>问题</strong>：<code>connection refused</code> 或 <code>timeout</code></p>
+<p><strong>排查</strong>：
+1. 检查 PostgreSQL 服务是否运行
+2. 检查 <code>config.toml</code> 中的数据库配置
+3. 检查网络连接和防火墙设置</p>
+<h3 id="3redis-连接失败">3、Redis 连接失败</h3>
+<p><strong>问题</strong>：<code>connection refused</code> 或 <code>timeout</code></p>
+<p><strong>排查</strong>：
+1. 检查 Redis 服务是否运行
+2. 检查 <code>config.toml</code> 中的 Redis 配置
+3. 检查 Redis 密码是否正确</p>
+<h3 id="4前端构建失败">4、前端构建失败</h3>
+<p><strong>问题</strong>：Vite 构建失败</p>
+<p><strong>解决</strong>：确保 Node.js &gt;= 20：</p>
+<pre><code class="language-bash">node --version
+</code></pre>
+<h2 id="二运行时问题">二、运行时问题</h2>
+<h3 id="1登录失败">1、登录失败</h3>
+<p><strong>问题</strong>：<code>401 Unauthorized</code> 或 <code>403 Forbidden</code></p>
+<p><strong>排查</strong>：
+1. 检查用户名和密码是否正确
+2. 检查 SSO 配置是否正确
+3. 检查用户角色和权限</p>
+<h3 id="2会话失效">2、会话失效</h3>
+<p><strong>问题</strong>：频繁需要重新登录</p>
+<p><strong>排查</strong>：
+1. 检查 Cookie 设置是否正确
+2. 检查 Redis 连接是否正常
+3. 检查会话 TTL 配置</p>
+<h3 id="3文件上传失败">3、文件上传失败</h3>
+<p><strong>问题</strong>：<code>413 Payload Too Large</code> 或上传失败</p>
+<p><strong>排查</strong>：
+1. 检查上传文件大小限制（默认 2MB）
+2. 检查 S3 存储配置
+3. 检查网络连接</p>
+<h3 id="4图标加载失败">4、图标加载失败</h3>
+<p><strong>问题</strong>：图标显示为空白、只剩一个字母，或「自动获取」没有结果</p>
+<p><strong>排查</strong>：
+1. 没有 <code>image_url</code> 时磁贴用名称首字母。自动获取失败就会看到红底单字母。
+2. 内网站点（<code>10.0.0.0/8</code>、<code>192.168.0.0/16</code>、<code>172.16.0.0/12</code>，以及解析到这些地址的域名）默认拒绝抓取。在 <code>config.toml</code> 的 <code>[app]</code> 设置 <code>favicon_allow_private_targets = true</code> 后重启。链路本地地址（含云元数据）始终拒绝。
+3. 容器访问「本机自己的局域网 IP:443」会超时（Docker 没有发夹 NAT）。SSO 换票、S3、favicon 都会因此失败。处理：把容器所在网桥发往本机局域网 IP 的 80/443 流量 DNAT 到 <code>docker0</code> 网关，或给容器加 <code>--add-host 域名:host-gateway</code>。
+4. 对象存储连不上时，图标库同步日志是 <code>s3 put_object failed: dispatch failure</code>。先确认容器能打开 <code>storage.s3.endpoint</code>。</p>
+<h3 id="5sso-回调出现-errorinternalmessageinternal-server-error">5、SSO 回调出现 <code>{"error":"internal","message":"internal server error"}</code></h3>
+<p><strong>问题</strong>：Casdoor 登录后浏览器整页是这段 JSON，日志里是访问 <code>https://&lt;issuer&gt;/api/login/oauth/access_token</code> 超时。</p>
+<p><strong>排查</strong>：
+1. 在宿主机上这个地址应立刻返回（错误的 code 也是 401，而不是一直转圈）。再到容器里用同样的 URL 测一次。
+2. 容器超时、宿主机正常，就是上面的发夹 NAT。打通之后换票应在 1 秒内结束。
+3. v0.2.3 起，回调失败会回到登录页并提示「登录未完成」，不再把内部错误原文写到页面上。
+4. 镜像默认用户是 <code>navhub</code>（uid 10001）。配置文件若是 <code>000</code> 且容器没有用 <code>--user root</code> 启动，新版本会在读配置时直接退出。给该文件加上 uid 10001 的读权限，或继续以 root 运行。</p>
+<h2 id="三前端问题">三、前端问题</h2>
+<h3 id="1热更新不生效">1、热更新不生效</h3>
+<p><strong>解决</strong>：重启 <code>npm run dev</code></p>
+<h3 id="2类型错误">2、类型错误</h3>
+<p><strong>解决</strong>：运行 <code>npm run lint</code> 检查</p>
+<h3 id="3组件渲染错误">3、组件渲染错误</h3>
+<p><strong>排查</strong>：
+1. 检查浏览器控制台错误信息
+2. 检查组件 props 是否正确
+3. 检查状态管理逻辑</p>
+<h2 id="四部署问题">四、部署问题</h2>
+<h3 id="1docker-容器启动失败">1、Docker 容器启动失败</h3>
+<p><strong>排查</strong>：
+1. 检查 Docker 日志：<code>docker logs navhub</code>
+2. 检查配置文件挂载
+3. 检查端口映射</p>
+<h3 id="2数据库迁移失败">2、数据库迁移失败</h3>
+<p><strong>排查</strong>：
+1. 检查迁移文件语法
+2. 检查数据库权限
+3. 检查迁移顺序</p>
+<h3 id="3s3-存储连接失败">3、S3 存储连接失败</h3>
+<p><strong>排查</strong>：
+1. 检查 S3 配置
+2. 检查网络连接。容器访问本机反代域名超时见 2.4
+3. 检查访问密钥和秘密密钥</p>
+<h2 id="五性能问题">五、性能问题</h2>
+<h3 id="1页面加载缓慢">1、页面加载缓慢</h3>
+<p><strong>排查</strong>：
+1. 检查网络连接
+2. 检查图片大小和格式
+3. 检查 JavaScript 包大小</p>
+<h3 id="2api-响应缓慢">2、API 响应缓慢</h3>
+<p><strong>排查</strong>：
+1. 检查数据库查询性能
+2. 检查 Redis 缓存命中率
+3. 检查服务器资源使用情况</p>
+<h2 id="六安全问题">六、安全问题</h2>
+<h3 id="1密码泄露">1、密码泄露</h3>
+<p><strong>解决</strong>：
+1. 立即修改密码
+2. 检查日志是否有异常登录
+3. 启用双因素认证（如果支持）</p>
+<h3 id="2未授权访问">2、未授权访问</h3>
+<p><strong>排查</strong>：
+1. 检查用户权限设置
+2. 检查 API 访问控制
+3. 检查日志中的异常访问</p>
+<h2 id="七日志查看">七、日志查看</h2>
+<h3 id="1后端日志">1、后端日志</h3>
+<pre><code class="language-bash"># Docker 容器日志
+docker logs navhub
+
+# 本地开发日志
+cargo run
+</code></pre>
+<h3 id="2前端日志">2、前端日志</h3>
+<p>打开浏览器开发者工具，查看 Console 和 Network 面板。</p>
+<hr />
+<ul>
+<li>上一篇：<a href="02-add-new-module.html">02-add-new-module.md</a></li>
+<li>下一篇：<a href="04-roadmap.html">04-roadmap.md</a></li>
+<li><a href="../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

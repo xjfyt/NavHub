@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>计算器与换算 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" aria-current=page>计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="计算器与换算">计算器与换算</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>frontend/src/widgets/CalculatorWidget.tsx</code>、<code>calculator.css</code> — 桌面、键盘和五个详情页
+- <code>frontend/src/widgets/toolMath.ts</code>、<code>calculatorMath.ts</code> — 表达式、日期、进制和估算公式
+- <code>frontend/src/widgets/calculatorMath.test.tsx</code> — 时间、精度、边界与界面测试</p>
+<p><strong>维护提示</strong> — 调整精度、输入上限、运算规则或估算范围时同步更新说明和测试。
+<strong>最后验证</strong> — 2026-12-12</p>
+</blockquote>
+<h2 id="一桌面与详情">一、桌面与详情</h2>
+<p>在小组件库添加「计算器」。胶囊尺寸支持键盘输入，右侧提供清空和计算按钮。中号与大号同时显示按键。点卡片标题打开详情，选择普通计算、日期间隔、进制、房贷估算或个税估算。</p>
+<p>各页输入仅保留在当前视图内。切换详情页保留输入，关闭详情后清空。不会上传算式、日期或金融数据。</p>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>输入方法</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通计算</td>
+<td>输入数字、正负号、小数和运算符，按回车或等号。键盘 <code>*</code>、<code>/</code> 分别对应乘、除</td>
+<td>先乘除与求余，再加减。<code>%</code> 表示求余，例如 <code>7%3</code> 得 1。除数为零或算式无效时保留输入以便修正</td>
+</tr>
+<tr>
+<td>日期间隔</td>
+<td>输入起始日期和结束日期</td>
+<td>按两个自然日的差计算，同日为零。反向选择会显示结束日早了几天。计算使用公历日期，避免夏令时造成一小时偏差</td>
+</tr>
+<tr>
+<td>进制</td>
+<td>选择二、八、十、十六进制，再输入最多 128 位整数，可带正负号</td>
+<td>同时显示四种进制，使用 <code>BigInt</code> 保持整数精度。输入十六进制时省略 <code>0x</code> 前缀</td>
+</tr>
+</tbody>
+</table>
+<h2 id="二金额估算边界">二、金额估算边界</h2>
+<h3 id="1房贷">1、房贷</h3>
+<p>输入贷款本金、还款期数和固定年利率。年利率按百分数输入，期数为 1 至 1200 的整数月。年利率未填时不会默认按零利率计算。</p>
+<p>按月等间隔还款。设本金为 <code>P</code>，月利率为 <code>r = 年利率百分数 / 1200</code>，总期数为 <code>n</code>。</p>
+<ul>
+<li>等额本息每月还款额按 <code>P × r / (1 − (1 + r)⁻ⁿ)</code> 计算，零利率时为 <code>P / n</code>。</li>
+<li>等额本金每月偿还本金 <code>P / n</code>，利息由上月末剩余本金乘以月利率得出。界面显示首月、末月还款额和总利息。</li>
+</ul>
+<p>还款方式可参考<a href="https://www.nc.gov.cn/attachment/upload/file/20250411/1744362362349078214.pdf#page=10">南昌市住房公积金贷款合同中的还款条款</a>。组件按输入条件估算，未计利率调整、手续费、逐期分币取整和提前还款。实际金额以贷款合同及还款计划为准。</p>
+<h3 id="2个税">2、个税</h3>
+<p>使用者按同一计税期间填写应纳税所得额、适用税率与速算扣除数。没有速算扣除数时需填 0。已扣除相关费用后的应纳税所得额与税前收入含义不同。</p>
+<p>估算应纳税额按 <code>应纳税所得额 × 税率百分数 / 100 − 速算扣除数</code> 计算，负数显示为零。组件不自动选择税率或计算减免、预缴及应补退金额。公式及汇算口径可参阅国家税务总局的<a href="https://fgk.chinatax.gov.cn/zcfgk/c100011/c5216297/content.html">速算扣除数法</a>与<a href="https://fgk.chinatax.gov.cn/zcfgk/c100011/c5238560/content.html">个人所得税综合所得汇算清缴管理办法</a>。申报结果以税务机关核定为准。</p>
+<h2 id="三验证">三、验证</h2>
+<p>在仓库根目录运行以下命令，使用存在夏令时切换的时区核对日期间隔。</p>
+<pre><code class="language-sh">(cd frontend &amp;&amp; TZ=America/New_York npm test -- src/widgets/calculatorMath.test.tsx)
+</code></pre>
+<hr />
+<ul>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

@@ -1,0 +1,779 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>HTTP API 总览 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" aria-current=page>HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="http-api-总览">HTTP API 总览</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>backend/src/routes.rs</code>、<code>backend/src/main.rs</code> — HTTP 方法、路径、认证中间件和探针
+- <code>backend/src/auth/middleware.rs</code>、<code>backend/src/handlers/util.rs</code> — 会话与分类写权限
+- <code>backend/src/handlers/layout/</code>、<code>backend/src/handlers/workspace.rs</code>、<code>backend/src/handlers/starter.rs</code> — 工作区、拖放、撤销和模板导入
+- <code>backend/src/handlers/admin/</code>、<code>backend/src/models/</code> — 后台权限与数据结构
+- <code>frontend/src/api.ts</code> — 浏览器请求与响应类型</p>
+<p><strong>维护提示</strong> — 新增或删除路由、变更请求字段、返回结构、权限或缓存策略时同步更新
+<strong>最后验证</strong> — 2026-12-12（逐项核对路由表、处理函数和请求模型）</p>
+</blockquote>
+<h2 id="一调用约定">一、调用约定</h2>
+<p>本文列出完整路径。<code>{id}</code> 等占位符通常为 UUID，音乐曲目使用数字 ID。除了文件上传、图片、重定向与明确标注的空响应，接口主要使用 JSON。</p>
+<ul>
+<li>浏览器通过 <code>nh_sid</code> Cookie 保持会话。Cookie 包含 <code>HttpOnly</code> 和 <code>SameSite=Lax</code>，公开地址为 HTTPS 时附加 <code>Secure</code>。详见<a href="../01-auth/01-overview.html">认证与会话</a>。</li>
+<li>仅公开接口和允许游客访问的接口可不带会话。收到 <code>must_change_password</code> 时应先改密。管理员包含 <code>admin</code> 和 <code>superadmin</code> 两种角色，详见<a href="../01-auth/02-permissions.html">权限说明</a>。</li>
+<li>动态响应默认带 <code>Cache-Control: no-store</code>。图标、图片预览等接口可单独指定缓存策略。反向代理应保留这些响应头。</li>
+<li>业务错误一般返回 <code>error</code> 和 <code>message</code>。框架拦截的无效请求体、网关错误等可能返回其他格式。<code>204</code> 和 <code>304</code> 不读取 JSON。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>状态码</th>
+<th>处理建议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>400</code>、<code>413</code>、<code>422</code></td>
+<td>检查字段、编码、内容类型和文件大小</td>
+</tr>
+<tr>
+<td><code>401</code>、<code>403</code></td>
+<td>分别检查会话、操作权限或强制改密状态</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>检查对象是否存在且可访问</td>
+</tr>
+<tr>
+<td><code>409</code></td>
+<td>重新读取工作区，核对所操作对象和当前布局</td>
+</tr>
+<tr>
+<td><code>500</code>、<code>503</code></td>
+<td>检查服务日志、上游和依赖就绪状态</td>
+</tr>
+</tbody>
+</table>
+<h2 id="二认证与服务状态">二、认证与服务状态</h2>
+<p>登录和退出直接使用 <code>/auth</code> 路径。登录后的本地密码变更接口有 <code>/api</code> 前缀。浏览器应沿用发起登录时的站点地址，避免回调时丢失登录流程 Cookie。密码登录触发限流时返回 <code>400</code>。SSO 登录触发限流时临时重定向到 <code>/?nh_sso=rate</code>。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用途与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/auth/status</code></td>
+<td>获取 <code>authenticated</code>、<code>ssoEnabled</code>、<code>passwordEnabled</code>、<code>mustChangePassword</code>、<code>ssoSession</code> 等状态</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/config/public</code></td>
+<td>公开配置，返回 <code>appName</code> 和 <code>ssoEnabled</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/auth/login</code></td>
+<td>发起 OIDC 登录，可传 <code>return_to</code>，静默登录传 <code>prompt=none</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/auth/callback</code></td>
+<td>处理身份提供方回调，校验登录流程，成功后建立会话并跳转</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/auth/password</code></td>
+<td>提交 <code>username</code> 和 <code>password</code>。仅启用本地登录且已设置密码的超级管理员可用，成功返回 <code>204</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/auth/password/change</code></td>
+<td>需登录且已有本地密码。字段名为 <code>current_password</code>、<code>new_password</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/auth/logout</code></td>
+<td>销毁当前会话并清除 Cookie，返回 <code>204</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/healthz</code></td>
+<td>进程存活时返回文本 <code>OK</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/readyz</code></td>
+<td>检查 PostgreSQL 和 Redis，可通过 <code>app.readyz_check_storage</code> 启用存储探测，返回 <code>200</code> 或 <code>503</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="三工作区与布局">三、工作区与布局</h2>
+<p>工作区按当前会话返回可见数据。布局变动可能同时影响源分类、目标分类和文件夹子项，客户端应使用服务端返回的受影响分类数据更新本地状态。</p>
+<h3 id="1工作区读取与写权限">1、工作区读取与写权限</h3>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用途与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/workspace</code></td>
+<td>读取工作区及偏好。允许未登录游客访问</td>
+</tr>
+</tbody>
+</table>
+<p>返回字段包括 <code>groups</code>、<code>icons</code>、<code>widgets</code>、<code>preferences</code>、<code>iframeWhitelist</code> 和 <code>guest</code>。图标的 <code>folderItems</code> 包含文件夹子项。携带上次的 <code>ETag</code> 作为 <code>If-None-Match</code> 时，内容未变可返回 <code>304</code>。</p>
+<table>
+<thead>
+<tr>
+<th>身份</th>
+<th>可见分类</th>
+<th>可编辑范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未登录游客</td>
+<td>推送给全体或游客角色的分类</td>
+<td>只读</td>
+</tr>
+<tr>
+<td>普通用户</td>
+<td>本人拥有、无所有者或推送目标匹配的分类</td>
+<td>非推送分类须本人拥有。推送分类须属于推送目标且开启 <code>pushAllowEdit</code></td>
+</tr>
+<tr>
+<td>管理员</td>
+<td>全部分类</td>
+<td>全部分类</td>
+</tr>
+</tbody>
+</table>
+<p>以响应中的 <code>readOnly</code> 控制编辑入口。服务器会再次校验写权限，跨分类操作需要同时拥有两边的写权限。</p>
+<h3 id="2工作区写入与历史">2、工作区写入与历史</h3>
+<p>下列接口均要求登录。模板导入只创建新分类，布局操作则在事务中更新现有分类。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>参数与结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/api/workspace/starter</code></td>
+<td>只传模板 <code>name</code>，例如 <code>{"name":"AI 首页"}</code>。同名时自动加序号，返回 <code>201</code> 和新分类的 <code>id</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/workspace/drop</code></td>
+<td>提交一次拖放或解散文件夹，返回布局结果</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/workspace/batch</code></td>
+<td>传 <code>ids</code>、<code>sourceGroupId</code>、<code>targetGroupId</code>、<code>merge</code>，返回布局结果</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/workspace/history</code></td>
+<td>当前用户未过期的记录，按时间倒序返回 <code>undoId</code>、<code>groupIds</code>、<code>operation</code>、<code>createdAt</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/workspace/drop/undo</code></td>
+<td>提交 <code>undoId</code>，成功后返回恢复的布局，<code>undoId</code> 为 <code>null</code></td>
+</tr>
+</tbody>
+</table>
+<p>布局结果包含 <code>groupIds</code>、<code>icons</code>、<code>widgets</code> 和可空的 <code>undoId</code>。替换 <code>groupIds</code> 对应分类的图标与小组件，保留其他分类。每位用户最多保留最近 10 条记录，单条有效期 30 分钟。撤销前会检查当前权限及受影响分类的布局。记录已使用、过期或布局已变化时可返回 <code>409</code>，避免覆盖后续编辑。</p>
+<p>批量操作的 <code>ids</code> 为不重复的顶层图标或文件夹 ID。<code>merge=false</code> 表示跨分类移动 1 至 100 项。<code>merge=true</code> 表示在同一分类合并 2 至 100 项。顺序以当前网格为准。</p>
+<h3 id="3拖放请求">3、拖放请求</h3>
+<p>以下示例把一个图标移动到另一分类的第二个位置。使用实际对象 ID 替换示例 UUID。</p>
+<pre><code class="language-json">{
+  &quot;kind&quot;: &quot;icon&quot;,
+  &quot;id&quot;: &quot;11111111-1111-4111-8111-111111111111&quot;,
+  &quot;sourceGroupId&quot;: &quot;22222222-2222-4222-8222-222222222222&quot;,
+  &quot;targetGroupId&quot;: &quot;33333333-3333-4333-8333-333333333333&quot;,
+  &quot;index&quot;: 1
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th><code>kind</code></th>
+<th><code>id</code> 指向</th>
+<th>操作规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>icon</code></td>
+<td>顶层图标或文件夹</td>
+<td>指定 <code>targetId</code> 时与目标图标合并或加入目标文件夹。合并文件夹时移入其成员</td>
+</tr>
+<tr>
+<td><code>folder-item</code></td>
+<td>文件夹子项</td>
+<td>必传 <code>sourceFolderId</code>。省略 <code>targetId</code> 时移到桌面，指定时移入目标，亦可在原文件夹内调整位置</td>
+</tr>
+<tr>
+<td><code>widget</code></td>
+<td>小组件</td>
+<td>不接受 <code>targetId</code>，搜索组件不能通过此接口拖动</td>
+</tr>
+<tr>
+<td><code>dissolve</code></td>
+<td>文件夹</td>
+<td>在原分类解散，不传 <code>targetId</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>index</code> 从 0 开始，在移除源项后计算，省略时追加。仅 <code>folder-item</code> 传 <code>sourceFolderId</code>。详见<a href="../06-grid/01-overview.html">网格与拖放</a>和<a href="../04-frontend/03-starter-groups.html">默认分类与模板</a>。</p>
+<h2 id="四分类图标和小组件">四、分类、图标和小组件</h2>
+<p>以下接口要求登录。编辑、删除和排序需要对应分类可写。跨分类拖放优先使用工作区接口。旧版排序和合并接口仍可使用。</p>
+<h3 id="1分类与图标">1、分类与图标</h3>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用途与关键字段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/api/groups</code></td>
+<td>传 <code>name</code> 和可选的 <code>icon</code> 创建分类</td>
+</tr>
+<tr>
+<td>PATCH、DELETE</td>
+<td><code>/api/groups/{id}</code></td>
+<td>修改名称或图标，或删除分类及其内容</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/groups/reorder</code></td>
+<td><code>order</code> 为分类 ID 列表。普通用户写入个人侧栏顺序，管理员修改全局顺序</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/groups/{id}/reorder-items</code></td>
+<td><code>order</code> 中每项含 <code>id</code>、<code>type</code>，可带 <code>x</code>、<code>y</code>。类型为 <code>icon</code> 或 <code>widget</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/icons</code></td>
+<td>创建站点图标，传 <code>groupId</code> 和 <code>name</code>，可带 <code>url</code>、<code>size</code>、<code>imageUrl</code> 等</td>
+</tr>
+<tr>
+<td>PATCH、DELETE</td>
+<td><code>/api/icons/{id}</code></td>
+<td>编辑或删除顶层图标、文件夹</td>
+</tr>
+<tr>
+<td>PATCH、DELETE</td>
+<td><code>/api/icons/{id}/items/{item}</code></td>
+<td>编辑或删除指定文件夹子项，返回可撤销的布局结果</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/icons/reorder</code></td>
+<td>按 <code>groupId</code> 和 <code>order</code> 调整图标顺序</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/icons/{id}/reorder-folder-items</code></td>
+<td><code>order</code> 为文件夹子项 ID 列表</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/icons/{id}/merge-into/{target}</code></td>
+<td>把源图标合入目标，返回目标图标视图</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/icons/{id}/extract-item/{target}</code></td>
+<td>从文件夹提取指定子项，按旧协议返回原文件夹和提取出的图标</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2小组件与数据源">2、小组件与数据源</h3>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用途与关键字段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/api/widgets</code></td>
+<td>创建组件，传 <code>groupId</code>、<code>widget</code>，可传 <code>wSpan</code>、<code>wRow</code>、<code>config</code></td>
+</tr>
+<tr>
+<td>PATCH、DELETE</td>
+<td><code>/api/widgets/{id}</code></td>
+<td>更新尺寸、配置、排序或分类，或删除组件</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/widgets/weather</code></td>
+<td>传 <code>city</code> 或 <code>lat</code> 和 <code>lon</code>。配置和风天气密钥后优先使用和风天气，否则使用 Open-Meteo。检查 <code>source</code> 识别回退数据</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/widgets/feeds/{source}</code></td>
+<td>登录后读取行情、赛事、汇率或新闻。<a href="../05-widgets/03-feeds.html">来源和缓存</a>包括时间戳与上游失败规则</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/widgets/hot</code></td>
+<td><code>source</code> 支持 <code>weibo</code>、<code>zhihu</code>、<code>bilibili</code>、<code>juejin</code>，返回热榜数组</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/widgets/music/search</code></td>
+<td>按 <code>q</code> 和可选的 <code>limit</code> 搜索，返回 <code>songs</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/widgets/music/song/{id}</code></td>
+<td>按曲目 ID 重定向至播放地址</td>
+</tr>
+</tbody>
+</table>
+<p>组件字段和可用类型见<a href="../05-widgets/01-overview.html">小组件说明</a>。</p>
+<h2 id="五个人资料偏好和消息">五、个人资料、偏好和消息</h2>
+<p>这些接口只针对已登录用户本人。分类迁移使用管理员分类导入导出，个人数据导出格式单独提供。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用途与关键字段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET、PATCH</td>
+<td><code>/api/me</code></td>
+<td>读取账号资料，更新 <code>displayName</code> 或 <code>avatarUrl</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/me/export</code></td>
+<td>导出当前用户的个人数据，返回 JSON</td>
+</tr>
+<tr>
+<td>GET、PATCH</td>
+<td><code>/api/me/preferences</code></td>
+<td>读取或部分更新 <code>tweaks</code>、<code>customEngines</code>、<code>pushedGroupWallpapers</code>、<code>sidebarOrder</code></td>
+</tr>
+<tr>
+<td>GET、POST</td>
+<td><code>/api/me/engines</code></td>
+<td>查询搜索引擎或添加自定义引擎，创建时传 <code>name</code>、<code>url</code> 和可选的 <code>color</code>、<code>label</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/me/engines/{id}</code></td>
+<td>删除自定义引擎</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/me/messages</code></td>
+<td>获取本人可见消息</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/me/messages/{id}/read</code></td>
+<td>标记单条消息已读</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/me/messages/read-all</code></td>
+<td>标记全部已读</td>
+</tr>
+</tbody>
+</table>
+<h2 id="六图标壁纸与文件">六、图标、壁纸与文件</h2>
+<p>除上传外，本节接口允许游客访问。引用用户上传的资源时应保存 <code>/uploads/</code> 路径，避免将临时签名地址写入偏好或导出数据。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用途与关键字段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/api/upload</code></td>
+<td>需登录。使用 <code>multipart/form-data</code>，首个字段为图片或视频。<code>purpose</code> 常用 <code>icon</code>、<code>avatar</code>、<code>wallpaper</code>，请求体上限由 <code>app.upload_max_mb</code> 控制</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/uploads/{*path}</code></td>
+<td>临时重定向至对象存储的预签名 URL，重定向响应禁止缓存</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/favicon/search</code></td>
+<td>按 <code>url</code> 返回真实图片候选的 <code>url</code> 和 <code>source</code>，无结果返回空数组</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/favicon</code></td>
+<td>按 <code>url</code>、可选 <code>sz</code> 和 <code>asset</code> 返回图片，抓取无结果时回退字母图</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/wallpapers</code></td>
+<td>按 <code>mediaType</code>、<code>sourceId</code>、<code>q</code>、<code>limit</code>、<code>offset</code> 筛选，默认每页 24 项，最多 100 项，返回 <code>items</code> 和 <code>total</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/wallpapers/{id}</code></td>
+<td>按 ID 读取壁纸元数据及稳定地址</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/wallpapers/{id}/preview</code></td>
+<td>返回 JPEG 预览，<code>size=screen</code> 取屏幕预览。客户端应在预览不可用时回退原图</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/wallpaper-sources</code></td>
+<td>列出有可用缓存的公开壁纸来源</td>
+</tr>
+</tbody>
+</table>
+<p>图片缓存与私有站点限制详见<a href="02-site-icons.html">站点图标与自动获取</a>。</p>
+<h2 id="七管理后台">七、管理后台</h2>
+<p>本节默认要求管理员权限。SSO 配置仅超级管理员可读写。图库列表和图库图标列表另有登录用户只读例外。普通用户可使用的接口不会因路径含 <code>/admin/</code> 而自动具备写权限。</p>
+<h3 id="1概览账号与配置">1、概览、账号与配置</h3>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用途与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/dashboard</code></td>
+<td>汇总用户、角色、分类、图标、组件、壁纸、预览就绪与重试数量，以及近期审计记录</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/users</code></td>
+<td>查询用户、角色及绑定状态</td>
+</tr>
+<tr>
+<td>PATCH、DELETE</td>
+<td><code>/api/admin/users/{id}</code></td>
+<td>更新 <code>role</code> 或 <code>displayName</code>。仅超级管理员可授予超级管理员角色。不能删除本人或超级管理员</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/audit</code></td>
+<td>按 <code>kind</code> 筛选，<code>q</code> 匹配动作、目标或操作者。<code>limit</code> 默认 200、最高 500，<code>offset</code> 默认 0</td>
+</tr>
+<tr>
+<td>GET、PATCH</td>
+<td><code>/api/admin/settings</code></td>
+<td>读取或按键更新全局设置。<code>sso</code> 键由独立接口维护</td>
+</tr>
+<tr>
+<td>GET、PATCH</td>
+<td><code>/api/admin/sso</code></td>
+<td>仅超级管理员。读取时用 <code>clientSecretSet</code> 表示密钥状态。更新时省略 <code>clientSecret</code> 或传空字符串会保留原密钥</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2分类分发和站内通知">2、分类分发和站内通知</h3>
+<p>推送与消息共用目标字段。<code>targetType</code> 为 <code>all</code> 时发给全体，为 <code>role</code> 时传 <code>targetRole</code>，为 <code>user</code> 时传 <code>targetUserId</code>。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用途与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST、DELETE</td>
+<td><code>/api/admin/groups/{id}/push</code></td>
+<td>发布或撤销分类推送，发布时可传 <code>pushAllowEdit</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/groups/{id}/export</code></td>
+<td>导出分类、图标、文件夹子项、小组件及可打包资源</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/groups/import</code></td>
+<td>提交分类导出 JSON，在当前账号下新建未推送分类</td>
+</tr>
+<tr>
+<td>GET、POST</td>
+<td><code>/api/admin/messages</code></td>
+<td>查询或创建站内消息。创建时传 <code>title</code>、<code>content</code>、<code>level</code> 和目标字段，可带 <code>linkUrl</code>、<code>expiresAt</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/admin/messages/{id}</code></td>
+<td>删除指定消息</td>
+</tr>
+</tbody>
+</table>
+<h3 id="3图库与图标源">3、图库与图标源</h3>
+<p>图库用于管理已入库的图标。图标源用于抓取或手工登记远程资源。两类对象各自有独立 ID。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用途与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET、POST</td>
+<td><code>/api/admin/icon-libraries</code></td>
+<td><strong>登录用户可读</strong>。管理员可传 <code>name</code> 和可选 <code>description</code> 创建图库</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/admin/icon-libraries/{id}</code></td>
+<td>删除图库</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/icon-libraries/{id}/export</code></td>
+<td>导出图库与图标数据</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/icon-libraries/import</code></td>
+<td>导入图库导出数据</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/icon-libraries/{id}/icons</code></td>
+<td>批量提交 <code>sha256</code>、<code>name</code>、<code>url</code>、<code>size</code>、<code>contentType</code> 组成的对象数组</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/icons</code></td>
+<td><strong>登录用户可读</strong>。按 <code>libraryId</code>、<code>userUploadsOnly</code>、<code>search</code> 查询图库图标。<code>userUploadsOnly=true</code> 表示未分配到图库的上传项，不限定上传人</td>
+</tr>
+<tr>
+<td>PATCH、DELETE</td>
+<td><code>/api/admin/icons/{id}</code></td>
+<td>重命名或删除图库图标</td>
+</tr>
+<tr>
+<td>GET、POST</td>
+<td><code>/api/admin/icon-asset-sources</code></td>
+<td>列出或创建图标源</td>
+</tr>
+<tr>
+<td>PATCH、DELETE</td>
+<td><code>/api/admin/icon-asset-sources/{id}</code></td>
+<td>修改或删除图标源</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/icon-asset-sources/{id}/fetch</code></td>
+<td>启动后台抓取</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/icon-asset-sources/{id}/icons</code></td>
+<td>手工登记图标数组，每项含 <code>originalUrl</code>、<code>storageKey</code>、<code>fileSizeBytes</code> 和可选 <code>title</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/remote-icon-assets</code></td>
+<td>按 <code>sourceId</code>、<code>search</code>、<code>limit</code>、<code>offset</code> 查询资源，返回 <code>items</code> 与 <code>total</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/admin/remote-icon-assets/{id}</code></td>
+<td>删除指定图标资源</td>
+</tr>
+</tbody>
+</table>
+<h3 id="4壁纸源与壁纸资源">4、壁纸源与壁纸资源</h3>
+<p>壁纸源和图标源的抓取接口都以 <code>{"status":"started"}</code> 表示任务已提交。获取结果时重新查询资源列表。手动壁纸源只允许上传。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用途与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET、POST</td>
+<td><code>/api/admin/wallpaper-sources</code></td>
+<td>列出或创建壁纸源</td>
+</tr>
+<tr>
+<td>PATCH、DELETE</td>
+<td><code>/api/admin/wallpaper-sources/{id}</code></td>
+<td>修改或删除壁纸源</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/wallpaper-sources/{id}/fetch</code></td>
+<td>对非手动源启动后台抓取</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/wallpaper-sources/{id}/upload</code></td>
+<td>向手动源提交 <code>multipart/form-data</code>，请求体上限 200 MiB</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/remote-wallpapers</code></td>
+<td>按 <code>sourceId</code>、<code>mediaType</code>（<code>image</code> 或 <code>video</code>）及 <code>search</code>（标题或作者，不区分大小写的字面匹配）筛选，<code>limit</code>、<code>offset</code> 分页，返回 <code>items</code> 与 <code>total</code></td>
+</tr>
+<tr>
+<td>PATCH、DELETE</td>
+<td><code>/api/admin/remote-wallpapers/{id}</code></td>
+<td>更新壁纸的 <code>title</code> 或删除资源</td>
+</tr>
+</tbody>
+</table>
+<h2 id="八服务中心">八、服务中心</h2>
+<p>以下接口要求已登录且不为访客。普通成员只可管理自己的私有入口。管理员可设置探测目标和共享，超级管理员可管理所有共享服务。权限和状态定义见<a href="../07-services/01-overview.html">服务中心</a>。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>地址</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/services</code></td>
+<td>当前成员可见的 <code>spaces</code>、<code>items</code>、可用目标 <code>targets</code> 和自动选网主机 <code>localHosts</code>。普通成员的目标列表为空</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/services</code></td>
+<td>新增服务，返回新记录</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/services/{id}</code></td>
+<td>完整替换可编辑字段，返回更新后的记录</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/services/{id}</code></td>
+<td>删除服务，返回 204</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/services/{id}/check</code></td>
+<td>请求异步检查，返回 204。维护中或所有目标均在检查或冷却时返回 409</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/services/{id}/history</code></td>
+<td>有管理权限时返回 <code>samples</code> 与 <code>uptime24h</code>、<code>uptime7d</code>、<code>uptime30d</code>，按有效样本百分比计算，缺少样本时为 null</td>
+</tr>
+</tbody>
+</table>
+<p>创建与编辑都使用以下字段。地址至少填写一个，目标必须引用<a href="../07-services/02-targets.html">服务配置</a>中的 ID。目标的真实 URL 和令牌只保存在服务端配置与环境变量中。</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;家庭相册&quot;,
+  &quot;description&quot;: &quot;&quot;,
+  &quot;category&quot;: &quot;照片&quot;,
+  &quot;publicUrl&quot;: &quot;&quot;,
+  &quot;localUrl&quot;: &quot;http://photos.lan:2283&quot;,
+  &quot;publicTarget&quot;: &quot;&quot;,
+  &quot;localTarget&quot;: &quot;&quot;,
+  &quot;shared&quot;: false,
+  &quot;shareLocal&quot;: false,
+  &quot;maintenance&quot;: false
+}
+</code></pre>
+<p>返回记录另含 <code>id</code>、<code>canEdit</code>、<code>external</code> 和 <code>internal</code>。未绑定或不可见的检查为 null。时间戳 <code>checkedAt</code> 使用 Unix 秒，0 表示尚无数据。只读成员只能查看授权入口和状态摘要。审计类型 <code>service</code> 对应 <code>service.create</code>、<code>service.update</code>、<code>service.delete</code>、<code>service.check</code>。个人导出新增 <code>services</code> 数组，不含目标或历史。</p>
+<h3 id="1工作空间与监控接口">1、工作空间与监控接口</h3>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>地址</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/api/service-spaces</code></td>
+<td>创建个人空间，返回 <code>id</code>。提供 <code>restore</code> 时在同一事务恢复为私有副本</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/service-spaces/{id}</code></td>
+<td>所有者按当前 <code>revision</code> 更新名称、顺序和成员</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/service-spaces/{id}?revision=N</code></td>
+<td>删除匹配版本的空间及关联，保留服务</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/services/discovery</code></td>
+<td>管理员预览部署端指定的清单，不直接访问 Docker</td>
+</tr>
+<tr>
+<td>GET、PUT、DELETE</td>
+<td><code>/api/portal</code></td>
+<td>管理员读取本人状态页、发布、撤销</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/fleet</code></td>
+<td>管理员读取本人的设备与事件</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/fleet/report</code></td>
+<td>用每个监控项的独立 Bearer 令牌上报，无需浏览器会话</td>
+</tr>
+</tbody>
+</table>
+<p>空间主体为 <code>name</code>、<code>revision</code>（新建时 0）、按序的 <code>serviceIds</code> 和 <code>readers</code> 用户名数组。仅管理员可以添加成员。参见<a href="../07-services/06-spaces.html">模板字段与权限</a>、<a href="../07-services/04-fleet.html">设备注册和撤销</a>、<a href="../07-services/05-portal.html">依赖及公开接口</a>。</p>
+<h2 id="九相关文档">九、相关文档</h2>
+<p>数据结构和前端调用方式可继续查阅<a href="../02-database/02-schema.html">数据库表结构</a>、<a href="../04-frontend/01-overview.html">前端概述</a>和<a href="../../03-config/01-config-file.html">配置文件</a>。其他入口见<a href="../../index.html">文档中心</a>。</p></article></main></body></html>

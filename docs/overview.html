@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>NavHub · NavHub</title><link rel="stylesheet" href="./style.css"><script defer src="./site.js"></script></head>
+<body><header><a href="./index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="./config.html">配置生成器</a><a href="./../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="./index.html" >NavHub 文档中心</a><a href="./overview.html" aria-current=page>NavHub</a><a href="./01-overview/01-introduction.html" >项目简介</a><a href="./01-overview/02-architecture.html" >系统架构</a><a href="./01-overview/03-tech-stack.html" >技术栈</a><a href="./02-getting-started/01-build.html" >开发指南</a><a href="./02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="./02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="./02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="./03-config/01-config-file.html" >配置文件</a><a href="./03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="./03-config/03-i18n.html" >语言与文案</a><a href="./04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="./04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="./04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="./04-modules/02-database/02-schema.html" >数据表与约束</a><a href="./04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="./04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="./04-modules/04-frontend/01-overview.html" >前端结构</a><a href="./04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="./04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="./04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="./04-modules/04-frontend/05-admin.html" >管理后台</a><a href="./04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="./04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="./04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="./04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="./04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="./04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="./04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="./04-modules/07-services/01-overview.html" >服务中心</a><a href="./04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="./04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="./04-modules/07-services/04-fleet.html" >设备与事件</a><a href="./04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="./04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="./04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="./04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="./04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="./04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="./04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="./04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="./04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="./04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="./04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="./05-maintenance/01-coding-standards.html" >编码规范</a><a href="./05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="./05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="./05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="./06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="./07-deployment/01-docker.html" >Docker 部署</a><a href="./07-deployment/02-backup-restore.html" >备份与恢复</a><a href="./07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="./07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="./07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="./07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="./08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="navhub">NavHub</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>frontend/src/components/Shell.tsx</code> — 导航桌面
+- <code>backend/src/main.rs</code> — 应用入口</p>
+<p><strong>维护提示</strong> — 主要功能、工具链、部署方式调整时同步更新
+<strong>最后验证</strong> — 2026-12-12（本地源码构建与旧版镜像升级）</p>
+</blockquote>
+<p>NavHub 是开源、自托管的导航桌面与 Homelab 服务工作台。把常用网站放进 Dock，回家切到内网入口，出门走外网。网站打不开时，可以沿依赖图查看服务响应、主机负载和 Docker 容器事件。</p>
+<p><strong><a href="https://xjfyt.github.io/NavHub/">在线演示</a></strong> · <strong><a href="02-getting-started/04-first-workspace.html">图文上手</a></strong> · <a href="07-deployment/01-docker.html">容器部署</a> · <a href="07-deployment/04-upgrade.html">旧版升级</a> · <a href="index.html">文档中心</a></p>
+<p><img alt="默认桌面上的 AI 网站、分类侧栏和底部快捷栏" src="./assets/navhub-home.png" /></p>
+<p>打开演示后，按 <code>Alt + L</code> 搜索网站，或点侧栏的脉搏图标试用服务中心。演示使用模拟数据，刷新即可还原。登录、自有服务接入与管理后台需要<a href="#三快速部署">自行部署</a>。<a href="07-deployment/05-pages.html">演示说明</a></p>
+<h2 id="一导航桌面">一、导航桌面</h2>
+<ul>
+<li><strong>开箱即用</strong>　AI 首页、技术论坛、常用工具、影音娱乐和开发资源各有 8 个网站，图标随镜像提供。升级后保留原有布局，可从「精选导航」选择要导入的分类。</li>
+<li><strong>图标与文件夹</strong>　输入域名后优先匹配本地品牌，再尝试<a href="04-modules/03-api/02-site-icons.html">发现站点图标</a>。拖到图标边缘让位，停留在中心合并，悬停左侧分类跨组移动。也能<a href="04-modules/06-grid/01-overview.html">批量整理和撤销</a>。</li>
+<li><strong>启动器与 Dock</strong>　点击头像上方的四格或 Dock 最左端的彩色九宫格，搜索全部网站。清空搜索后可拖动排序、创建文件夹。Dock 优先显示固定网站，再按本机使用频率补位。<a href="04-modules/04-frontend/06-launchpad.html">启动器操作</a></li>
+<li><strong>小组件与壁纸</strong>　右击空白处打开<a href="04-modules/05-widgets/01-overview.html">小组件库</a>，62 种卡片中有 45 种可试用。「偏好设置 → 背景与壁纸」内置四款<a href="04-modules/04-frontend/04-wallpapers.html">动态壁纸</a>，切换时保留原画面直到新图或视频首帧就绪。</li>
+<li><strong>账号与后台</strong>　支持 OIDC 单点登录、个人数据隔离和分角色管理。管理员从头像菜单进入<a href="04-modules/04-frontend/05-admin.html">管理后台</a>，可推送分类、管理资源和查阅审计。</li>
+</ul>
+<p><img alt="启动器中的网站、搜索和分页" src="./assets/navhub-launchpad.png" /></p>
+<h2 id="二服务中心">二、服务中心</h2>
+<p>右击网站选择「加入服务中心」，或按 <code>Alt + K</code> 搜索网站、服务、空间和操作。服务可按<a href="04-modules/07-services/06-spaces.html">工作空间</a>整理。配置健康检查后，能对照内外网的可达性、响应时间和近 30 天可用率。</p>
+<p><img alt="合成数据演示服务详情与可用率" src="./assets/navhub-services.png" /></p>
+<h3 id="1管理员监控">1、管理员监控</h3>
+<p><img alt="合成主机的资源用量、网络速率与 Docker 状态" src="./assets/navhub-monitor.png" /></p>
+<table>
+<thead>
+<tr>
+<th>想了解什么</th>
+<th>从这里开始</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主机和容器的运行状态</td>
+<td><a href="04-modules/07-services/08-collector.html">部署独立采集器</a> · <a href="04-modules/07-services/09-monitor.html">资源、网络与流量</a> · <a href="04-modules/07-services/10-docker-events.html">Docker 事件</a></td>
+</tr>
+<tr>
+<td>哪些服务可以接入</td>
+<td><a href="04-modules/07-services/03-connectors.html">只读集成</a> · <a href="04-modules/07-services/07-inventory.html">Docker 清单导入</a> · <a href="04-modules/07-services/12-brands.html">项目图标识别</a></td>
+</tr>
+<tr>
+<td>故障影响与恢复进度</td>
+<td><a href="04-modules/07-services/05-portal.html">依赖图</a> · <a href="04-modules/07-services/13-disks.html">磁盘健康</a> · <a href="04-modules/07-services/14-trends.html">趋势与备份</a> · <a href="04-modules/07-services/15-alerts.html">证书与告警</a></td>
+</tr>
+</tbody>
+</table>
+<p><img alt="监控面板上的证书剩余天数与续签优先级，使用模拟数据" src="./assets/navhub-certificates.png" /></p>
+<h3 id="2谁能看到服务">2、谁能看到服务</h3>
+<p>自托管环境默认不公开服务，不接入 Docker Socket，也不主动采集主机。服务中心仅限登录成员，个人入口默认私有。管理员可共享服务摘要，内网入口须单独授权。主机监控仅管理员本人可见。</p>
+<p>若只允许管理员和指定的已关联 SSO 账号进入，在 <code>config.toml</code> 的 <code>[services]</code> 中设置 <code>allowed_user_ids</code>。启用名单后，公开状态页同时停用，其他用户仍可登录导航桌面。省略该项时沿用原有登录成员规则。<a href="02-getting-started/04-first-workspace.html#三限制服务中心访问">配置示例与验收</a></p>
+<h2 id="三快速部署">三、快速部署</h2>
+<p>下面的命令从当前仓库构建一体化镜像，启动 NavHub、PostgreSQL 和 Redis。准备 Docker Compose v2 和一个 S3 兼容桶。桌面内置品牌图标随镜像提供，上传头像、图库及壁纸缓存需要有效的对象存储配置。</p>
+<h3 id="1首次安装">1、首次安装</h3>
+<p>在仓库根目录准备配置。现有文件会保留。</p>
+<pre><code class="language-sh">test -f .env || cp .env.example .env
+test -f config.toml || cp config.example.toml config.toml
+</code></pre>
+<p>本机试用时，在 <code>.env</code> 中设置 <code>NAVHUB_PUBLISH=127.0.0.1:8088</code> 和数据库密码，更新 <code>config.toml</code> 的 <code>server.public_url</code>、<code>superadmin.password</code> 和 <code>storage.s3</code>。保留容器监听地址 <code>0.0.0.0:8088</code>。Compose 会用环境变量指定数据库及 Redis 地址。</p>
+<pre><code class="language-sh">docker compose -f docker-compose.yaml -f docker-compose.config.yaml up -d --build --wait
+curl -fsS http://127.0.0.1:8088/api/readyz
+</code></pre>
+<p>打开 <a href="http://localhost:8088">NavHub</a>，点击侧栏头像登录。初始管理员默认为 <code>superadmin</code>，首次登录须修改初始密码。部署说明见 <a href="07-deployment/01-docker.html">Docker 部署</a>。</p>
+<h3 id="2使用发布镜像">2、使用发布镜像</h3>
+<p><a href="https://github.com/xjfyt/NavHub/releases">GitHub Releases</a> 对应的容器镜像由 GitHub Actions 构建。已有 PostgreSQL、Redis 和 S3 的环境可在对应镜像发布后拉取固定版本。容器内的 <code>127.0.0.1</code> 指向容器自身，需在配置中填入它能访问的数据库与缓存地址。</p>
+<pre><code class="language-sh">docker pull ghcr.io/xjfyt/navhub:v0.3.0
+</code></pre>
+<p>使用 <a href="07-deployment/01-docker.html">Docker 部署指南</a>中的挂载和网络设置启动。<strong>旧版请先备份数据库、对象存储和配置</strong>，再按<a href="07-deployment/04-upgrade.html">升级与回退</a>验证登录、旧桌面和服务权限。已有部署请保持原 Compose 项目名和数据卷。</p>
+<h2 id="四本地开发">四、本地开发</h2>
+<p>前端采用 React 19、TypeScript 6 和 Vite 8，后端采用 Rust、Axum 和 SQLx。默认 Compose 使用 PostgreSQL 15 和 Redis 7。开发前按<a href="02-getting-started/01-build.html">构建说明</a>准备工具链，在 <code>config.toml</code> 指定本机可访问的依赖服务。</p>
+<pre><code class="language-sh">(cd frontend &amp;&amp; npm ci)
+./dev.sh
+</code></pre>
+<p>访问 <a href="http://127.0.0.1:5173">Vite 开发页</a>。更多信息见<a href="02-getting-started/02-run-and-deploy.html">分开运行</a>、<a href="03-config/01-config-file.html">配置覆盖</a>和<a href="08-progress/01-local-validation.html">本地验收</a>。</p>
+<pre><code class="language-sh">(cd frontend &amp;&amp; npm run lint &amp;&amp; npm run build)
+(cd backend &amp;&amp; cargo clippy --locked --all-targets -- -D warnings &amp;&amp; cargo test --locked)
+python3 scripts/check-docs.py
+</code></pre>
+<h2 id="五许可证">五、许可证</h2>
+<p>MIT</p></article></main></body></html>

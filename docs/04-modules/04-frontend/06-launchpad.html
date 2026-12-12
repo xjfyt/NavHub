@@ -1,0 +1,154 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>启动器与底部快捷栏 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" aria-current=page>启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="启动器与底部快捷栏">启动器与底部快捷栏</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>frontend/src/components/Launchpad.tsx</code> — 搜索、分页、拖动和键盘操作
+- <code>frontend/src/utils/launchpad.ts</code> — 汇总网站、定位和排序
+- <code>frontend/src/components/ShortcutDock.tsx</code> — 快捷栏与图标
+- <code>frontend/src/utils/dockActivity.ts</code> — 本机使用次数、隐藏列表和排序
+- <code>frontend/src/components/Shell.tsx</code> — 打开入口和偏好保存</p>
+<p><strong>维护提示</strong> — 修改启动器快捷键、翻页、访客权限或偏好结构时同步更新
+<strong>最后验证</strong> — 2026-12-12（Edge、静态演示、单元测试）</p>
+</blockquote>
+<h2 id="一打开启动器">一、打开启动器</h2>
+<p>点击底部 Dock 最左侧的彩色九宫格打开启动器。有服务中心访问权限时，侧栏底部由上至下依次是服务中心、启动器和用户头像。点击头像正上方的四格图标也能打开启动器，桌面空白处的右键菜单里可以选择「启动器」。隐藏侧边栏后也可以用 <code>Alt + L</code>，macOS 上对应 <code>Option + L</code>。输入文字时快捷键暂停，避免影响输入法。</p>
+<p>启动器在当前壁纸上展示所有可见分类的网站。默认保留桌面文件夹。搜索会展开匹配的成员，并匹配自定义文件夹名。只读分类中的网站也可以在这里重新排列。小组件保留在桌面上。</p>
+<table>
+<thead>
+<tr>
+<th>想做什么</th>
+<th>操作方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>搜索网站</td>
+<td>直接输入名称、网址、分类或文件夹。多个关键词用空格分开。按 Enter 打开当前页第一项</td>
+</tr>
+<tr>
+<td>翻页</td>
+<td>点击底部圆点，在空白处横向滑动，使用滚轮、触控板或 Page Up / Page Down</td>
+</tr>
+<tr>
+<td>移动网站</td>
+<td>清空搜索，拖到目标位置。其他图标会让位。靠近左右边缘停留可翻页，松手后保存</td>
+</tr>
+<tr>
+<td>合并与新建</td>
+<td>快速松手完成排序。拖到另一个图标中心，停留约 440 毫秒，目标放大后松手合并。也可在网站右键菜单中选择「新建文件夹」</td>
+</tr>
+<tr>
+<td>整理文件夹</td>
+<td>点击进入，按住成员拖动排序，拖到面板外或右键「移出文件夹」。两个文件夹合并时保留目标名称和成员，不嵌套</td>
+</tr>
+<tr>
+<td>更名和解散</td>
+<td>右键文件夹选择「重命名」，按 Enter 保存。解散保留全部网站。「… → 恢复桌面文件夹」可恢复继承，通知中可以撤销</td>
+</tr>
+<tr>
+<td>网站菜单</td>
+<td>右键可打开、复制链接、固定到快捷栏或前往所属分类。右键空白处可以切换快捷栏或返回桌面</td>
+</tr>
+<tr>
+<td>用键盘移动</td>
+<td>在搜索框按向下键选中第一项，再用方向键选择。按住 Alt 或 Option 并按方向键移动</td>
+</tr>
+<tr>
+<td>取消拖动</td>
+<td>按 Esc，顺序保持不变</td>
+</tr>
+<tr>
+<td>恢复顺序</td>
+<td>点击搜索框右侧「…」，选择「恢复分类顺序」。该操作清除个人启动器排序</td>
+</tr>
+<tr>
+<td>返回桌面</td>
+<td>点击空白处或按 Esc，先关闭菜单、取消编辑或退出文件夹</td>
+</tr>
+</tbody>
+</table>
+<p>常见桌面尺寸下每页最多 7 列、5 行。窗口较小会自动减少行列。更改窗口大小只会调整分页，保存的网站顺序不变。系统启用减少动态效果后，图标让位和入场动画会停用。</p>
+<p><img alt="启动器首页" src="../../assets/navhub-launchpad.png" /></p>
+<h2 id="二管理-dock">二、管理 Dock</h2>
+<p>底部快捷栏默认开启。首次使用时，它从可见分类中选取最多 6 个网站，尽量覆盖不同分类。点击网站越多，越容易在常用位置看到它。固定的网站始终排在常用网站之前。</p>
+<table>
+<thead>
+<tr>
+<th>想做什么</th>
+<th>操作方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>固定网站</td>
+<td>在桌面或 Dock 上右键点击网站，选择「固定到快捷栏」。已隐藏快捷栏时选择「开启快捷栏并固定」</td>
+</tr>
+<tr>
+<td>调整固定顺序</td>
+<td>右键点击已固定的网站，选择「左移」或「右移」</td>
+</tr>
+<tr>
+<td>移除网站</td>
+<td>选择「从快捷栏移除」。网站保留在原分类，当前设备也会停止推荐该图标</td>
+</tr>
+<tr>
+<td>清空推荐记录</td>
+<td>右键点击 Dock 中的启动器，选择「重置本机常用网站」。同时清除本机隐藏列表，固定顺序保持不变</td>
+</tr>
+<tr>
+<td>隐藏或恢复</td>
+<td>右键点击 Dock 内的图标并选择「隐藏快捷栏」。从侧边栏打开启动器，点搜索框右侧「…」即可重新显示。也可在「常规设置 → 控制栏 → 底部快捷栏 (Dock)」中切换</td>
+</tr>
+</tbody>
+</table>
+<p>自动推荐最多将网站总数补至 8 个。手动固定最多 10 个网站，不占用启动器的位置。窗口较窄时，点快捷栏末尾的「更多网站」可打开其余链接。启用系统的「减少动态效果」后，悬停放大和相邻图标让位会停用。</p>
+<h2 id="三权限与升级">三、权限与升级</h2>
+<p>GitHub Pages 演示页始终从默认桌面开始。访客可以移动启动器图标、切换快捷栏，也可以在桌面空白处右键选择「切换动态壁纸」，轮流体验四款内置动态壁纸。演示页的这些操作只在当前页面生效，刷新即恢复默认设置。</p>
+<p>自行部署时，登录用户沿用个人偏好接口，访客使用当前浏览器的 <code>navhub_guest_tweaks</code>。启动器调整顺序不会移动桌面图标，也不会修改共享分类或文件夹。清除站点数据会移除访客保存的顺序。</p>
+<table>
+<thead>
+<tr>
+<th>偏好字段</th>
+<th>兼容规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tweaks.dockEnabled</code></td>
+<td>旧版未设置该字段时显示 Dock。明确设为 <code>false</code> 时保持隐藏</td>
+</tr>
+<tr>
+<td><code>tweaks.dockIds</code></td>
+<td>保留旧版固定列表。跳过当前不可用的链接、文件夹及重复 ID</td>
+</tr>
+<tr>
+<td><code>tweaks.launchpadFolders</code>、<code>tweaks.launchpadDetached</code></td>
+<td>保存个人文件夹名称、成员 ID 和停止继承的桌面文件夹 ID。仅展示当前仍有权限访问的网站</td>
+</tr>
+<tr>
+<td><code>tweaks.launchpadOrder</code></td>
+<td>按 ID 保存个人顺序。缺省或空列表时采用分类、图标和文件夹内的原顺序。新增加的网站追加到已有个人顺序之后</td>
+</tr>
+</tbody>
+</table>
+<p>推荐记录以 <code>navhub_dock_v1:user:&lt;用户 ID&gt;</code> 或 <code>navhub_dock_v1:guest</code> 为键，按账号保存在本机浏览器。最多保留最近使用的 128 个图标的 ID 和次数，以及最多 128 个隐藏 ID。使用次数相同时最近打开的排在前面。记录不含网址或访问时间，也不会同步到服务器。浏览器禁用存储时仅保留当前页面的记录。</p>
+<p>加载时只从当前工作区可见的网站生成列表。已删除或不再共享的网站即使仍有排序记录也不会显示。无需修改数据库结构。</p>
+<h2 id="四验证">四、验证</h2>
+<p>在 <code>frontend/</code> 执行以下命令，检查只读数据、旧偏好、关键词搜索、跨页让位、末页空格及未固定网站时的启动器入口。</p>
+<pre><code class="language-bash">npm run lint
+npm test -- src/utils/launchpad.test.ts src/components/ShortcutDock.test.ts src/utils/guestTweaks.test.ts src/utils/exclusiveSurface.test.ts src/demo/desktop.test.ts
+npm run build:demo
+npm run test:desktop
+</code></pre>
+<p>在自行部署的桌面上回归时，先用访客身份移动只读分类中的网站并刷新，检查启动器中保留个人顺序、桌面分类仍保持原顺序。再使用已登录账号隐藏并重新启用快捷栏，检查固定网站顺序。最后测试拖动过程中按 Esc，以及跨页松手后不会误打开网站。</p>
+<hr />
+<ul>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

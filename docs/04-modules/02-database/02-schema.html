@@ -1,0 +1,278 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>数据表与约束 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" aria-current=page>数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="数据表与约束">数据表与约束</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>backend/migrations/001_init.sql</code> 至 <code>backend/migrations/041_portal.sql</code> — PostgreSQL 表、约束与索引
+- <code>backend/src/models/</code> — Rust 持久化模型和 API 数据类型
+- <code>backend/src/handlers/workspace.rs</code>、<code>backend/src/handlers/util.rs</code> — 分类可见性与编辑权限
+- <code>backend/src/handlers/layout/store.rs</code> — 布局事务和撤销补丁</p>
+<p><strong>维护提示</strong> — 新增迁移，或修改表、外键、检查约束及清理策略时同步更新
+<strong>最后验证</strong> — 2026-12-12（本机 PostgreSQL 17，执行 001 至 041 后核对 31 张业务表和外键）</p>
+</blockquote>
+<p>本文说明<a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations">全部迁移</a>执行完成后的结构。SQLx 另行管理 <code>_sqlx_migrations</code>，该表不计入业务表。连接、迁移校验、初始化与升级步骤见<a href="01-overview.html">数据库连接、迁移与升级</a>。</p>
+<h2 id="一账号偏好与管理">一、账号、偏好与管理</h2>
+<p>账号通过 UUID 关联桌面和消息。偏好中包含 JSONB 对象和 UUID 数组，数组元素不会随关联表的行删除而自动更新。</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>主键和关键字段</th>
+<th>约束与用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>users</code></td>
+<td><code>id</code>、<code>username</code>、<code>email</code>、<code>display_name</code>、<code>avatar_url</code>、<code>role</code>、<code>password_hash</code>、<code>casdoor_id</code>、<code>must_change_password</code>、<code>last_seen_at</code></td>
+<td>用户名、邮箱、非空 Casdoor ID 分别唯一。角色为 <code>superadmin</code>、<code>admin</code>、<code>user</code>、<code>guest</code></td>
+</tr>
+<tr>
+<td><code>user_preferences</code></td>
+<td><code>user_id</code> 为主键。另有 <code>tweaks</code>、<code>custom_engines</code>、<code>pushed_group_wallpapers</code> 和 <code>sidebar_order</code></td>
+<td>用户删除时级联删除。分类删除后，侧栏排序和壁纸映射由应用清理</td>
+</tr>
+<tr>
+<td><code>app_settings</code></td>
+<td>文本主键 <code>key</code>、JSONB 列 <code>value</code>、<code>updated_at</code></td>
+<td>保存系统设置等键值数据</td>
+</tr>
+<tr>
+<td><code>audit_log</code></td>
+<td>自增主键 <code>id</code>、<code>ts</code>、<code>actor_id</code>、<code>actor_name</code>、<code>action</code>、<code>target</code>、<code>kind</code>、<code>detail</code></td>
+<td>操作者 ID 没有用户外键，保留期由 <code>app.audit_retention_days</code> 控制</td>
+</tr>
+</tbody>
+</table>
+<h2 id="二桌面文件夹与整理记录">二、桌面、文件夹与整理记录</h2>
+<p>分类包含图标和小组件。文件夹也是一条图标记录，其子项保存在独立表中。删除分类会级联删除相应的图标、文件夹子项和小组件。</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>主键和关键字段</th>
+<th>约束与用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>groups</code></td>
+<td><code>id</code>、<code>name</code>、<code>icon</code>、<code>owner_id</code>、<code>pushed</code>、<code>sort_order</code>、<code>push_target_type</code>、<code>push_target_role</code>、<code>push_target_user_id</code>、<code>push_allow_edit</code></td>
+<td>所有者和目标用户都引用 <code>users.id</code>，关联用户删除时级联删除对应分类</td>
+</tr>
+<tr>
+<td><code>icons</code></td>
+<td><code>id</code>、<code>group_id</code>、<code>is_folder</code>、<code>sort_order</code>、<code>grid_x</code>、<code>grid_y</code></td>
+<td>所属分类引用 <code>groups.id</code>。坐标允许为空</td>
+</tr>
+<tr>
+<td><code>folder_items</code></td>
+<td><code>id</code>、<code>folder_icon_id</code>、<code>sort_order</code>、<code>created_at</code></td>
+<td>引用 <code>icons.id</code>。应用检查父项的文件夹标记，父项删除时子项级联删除</td>
+</tr>
+<tr>
+<td><code>widgets</code></td>
+<td><code>id</code>、<code>group_id</code>、<code>widget_type</code>、<code>w_span</code>、<code>w_row</code>、<code>config</code>、<code>sort_order</code>、<code>grid_x</code>、<code>grid_y</code></td>
+<td>按分类存放组件类型、尺寸、JSONB 配置与位置</td>
+</tr>
+<tr>
+<td><code>layout_undo</code></td>
+<td>主键 <code>undo_id</code>、<code>actor_id</code>、<code>operation</code>、<code>group_ids</code>、<code>inverse</code>、<code>after_hash</code>、<code>created_at</code>、<code>expires_at</code></td>
+<td>操作者删除时级联删除。按用户及创建时间查询历史，按到期时间清理。分类数组没有外键</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1分类权限">1、分类权限</h3>
+<p><code>push_target_type</code> 可选 <code>all</code>、<code>role</code>、<code>user</code>。管理员可维护全部分类。普通登录用户能看到自己的分类、所有者为空的公共分类和命中推送条件的分类。未登录访客只看到面向所有人或访客角色的推送。早期的 <code>group_visibility</code> 表已删除。</p>
+<p>普通用户编辑非推送分类时需要拥有该分类。编辑推送分类时需要命中目标，且 <code>push_allow_edit</code> 为真。启用推送只控制分发，编辑权限另行判断。</p>
+<h3 id="2图标与子项共享字段">2、图标与子项共享字段</h3>
+<p>图标和文件夹子项都保存 <code>name</code>、<code>url</code>、<code>sub</code>、<code>title</code>、<code>cta</code>、<code>letter</code>、<code>color</code>、<code>image_url</code>、<code>iframe_preview</code>。迁移 033 补齐了子项的展示字段，移出文件夹时可沿用原先样式。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>允许值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>size</code></td>
+<td><code>sq</code>、<code>pill-size</code>、<code>circle-size</code>、<code>lg</code>、<code>lg-4</code>、<code>lg-9</code></td>
+</tr>
+<tr>
+<td><code>image_style</code></td>
+<td><code>plain</code>、<code>framed</code></td>
+</tr>
+<tr>
+<td><code>image_radius</code></td>
+<td><code>rounded</code>、<code>square</code></td>
+</tr>
+<tr>
+<td><code>font_size</code></td>
+<td><code>sm</code>、<code>md</code>、<code>lg</code></td>
+</tr>
+<tr>
+<td><code>text_align</code></td>
+<td><code>left</code>、<code>center</code>、<code>right</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="三消息与已读状态">三、消息与已读状态</h2>
+<p>消息按收件范围分发。每位用户对同一条消息最多保存一条已读记录。</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>主键和关键字段</th>
+<th>约束与用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>system_messages</code></td>
+<td><code>id</code>、<code>title</code>、<code>content</code>、<code>level</code>、<code>target_type</code>、<code>target_role</code>、<code>target_user_id</code>、<code>link_url</code>、<code>created_by</code>、<code>created_at</code>、<code>expires_at</code></td>
+<td>校验接收范围和目标字段组合。删除创建人时 <code>created_by</code> 置空，删除指定收件人时级联删除发给此人的消息</td>
+</tr>
+<tr>
+<td><code>message_reads</code></td>
+<td>联合主键 <code>(message_id, user_id)</code>、<code>read_at</code></td>
+<td>删除消息或用户时级联删除已读状态</td>
+</tr>
+</tbody>
+</table>
+<p><code>level</code> 可选 <code>info</code>、<code>success</code>、<code>warning</code>、<code>error</code>。全员消息的两个目标字段均为空，角色消息仅设置 <code>target_role</code>，个人消息仅设置 <code>target_user_id</code>。过期消息由后台分批清理。</p>
+<h2 id="四图标库资源来源与壁纸">四、图标库、资源来源与壁纸</h2>
+<p>上传的图标库与远程采集资源分表管理。数据库里的存储键指向文件存储中的原始对象。备份时应同时保存数据库和文件，详见<a href="../../07-deployment/02-backup-restore.html">备份与恢复</a>。</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>主键和关键字段</th>
+<th>约束与用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>icon_libraries</code></td>
+<td><code>id</code>、<code>name</code>、<code>description</code></td>
+<td>管理员维护的图标库</td>
+</tr>
+<tr>
+<td><code>library_icons</code></td>
+<td><code>id</code>、<code>library_id</code>、<code>sha256</code>、<code>name</code>、<code>url</code>、<code>uploader_id</code>、<code>size</code>、<code>content_type</code></td>
+<td>同一非空库内按 SHA-256 去重。删除库会级联删除其图标，删除上传者只清空上传者 ID</td>
+</tr>
+<tr>
+<td><code>icon_asset_sources</code></td>
+<td><code>id</code>、<code>name</code>、<code>site_url</code>、<code>source_type</code>、<code>scraper_type</code></td>
+<td>保存图标来源及抓取配置</td>
+</tr>
+<tr>
+<td><code>remote_icon_assets</code></td>
+<td><code>id</code>、<code>source_id</code>、<code>original_url</code>、<code>storage_key</code>、<code>media_type</code>、<code>file_size_bytes</code></td>
+<td>引用图标来源，按 <code>(source_id, original_url)</code> 去重，随来源删除</td>
+</tr>
+<tr>
+<td><code>wallpaper_sources</code></td>
+<td><code>id</code>、<code>name</code>、<code>site_url</code>、<code>source_type</code>、<code>scraper_type</code></td>
+<td>保存壁纸来源及抓取配置</td>
+</tr>
+<tr>
+<td><code>remote_wallpapers</code></td>
+<td><code>id</code>、<code>source_id</code>、<code>original_url</code>、<code>page_url</code>、<code>storage_key</code>、<code>thumbnail_key</code>、<code>thumbnail_url</code>、<code>media_type</code>、<code>file_size_bytes</code>、<code>width</code>、<code>height</code></td>
+<td>引用壁纸来源，按 <code>(source_id, original_url)</code> 去重，随来源删除</td>
+</tr>
+<tr>
+<td><code>wallpaper_previews</code></td>
+<td>主键 <code>wallpaper_id</code>、<code>source_key</code>、<code>jpeg</code>、<code>screen_jpeg</code>、<code>retry_after</code></td>
+<td>每张远程壁纸最多一行。两档 JPEG 都是可空的 <code>bytea</code>，删除壁纸时级联清理</td>
+</tr>
+</tbody>
+</table>
+<p>两类来源都有 <code>enabled</code>、<code>fetch_batch_size</code>、<code>cache_ttl_hours</code>、<code>fetch_interval_hours</code>、<code>last_fetched_at</code> 和 <code>total_fetched</code>。两类远程资源都记录 <code>title</code>、<code>author</code>、<code>fetched_at</code>、<code>expires_at</code>、<code>is_active</code>。迁移 032 为非空到期时间增加了部分索引，支持过期清理。</p>
+<p>缩略图可由后台预热，显示图 <code>screen_jpeg</code> 只在请求时生成。源文件存储键变化后，旧缓存失效。完整生成条件见<a href="01-overview.html#2壁纸缩略图与显示图">壁纸缩略图与显示图</a>。</p>
+<h2 id="五服务中心">五、服务中心</h2>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>关键字段</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>service_entries</code></td>
+<td><code>id</code>、<code>owner_id</code>、<code>shared</code>、<code>share_local</code>、<code>maintenance</code></td>
+<td>服务入口、检查目标 ID、绑定和恢复时间。随用户删除</td>
+</tr>
+<tr>
+<td><code>service_pauses</code></td>
+<td><code>service_id</code>、<code>paused_at</code>、<code>resumed_at</code></td>
+<td>记录维护区间，随服务删除</td>
+</tr>
+<tr>
+<td><code>service_jobs</code></td>
+<td><code>target_id</code>、<code>due_at</code>、<code>lease_until</code></td>
+<td>多实例按目标合并调度，租约过期可重新领取</td>
+</tr>
+<tr>
+<td><code>service_samples</code></td>
+<td><code>target_id</code>、<code>checked_at</code> 组成主键</td>
+<td>按目标 ID 与类型和地址的摘要区分采样序列。样本保留 30 天</td>
+</tr>
+<tr>
+<td><code>fleet_devices</code></td>
+<td><code>id</code>、<code>owner_id</code>、<code>token_hash</code>、<code>due_at</code></td>
+<td>每项监控独立授权，轮换令牌只替换摘要</td>
+</tr>
+<tr>
+<td><code>fleet_samples</code></td>
+<td><code>device_id</code>、<code>sampled_at</code></td>
+<td>CPU、内存和磁盘百分比，保留约 7 天</td>
+</tr>
+<tr>
+<td><code>fleet_events</code></td>
+<td><code>id</code>、<code>device_id</code>、<code>started_at</code>、<code>ended_at</code></td>
+<td>故障与恢复、静默标记</td>
+</tr>
+<tr>
+<td><code>service_spaces</code></td>
+<td><code>id</code>、<code>owner_id</code>、<code>revision</code></td>
+<td>个人空间，版本控制并发更新</td>
+</tr>
+<tr>
+<td><code>service_space_items</code></td>
+<td><code>space_id</code>、<code>service_id</code>、<code>position</code></td>
+<td>空间与服务的有序关联</td>
+</tr>
+<tr>
+<td><code>service_space_readers</code></td>
+<td><code>space_id</code>、<code>user_id</code></td>
+<td>指定只读成员，不额外授予服务访问权</td>
+</tr>
+<tr>
+<td><code>service_edges</code></td>
+<td><code>owner_id</code>、<code>consumer</code>、<code>provider</code></td>
+<td>个人依赖图，删除端点清理关联</td>
+</tr>
+<tr>
+<td><code>service_portals</code></td>
+<td><code>id</code>、<code>owner_id</code>、<code>revision</code></td>
+<td>每位发布者最多一个状态页</td>
+</tr>
+<tr>
+<td><code>service_portal_items</code></td>
+<td><code>page_id</code>、<code>entry_id</code></td>
+<td>选定的服务和公开别名</td>
+</tr>
+</tbody>
+</table>
+<p>浏览器入口、部署者配置与检查权限详见<a href="../07-services/01-overview.html">服务中心</a>。</p>
+<p>返回<a href="../../index.html">文档中心</a>。</p></article></main></body></html>

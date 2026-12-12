@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Docker 项目、镜像和异常事件 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" aria-current=page>Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="docker-项目镜像和异常事件">Docker 项目、镜像和异常事件</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>agent/docker_stats.py</code> 和 <code>agent/src/containers.rs</code> — 快照生成、白名单与容量校验
+- <code>backend/migrations/044_fleet_docker_events.sql</code> 和 <code>backend/src/handlers/fleet/events/docker.rs</code> — 独立告警、去重、静默和恢复
+- <code>frontend/src/services/monitor/Containers.tsx</code> — 项目分组、筛选和排序</p>
+<p><strong>维护提示</strong> — 新增容器字段时同步更新 Python、Rust 采集器、上报校验与界面。调整事件状态时核对现有主机索引和历史数据。
+<strong>最后验证</strong> — 2026-12-12，本机隔离 Docker 容器验证标签、镜像变更和资源统计，隔离 PostgreSQL 验证告警生命周期。未变更远端部署。</p>
+</blockquote>
+<h2 id="一按需开启容器详情">一、按需开启容器详情</h2>
+<p>先升级服务端并完成 044 迁移，再升级采集器和快照脚本。已有主机与备份凭据可继续使用。旧版上报可省略整个 <code>stats</code> 对象，旧版容器快照也无需补字段。</p>
+<p>按<a href="08-collector.html">主机采集说明</a>准备数据目录和 <code>NAVHUB_DOCKER_FILE</code>。在运行 Docker 的主机执行下列命令，将示例名替换为实际容器名。确认快照内容后，再把同一命令放进原有定时任务。</p>
+<pre><code class="language-sh">python3 -B agent/docker_stats.py --name wiki --name files --details --stats \
+  --output /srv/navhub-monitor/data/docker.json
+</code></pre>
+<ul>
+<li>省略 <code>--name</code> 会选择全部容器，最多 128 个。每份快照要覆盖同一台主机希望监控的完整集合。交替写入不同项目会被当成容器移除和重新出现。</li>
+<li>默认仅写名称、状态及可用的健康检查。加 <code>--stats</code> 读取运行中容器的 CPU 和内存。加 <code>--details</code> 读取两个 Compose 标签、镜像引用和重启计数，并比对本机镜像。两项可单独启用。</li>
+<li>镜像仓库、项目名和容器名可能包含内部信息。按需要选择容器并限制快照文件的读权限。快照不含原始镜像 ID、完整标签、环境变量、挂载目录或启动参数。只需让采集器只读挂载快照目录。</li>
+<li>采集器仅接受 180 秒以内、最多 128 KiB 的常规文件。快照缺失或过期时仍会上报主机指标。若同一份快照被多次上报，连续相同的重启计数会按稳定处理，建议在每次上报前刷新快照。</li>
+</ul>
+<h2 id="二查看项目与镜像">二、查看项目与镜像</h2>
+<p>在服务中心的 Docker 页选择项目，或搜索主机、容器、项目、服务、镜像。默认按项目名分组，同名项目可以通过主机列区分。切换资源或重启次数排序可跨项目比较。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>解读</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>project</code>、<code>service</code></td>
+<td>分别读取 <code>com.docker.compose.project</code> 和 <code>com.docker.compose.service</code>。缺少项目标签的容器归入未分组</td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td>创建容器时指定的镜像引用，可能包含仓库地址和版本标签</td>
+</tr>
+<tr>
+<td><code>updateAvailable</code></td>
+<td>运行容器的镜像 ID 与当前本地同名标签指向的 ID 不同时为真。相同时为假。标签缺失、固定摘要、容器停止或比对失败时省略</td>
+</tr>
+<tr>
+<td><code>restartCount</code></td>
+<td>Docker 返回的累计重启次数。容器重建后计数可能回落</td>
+</tr>
+</tbody>
+</table>
+<p><strong>本地镜像有变更</strong>仅代表同名标签所指内容不同，也可能是回滚。采集器不会查询远端仓库、下载镜像或重启容器。部署前请自行核对预期版本。</p>
+<h2 id="三理解事件和恢复">三、理解事件和恢复</h2>
+<p>同一台设备最多同时存在一条主机事件、一条容器状态事件和一条容器重启事件。设备 CPU 或心跳恢复时，容器事件独立保留。每类事件首次出现时通知设备所有者，后续更新受影响的容器名，持续异常期间不重复发信。</p>
+<table>
+<thead>
+<tr>
+<th>事件</th>
+<th>触发条件</th>
+<th>恢复条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker_unhealthy</code></td>
+<td>健康检查为 <code>unhealthy</code>，或状态为 <code>dead</code>、<code>restarting</code>。正常退出的单次任务不会单独触发</td>
+<td>状态异常需重新运行。健康检查失败需看到运行中且明确为 <code>healthy</code>。检查中或缺少健康值会保留之前的健康异常</td>
+</tr>
+<tr>
+<td><code>docker_restart</code></td>
+<td>同名容器重启计数比上次有效读数增加。首次读数只建立基线</td>
+<td>再次运行且有效计数不再增长。缺失计数不触发恢复</td>
+</tr>
+</tbody>
+</table>
+<p>当同类异常全部解除时，系统结束事件。完整快照中移除了异常容器时，系统移除其告警记录中的活跃状态，若因此结束事件则不发恢复消息。缺少整个 Docker 字段时不改变已有事件或比较基线。静默期间仍记录事件，静默中开始的事件不会补发通知或恢复消息。站内消息不包含主机名、容器名、镜像和资源详情，具体记录在<a href="04-fleet.html">设备与事件</a>中查看。</p>
+<h2 id="四复测">四、复测</h2>
+<pre><code class="language-sh">python3 -B -W error agent/test_docker_stats.py
+(cd agent &amp;&amp; cargo test --locked containers::)
+(cd backend &amp;&amp; cargo test --locked handlers::fleet::events::docker)
+</code></pre>
+<p>准备独立测试库并配置本机 <code>NAVHUB_SERVICES_TEST_URL</code> 后，在最后一条命令的测试过滤器后追加 <code>-- --include-ignored</code>。数据库测试覆盖主机与容器同时异常、连续重启、重复上报、旧客户端、静默、所有者隔离及容器移除。</p>
+<hr />
+<ul>
+<li><a href="01-overview.html">服务中心</a></li>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

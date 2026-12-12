@@ -1,0 +1,114 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>行情、赛事、汇率、新闻与应用 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" aria-current=page>行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="行情赛事汇率新闻与应用">行情、赛事、汇率、新闻与应用</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>backend/src/handlers/widgets/feeds.rs</code> — 数据源、解析和缓存
+- <code>frontend/src/widgets/feeds.tsx</code> — 组件注册与演示配置
+- <code>frontend/src/widgets/FeedCards.tsx</code>、<code>feedModels.ts</code>、<code>feeds.css</code> — 展示、换算与交互</p>
+<p><strong>维护提示</strong> — 更换上游、调整候选股或刷新策略时同步更新测试和本页。
+<strong>最后验证</strong> — 2026-12-12</p>
+</blockquote>
+<h2 id="一添加与操作">一、添加与操作</h2>
+<p>在可编辑分类中添加小组件，点卡片标题进入详情。磁贴和详情使用同一份配置。只读分类中的临时操作不写回服务器。组件库预览和静态演示使用标有「示例」的样本，不会请求行情或赛事服务。正式版访客需要登录才能获取外部数据。</p>
+<table>
+<thead>
+<tr>
+<th>组件</th>
+<th>操作</th>
+<th>保存字段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>股票</td>
+<td>在详情搜索代码或名称，从 20 只沪深、港股、美股候选中选择 1 至 8 只。桌面按选择顺序显示前几只，详情列出全部。红涨绿跌，报价时间按当地市场显示</td>
+<td><code>stocks.symbols</code></td>
+</tr>
+<tr>
+<td>NBA 赛事</td>
+<td>桌面左右翻场次。详情列出当天数据源提供的比赛，开赛时间按浏览器时区显示</td>
+<td><code>nba</code> 无需配置</td>
+</tr>
+<tr>
+<td>足球赛事</td>
+<td>在详情切换英超、西甲、德甲、意甲、法甲。未开赛显示 VS，空赛程单独标明</td>
+<td><code>football.league</code></td>
+</tr>
+<tr>
+<td>汇率</td>
+<td>输入金额，选择两种币种，点交换图标反向换算。依据同一天的美元基准价计算交叉汇率</td>
+<td><code>exchange.from</code>、<code>exchange.to</code>，金额仅在当前视图内使用</td>
+</tr>
+<tr>
+<td>新闻</td>
+<td>在详情选择 IT 之家或 Hacker News。点击标题打开原文或讨论页</td>
+<td><code>news.channel</code></td>
+</tr>
+<tr>
+<td>精品应用</td>
+<td>桌面可换一组，详情可按分类、名称或域名查找。复用内置站点清单和本地品牌图标，点图标再打开官网</td>
+<td><code>apps.category</code></td>
+</tr>
+</tbody>
+</table>
+<p>各字段位于对应组件的 <code>config</code> 对象内。旧数据无需迁移。报价与比分可能延迟，汇率标注的是参考价发布日期。第三方站点的可用性和数据更新频率由上游决定。</p>
+<h2 id="二请求和缓存">二、请求和缓存</h2>
+<h3 id="1数据来源">1、数据来源</h3>
+<p>已登录用户通过 <code>GET /api/widgets/feeds/{source}</code> 获取公开数据。服务端只接受表中固定名称，不向外部传递用户身份、币种或自选股列表。</p>
+<table>
+<thead>
+<tr>
+<th>source</th>
+<th>来源</th>
+<th>正常刷新周期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stocks</code></td>
+<td><a href="https://qt.gtimg.cn/q=usAAPL">腾讯行情</a></td>
+<td>60 秒</td>
+</tr>
+<tr>
+<td><code>nba</code></td>
+<td><a href="https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard">ESPN 篮球</a></td>
+<td>60 秒</td>
+</tr>
+<tr>
+<td><code>eng.1</code>、<code>esp.1</code>、<code>ger.1</code>、<code>ita.1</code>、<code>fra.1</code></td>
+<td><a href="https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard">ESPN 足球</a></td>
+<td>60 秒</td>
+</tr>
+<tr>
+<td><code>exchange</code></td>
+<td><a href="https://frankfurter.dev/">Frankfurter</a></td>
+<td>1 小时</td>
+</tr>
+<tr>
+<td><code>top</code>、<code>hn</code></td>
+<td><a href="https://www.ithome.com/rss/">IT 之家 RSS</a>、<a href="https://hn.algolia.com/api">Hacker News 搜索</a></td>
+<td>5 分钟</td>
+</tr>
+</tbody>
+</table>
+<p>服务器只连接固定 HTTPS 地址，不跟随重定向。连接超时 3 秒，请求超时 6 秒，响应上限 2 MiB。客户端合并相同请求，每个后端进程也按来源合并并发获取。独立副本的缓存互不共享。</p>
+<h3 id="2数据不可用时">2、数据不可用时</h3>
+<p>响应包含来源 <code>source</code>、最近成功获取时间 <code>fetchedAt</code>（Unix 秒）、缓存标识 <code>stale</code> 与内容 <code>data</code>。上游异常时服务端等待 30 秒再尝试，最多回退到 4 小时内的成功数据。卡片标明「缓存」，详情显示获取时间。没有有效快照时返回 <code>data: null</code>。新闻会尝试另一来源并标明实际来源，保留原有偏好。仍无数据时卡片提供重试。手动刷新可绕过前端缓存，仍遵守服务端刷新周期。</p>
+<p>持续失败时先检查服务器对相应域名的 HTTPS 出站连通性，再核对上游格式和超时。升级时让前后端版本一致，旧服务端没有此接口。</p>
+<h2 id="三验证">三、验证</h2>
+<p>在仓库根目录运行以下离线测试。</p>
+<pre><code class="language-sh">(cd backend &amp;&amp; cargo test --locked handlers::widgets::feeds)
+(cd frontend &amp;&amp; npm test -- src/widgets/feedModels.test.tsx)
+</code></pre>
+<p>实测 10 个固定来源均能解析出数据，其中 IT 之家、Hacker News 和意甲首次并发获取失败，单独重试成功。该结果只代表验证时的网络环境。</p>
+<hr />
+<ul>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

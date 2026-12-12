@@ -1,0 +1,147 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>设备与事件 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" aria-current=page>设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="设备与事件">设备与事件</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>agent/</code> — 独立 Rust 采集器，可单独构建和更新
+- <code>backend/src/handlers/fleet/</code> — 令牌授权、状态变化、站内消息与历史
+- <code>backend/migrations/039_fleet.sql</code> — 设备、样本与事件
+- <code>frontend/src/services/fleet/</code> — 监控列表、资源趋势与接入令牌</p>
+<p><strong>维护提示</strong> — 修改 Agent 字段、上报间隔或事件合并条件时同步更新本文和测试
+<strong>最后验证</strong> — 2026-12-12（Apple Silicon 真机采集、本机独立 PostgreSQL 与 Edge 合成数据）</p>
+</blockquote>
+<p>查看<a href="09-monitor.html">监控面板</a>了解主机、容器和流量的展示口径。<a href="10-docker-events.html">容器异常与重启</a>分别记录事件，主机资源正常不会自动关闭容器事件。部署到 Linux 时可使用<a href="08-collector.html">容器采集手册</a>。</p>
+<h2 id="一选择监控项">一、选择监控项</h2>
+<p>以管理员或超级管理员登录，进入「服务中心 → 设备与事件 → 添加监控」。监控列表归创建人所有，每人最多 100 项。设备不会因服务空间或公开状态页而共享。升级后默认列表为空，未登记设备时无需安装采集器。</p>
+<p>没有监控项时，点击「接入主机」或「关联备份任务」，表单会预选类型及对应的心跳超时时间。确认后才会登记设备。</p>
+<p><img alt="选择首个监控项" src="../../assets/navhub-enroll.png" /></p>
+<p><img alt="使用合成数据展示主机资源趋势和备份失败事件" src="../../assets/navhub-fleet.png" /></p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>运行位置</th>
+<th>默认超时</th>
+<th>使用方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主机资源</td>
+<td>被监控的主机</td>
+<td>3 分钟</td>
+<td>常驻运行，每 60 秒报告 CPU、内存、一个挂载点的磁盘使用率</td>
+</tr>
+<tr>
+<td>备份心跳</td>
+<td>实际执行任务的主机</td>
+<td>25 小时</td>
+<td>每次任务成功或失败后上报一次结果</td>
+</tr>
+</tbody>
+</table>
+<p>点击「生成令牌」后只显示一次明文。为每台主机和每项任务分别登记，令牌保存到运行账号独占的文件。数据库仅保存随机令牌的 SHA-256 摘要。<strong>请勿把令牌写入 URL、项目文件、命令参数或日志。</strong> 轮换后旧令牌立即失效，保留历史。移除监控会撤销令牌并清除该项采样和事件，已发送的站内消息按过期策略处理。</p>
+<h2 id="二部署采集器">二、部署采集器</h2>
+<p>在目标系统安装 Rust 工具链。仓库中的 <code>agent/rust-toolchain.toml</code> 固定了构建版本。以下示例在 POSIX 终端执行。只需给运行账号授予读取资源与令牌文件所需的权限，无需 Docker Socket 或后台账号。</p>
+<pre><code class="language-sh">cd agent
+cargo build --release --locked
+./target/release/navhub-agent sample
+</code></pre>
+<p><code>sample</code> 只打印本机使用率和可用的扩展指标，不发起网络请求。用安全的密钥管理工具将令牌写到专用文件，限制文件权限，例如 <code>0600</code>。请替换服务器地址和文件路径。</p>
+<pre><code class="language-sh">export NAVHUB_URL=https://nav.example.org
+export NAVHUB_AGENT_TOKEN_FILE=/etc/navhub/host-token
+export NAVHUB_INTERVAL=60
+export NAVHUB_MOUNT=/
+./target/release/navhub-agent once
+</code></pre>
+<p>确认页面出现最新上报时间后，执行 <code>./target/release/navhub-agent run</code>，可交由已有进程管理工具托管。两次上报间隔至少 10 秒。若刚运行过 <code>once</code> 就启动常驻模式，首次请求可能被限流，下个周期自动重试。</p>
+<ul>
+<li><code>NAVHUB_URL</code> 使用 HTTPS 根地址，禁止账号密码、查询参数和重定向。仅本机回环允许 HTTP。远端主机请替换网页示例中的本机地址。采集器使用系统信任链，不继承 HTTP 代理。</li>
+<li>也可以由服务管理器注入 <code>NAVHUB_AGENT_TOKEN</code>，优先读取 <code>NAVHUB_AGENT_TOKEN_FILE</code>。每次发送前重新读取文件。收到 401 会退出，应核对令牌、创建人的角色和进程配置。</li>
+<li><code>NAVHUB_INTERVAL</code> 支持 15 到 3600 秒。超时从注册或上次上报起算，范围 1 分钟至 31 天。建议至少留出三个上报周期，避免短时网络抖动触发告警。</li>
+<li><code>NAVHUB_MOUNT</code> 选择实际挂载点，默认使用根卷。采集器还可发送负载、容量、运行时间、网络与磁盘速率，显式启用后上报容器名称与状态。容器中的系统视图可能与宿主不同，应在实际目标主机检查 <code>sample</code>。</li>
+<li>前端切换 CPU、内存、磁盘可以查看过去 24 小时的 15 分钟均值。最新读数取单次采样。没有样本的时间段留空。资源阈值默认 90%，任一指标达到阈值就进入预警，范围为 1% 至 100%。</li>
+</ul>
+<h2 id="三把心跳接入备份任务">三、把心跳接入备份任务</h2>
+<p>为每个任务登记独立的「备份心跳」。在仓库根目录配置采集器和令牌，按场景选择下面一条任务命令。</p>
+<pre><code class="language-sh">export NAVHUB_URL=https://navhub.example.org
+export NAVHUB_AGENT_TOKEN_FILE=/etc/navhub/backup-token
+export NAVHUB_AGENT_BIN=/usr/local/bin/navhub-agent
+# 直接运行仓库的 backup.sh，沿用原有数据库环境变量
+./scripts/backup-with-heartbeat.sh
+# 或者用自有的备份与验证程序，参数逐个传递
+./scripts/backup-with-heartbeat.sh /opt/backup/run-and-verify
+</code></pre>
+<p>包装脚本先运行备份，再上报 <code>backup-ok</code> 或 <code>backup-failed</code>。不会把令牌变量传给备份进程。备份失败时保留原退出码，仅上报失败时返回 1。任务本身不受上报配置是否完整的影响。可用 <code>./scripts/test-backup-heartbeat.sh</code> 复核四种组合。</p>
+<p>心跳只能反映脚本上报的结果。请定期执行备份恢复演练。若任务未执行、进程被杀或无法连接，服务端会按超时识别心跳逾期。</p>
+<h2 id="四事件和告警">四、事件和告警</h2>
+<ol>
+<li>主机达到阈值、备份报告失败或超过心跳期限都会产生事件。过期扫描每 20 秒执行，多个实例使用数据库行锁避免重复发送。</li>
+<li>同一设备连续异常只打开一条事件，记录最初触发原因，卡片展示最新状态。首次健康上报结束事件并按需发送恢复消息。站内通知只发给创建人，正文不含设备名称、资源值、地址或凭据。</li>
+<li>「静默 1 小时」继续记录状态和事件，可提前取消。静默期间开始的事件不补发告警或恢复消息。静默期间结束的事件也不补发恢复消息。站内消息保留 7 天。</li>
+<li>样本保留约 7 天，结束超过 30 天的事件由后台分批清理。列表保留最近 50 条事件，优先展示未结束的事件。当前面板可见时每 20 秒刷新。若 NavHub 自身停机，逾期判定要等后端恢复，重要系统还应有独立的外部观察点。</li>
+</ol>
+<h2 id="五接口与复测">五、接口与复测</h2>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET、POST</td>
+<td><code>/api/admin/fleet</code></td>
+<td>列表与事件，或创建监控并返回一次性可见的凭据</td>
+</tr>
+<tr>
+<td>PATCH</td>
+<td><code>/api/admin/fleet/{id}</code></td>
+<td><code>minutes</code> 为静默分钟数，0 取消，最多 10080</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/fleet/{id}/rotate</code></td>
+<td>轮换令牌</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/fleet/{id}/history</code></td>
+<td>当前账号该项监控的近 24 小时趋势</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/fleet/usage</code></td>
+<td>查看本人设备的<a href="09-monitor.html">按日流量</a></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/admin/fleet/{id}</code></td>
+<td>撤销并删除</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/fleet/report</code></td>
+<td>仅按 <code>Authorization</code> 请求头中的 Bearer 令牌识别设备</td>
+</tr>
+</tbody>
+</table>
+<p>上报 JSON 限 192 KiB。主机可附带可选的 <code>stats</code> 对象，容器上限为 128 个，名称上限为 128 字节。每次完整替换上一份快照，缺失项不沿用旧值。主机格式为 <code>{"cpu":12.5,"memory":60,"disk":30.2}</code>，备份格式为 <code>{"success":true}</code>。成功返回 204，令牌无效返回 401，类型或数值不符合约定会被拒绝，过快重复上报返回 429。没有通过上报接口读取设备、运行命令或下发脚本的功能。</p>
+<pre><code class="language-sh">(cd agent &amp;&amp; cargo fmt --check &amp;&amp; cargo test --locked &amp;&amp; cargo clippy --locked --all-targets -- -D warnings)
+(cd frontend &amp;&amp; npx vitest run src/services/fleet)
+(cd backend &amp;&amp; cargo test --locked handlers::fleet)
+</code></pre>
+<p>数据库专项需把 <code>NAVHUB_SERVICES_TEST_URL</code> 指向本机隔离测试库 <code>navhub_services_test</code>，再运行 <code>cargo test --locked handlers::fleet -- --include-ignored</code>。本机验收使用临时数据库、真实 Agent 和 API，覆盖资源上报、趋势、轮换、撤销、备份失败站内通知与恢复。未验证 Linux、Windows 真机和长期连续运行。</p>
+<hr />
+<ul>
+<li><a href="01-overview.html">服务中心</a></li>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

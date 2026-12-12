@@ -1,0 +1,104 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>主机、Docker 与网络监控面板 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" aria-current=page>主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="主机docker-与网络监控面板">主机、Docker 与网络监控面板</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>frontend/src/services/monitor/</code> — 服务器卡片、容器列表、网络曲线和响应时间
+- <code>backend/src/handlers/fleet/</code>、数据库迁移 042 至 047 — 接收、校验与查询
+- <code>agent/</code>、<code>scripts/host_sample.py</code> — 常驻上报与单次只读采样</p>
+<p><strong>维护提示</strong> — 调整曲线、采样字段、超时或权限时同步更新采集器说明和回归用例
+<strong>最后验证</strong> — 2026-12-12，桌面 Edge、本地 Docker 和三台 Linux 主机的只读采样</p>
+</blockquote>
+<h2 id="一接入">一、接入</h2>
+<p>在桌面或管理后台打开「服务中心 → 监控面板」。该页面仅供管理员和超级管理员使用。主机列表只显示本人登记的设备，独立于服务空间。备份任务仍在「设备与事件」中查看。公开状态页不包含主机信息。GitHub Pages 静态演示仅展示合成的监控数据。</p>
+<p><img alt="监控面板，使用三台合成主机演示布局" src="../../assets/navhub-monitor.png" /></p>
+<ol>
+<li>点击「管理设备」，在<a href="04-fleet.html">设备与事件</a>为每台服务器分别创建主机监控，独立保存令牌。</li>
+<li>按 <a href="08-collector.html">Linux 与 Docker 采集</a>部署采集器。先核对根卷、网卡和主机内存总量。需要容器数据时，配置宿主机定期生成只读快照。</li>
+<li>打开面板核对最后上报时间。页面在前台每 15 秒重新读取设备数据，服务目录每 30 秒刷新。点击刷新只读取后台已收到的数据。实际分辨率由采集间隔决定。</li>
+</ol>
+<h2 id="二阅读图表">二、阅读图表</h2>
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>含义与操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>顶部</td>
+<td>统计全部主机。上报正常与资源预警都视作在线。运行容器和收发合计只使用在线主机有值的字段，缺失显示为短横线</td>
+</tr>
+<tr>
+<td>服务器</td>
+<td>CPU、内存、磁盘环显示使用百分比，旁边为一分钟负载或总容量。读写为每秒字节数。颜色预警遵循设备阈值，逾期时保留最后样本供排查</td>
+</tr>
+<tr>
+<td>Docker</td>
+<td>点击主机卡的 Docker 行查看这台主机。灰色表示未配置健康检查，绿色表示检查健康。切换全部主机后可跨主机搜索、按状态筛选，按 CPU 或内存排序</td>
+</tr>
+<tr>
+<td>容器用量</td>
+<td>CPU 按单核为 100% 计算，多核值可大于 100%。内存条以主机总内存为分母。CPU 条达到一个核后填满，数值继续显示实际占用</td>
+</tr>
+<tr>
+<td>网络</td>
+<td>蓝线为下行，绿线为上行。按真实时间展示最近 30 个样本，每台主机独立缩放。鼠标移动或聚焦后按方向键查看采样时刻和数值，Home、End 跳至首尾。仅有一个样本时显示点，缺测或超过心跳期限时断线</td>
+</tr>
+<tr>
+<td><a href="13-disks.html">磁盘</a></td>
+<td>物理磁盘 SMART、NVMe 状态和卷容量</td>
+</tr>
+<tr>
+<td><a href="14-trends.html">趋势</a></td>
+<td>资源均值、峰值、上报缺口与逐次备份结果</td>
+</tr>
+<tr>
+<td><a href="15-alerts.html">证书与告警</a></td>
+<td>HTTPS 证书到期时间、分级提醒、跨模块事件和确认记录</td>
+</tr>
+<tr>
+<td>服务响应时间</td>
+<td>取当前用户有权查看的各入口最近一次检查结果，单位为毫秒。点击进入对应服务详情。耗时从 NavHub 所在网络测得，不能推断其他节点的 ICMP 丢包率</td>
+</tr>
+</tbody>
+</table>
+<p>设备的 <code>stats</code> 只保留最新一次完整快照。网络速率随主机历史样本保留约七天，旧记录没有速率。Docker CPU 与内存只显示最新用量。支持<a href="10-docker-events.html">容器异常、重启及恢复事件</a>，事件中心也会记录资源阈值、心跳超时和备份结果。</p>
+<h2 id="三先做一次采样">三、先做一次采样</h2>
+<p>未部署常驻采集器时，可在支持 Python 3 的 Linux 主机本地运行，或从已有 SSH 登录权限的运维机运行。远端需要 Python 3、可读的 procfs 和 df。可选 Docker 指标需要目标机当前用户已有 Docker 列表和统计权限。请先核实 SSH 主机指纹。</p>
+<pre><code class="language-sh">python3 -B scripts/host_sample.py local
+python3 -B scripts/host_sample.py ops@media.home.arpa
+</code></pre>
+<p>脚本在标准输出写一份符合主机上报格式的 JSON，采样窗口约一秒，Docker 统计会增加耗时。SSH 模式通过标准输入执行只读采样，不安装文件。脚本不会向 NavHub 发送数据，也不会保存令牌。上报接口及鉴权方式见<a href="04-fleet.html">设备与事件</a>。采样结果包含主机资源和容器名称，请避免写入公开日志。</p>
+<p><a href="07-inventory.html">多主机清点</a>的 <code>--snapshot</code> 生成另一种用于「集成 → 容器状态」的离线文件。该文件只用于浏览器预览，不会更新设备心跳。</p>
+<h2 id="四配置节点分布与链路">四、配置节点分布与链路</h2>
+<p><img alt="示例节点分布，使用合成坐标与延迟数据" src="../../assets/navhub-topology.png" /></p>
+<ol>
+<li>按<a href="08-collector.html">网络检查说明</a>为源主机设置目标。目标名称须与另一台主机的登记名称完全相同且唯一，方可绘制从源到目标的弧线。无需反向配置。没有同名主机的服务仍显示在链路列表中。</li>
+<li>通过 <code>NAVHUB_LOCATION</code> 上报纬度、经度，或在网络页选中主机并点击「设置位置」。手工坐标覆盖上报值，「恢复上报位置」可清除覆盖。地图不查询 IP 归属地。建议只用城市级坐标。</li>
+<li>点击节点或使用「来源节点」切换视角，左下角按 2、4、8 倍放大选中区域。点击倍数返回全球视图。工作台右上角的展开按钮可放大面板。未定位的主机可从下拉框选择。</li>
+<li>最近 30 次上报各占一个色块。悬停可查看当次时间、时延和失败比例。采集器每次上报最近至多 10 次检查的统计，切勿把相邻的滚动窗口累加。TCP 表示建连失败率，ICMP 表示回显丢包率。绿线表示全部成功且平均时延小于 200 毫秒，橙线表示部分失败或高延迟，红色虚线表示全部失败。灰色表示缺测或来源心跳过期。连线表示检查关系，无法推断实际路由或物理距离。</li>
+</ol>
+<p>底图使用 <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/">Natural Earth 1:110m 陆地数据</a>，按<a href="https://www.naturalearthdata.com/about/terms-of-use/">公共领域使用说明</a>转换为本地 SVG。页面无需下载外部瓦片。复现实验见 <a href="11-orbstack.html">OrbStack 四节点验收</a>。</p>
+<h2 id="五流量与费用">五、流量与费用</h2>
+<p>「流量」默认打开本月，支持查看当月和此前 12 个自然月。选择「刷新用量」读取最新汇总。仅设备所有者且具备管理权限时可读取 <code>GET /api/admin/fleet/usage</code>。</p>
+<ul>
+<li>服务端在相邻上报之间计算同一网卡或网卡集合的 <code>rxBytes</code> 和 <code>txBytes</code> 差值。第一次只建立基线。心跳已过期、计数回退、运行时间未增加、接口改变或缺少字段时跳过该区间。旧速率不折算用量。跨午夜区间计入后一次上报所在的北京时间日期。</li>
+<li>每根堆叠柱对应一天。蓝色为下行，绿色为上行。悬停、点击或用键盘聚焦查看当天用量。未采样日期与实际零流量分开显示。</li>
+<li>点击「设置套餐」，选择双向或仅上行。费用为月租加上超额 GiB 乘以单价。每 GiB 等于 1,073,741,824 字节。配额填零可按量计费，超额单价填零可只统计用量。用量达 80% 和 100% 会改变进度条颜色。</li>
+<li>金额以人民币显示。历史月份同样使用当前套餐，不按天折算月租。缺测、网卡选择、内网传输和供应商扣费规则都可能导致偏差。此处估算仅供容量规划，实际应付以账单为准。</li>
+</ul>
+<h2 id="六个人看板">六、个人看板</h2>
+<p>选择「看板 → 自定义看板」，点击模块名切换显示，拖动标题栏或使用前移、后移按钮调整次序。每个模块可以占半行或整行，窄屏自动单列。至少保留一项。可选模块有资源占用、最近事件、网络质量、实时流量、容器状态、节点分布和服务响应时间。</p>
+<p>勾选「打开监控时显示看板」并保存布局，下次打开监控时直接进入看板。取消会丢弃草稿，恢复预设后仍需保存。布局、位置覆盖和套餐随个人偏好保存。容器状态可以跳到对应主机，事件可以跳到设备与事件。</p>
+<hr />
+<ul>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

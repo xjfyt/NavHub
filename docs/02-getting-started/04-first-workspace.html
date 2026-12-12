@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>从导航桌面到第一台受监控的主机 · NavHub</title><link rel="stylesheet" href="../style.css"><script defer src="../site.js"></script></head>
+<body><header><a href="../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../config.html">配置生成器</a><a href="../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../index.html" >NavHub 文档中心</a><a href="../overview.html" >NavHub</a><a href="../01-overview/01-introduction.html" >项目简介</a><a href="../01-overview/02-architecture.html" >系统架构</a><a href="../01-overview/03-tech-stack.html" >技术栈</a><a href="../02-getting-started/01-build.html" >开发指南</a><a href="../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../02-getting-started/04-first-workspace.html" aria-current=page>从导航桌面到第一台受监控的主机</a><a href="../03-config/01-config-file.html" >配置文件</a><a href="../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../03-config/03-i18n.html" >语言与文案</a><a href="../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../04-modules/07-services/01-overview.html" >服务中心</a><a href="../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../07-deployment/01-docker.html" >Docker 部署</a><a href="../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="从导航桌面到第一台受监控的主机">从导航桌面到第一台受监控的主机</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>frontend/src/components/Shell.menus.tsx</code>、<code>frontend/src/services/</code> — 桌面菜单与服务中心
+- <code>backend/src/auth/services.rs</code>、<code>backend/src/service_probe/</code> — 访问范围与检查目标
+- <code>config.example.toml</code> — 自托管配置示例</p>
+<p><strong>维护提示</strong> — 权限、配置或操作入口变化时同步核对本文
+<strong>最后验证</strong> — 2026-12-12（源码和配置示例核对）</p>
+</blockquote>
+<p>本文用家庭相册举例。目标是在桌面一键打开相册，让指定成员看到它是否可用，并由管理员排查主机故障。图片中的服务和主机均为演示数据。</p>
+<p>只想看效果，可打开<a href="https://xjfyt.github.io/NavHub/">在线演示</a>，点左侧脉搏图标进入「服务中心 → 监控面板」。刷新即可还原示例。下面的保存、授权和接入操作在<a href="../overview.html#三快速部署">自托管实例</a>中完成。旧版本请先<a href="../07-deployment/04-upgrade.html">备份和升级</a>。</p>
+<h2 id="一把常用网站放到桌面">一、把常用网站放到桌面</h2>
+<p><img alt="默认桌面、左侧分类和底部 Dock" src="../assets/navhub-home.png" /></p>
+<ol>
+<li>点左下角头像登录。初次部署的管理员使用配置中的超级管理员账号，按提示修改密码。普通成员使用已配置的 SSO。</li>
+<li>若当前分类只读，点侧栏「＋」创建自己的分类。也可从「精选导航」导入常用网站。</li>
+<li>右击桌面空白处，选择「添加图标」。输入自己相册的完整网址，核对名称和图标后保存。内网站点无法自动取图时，可从图标库手动选取。</li>
+<li>右击相册，选择「固定到快捷栏」。切到另一个分类，底部仍能看到它。</li>
+</ol>
+<p>按 <code>Alt + L</code>（Mac 用 <code>Option + L</code>）打开启动器，输入「相册」查找。清空搜索后拖动图标，靠近边缘可调整顺序，在另一图标中央停留并松开可创建文件夹。启动器内的整理不会改变原桌面的布局。<a href="../04-modules/04-frontend/06-launchpad.html">查看完整手势</a></p>
+<p><img alt="启动器中的搜索框和翻页圆点" src="../assets/navhub-launchpad.png" /></p>
+<p>在可编辑分类空白处右击，选择「添加小组件」。可以先试用工具，再选尺寸。接入服务后，还可添加「服务概览」，直接查看桌面上的状态摘要。</p>
+<p><img alt="选择小组件并预览尺寸" src="../assets/navhub-widgets.png" /></p>
+<h2 id="二给相册添加内外网入口">二、给相册添加内外网入口</h2>
+<ol>
+<li>以管理员身份右击相册，选「加入服务中心」。也可以点左侧启动器上方的脉搏图标，选「添加服务 → 从桌面网站填入」。</li>
+<li>核对地址。导入会去掉查询参数和锚点，登录链接中不要携带令牌。将浏览器在外可打开的网址放入外网地址，在家使用的地址放入内网地址，两者至少填写一个。</li>
+<li>暂不勾选「共享给登录成员」，点「保存服务」。分别切换「外网」「内网」验证打开的地址。此时显示「未监控」是正常的，自动检查还需要第四节的配置。</li>
+</ol>
+<p><img alt="服务列表和选中服务的双入口详情，示例已绑定检查" src="../assets/navhub-services.png" /></p>
+<p>「自动」模式按浏览器访问 NavHub 所用的主机名匹配 <code>services.local_hosts</code>。家中和外出用同一域名时，请手动切换。修改服务地址不会改写桌面图标。</p>
+<h2 id="三限制服务中心访问">三、限制服务中心访问</h2>
+<p>由部署者编辑服务器上的 <code>config.toml</code>。如果已有 <code>[services]</code>，把字段放进原段落，位于第一个 <code>[[services.targets]]</code> 之前。下方 UUID 仅为示例，请换成实际成员在 <strong>NavHub 本地数据库中的 <code>users.id</code></strong>。不要使用邮箱或身份提供方的 <code>sub</code>，也不要把真实名单提交到仓库。</p>
+<pre><code class="language-toml">[services]
+allowed_user_ids = [&quot;00000000-0000-4000-8000-000000000001&quot;]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>可以进入服务中心的账号</th>
+<th>公开状态页与对应 Webhook</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>省略 <code>allowed_user_ids</code></td>
+<td>所有已登录的非访客成员</td>
+<td>默认没有公开内容，可由管理员主动发布</td>
+</tr>
+<tr>
+<td><code>allowed_user_ids = []</code></td>
+<td>管理员和超级管理员</td>
+<td>停用</td>
+</tr>
+<tr>
+<td>填写一个或多个本地 UUID</td>
+<td>管理员、超级管理员和名单内已绑定 SSO 的成员</td>
+<td>停用</td>
+</tr>
+</tbody>
+</table>
+<p>启用名单会保留已有的发布配置。以后移除名单前，请先核对之前发布过的内容。名单不影响其他账号登录导航桌面。新增 SSO 账号不会自动加入已有名单。</p>
+<p>配置改动须让全部实例重新加载。下面命令适用于按首页从源码安装的单实例。若使用发布镜像、外部服务或附加覆盖文件，请沿用原部署方式、版本和项目名。</p>
+<pre><code class="language-sh">docker compose -f docker-compose.yaml -f docker-compose.config.yaml config -q
+docker compose -f docker-compose.yaml -f docker-compose.config.yaml up -d --no-build --no-deps --force-recreate --wait navhub
+curl -fsS http://127.0.0.1:8088/api/readyz
+</code></pre>
+<p>重新登录确认权限后，编辑相册并勾选「共享给登录成员」。只有需要共享内网地址时才勾选「同时共享内网入口」。<strong>成员获得的是所共享的入口和状态摘要</strong>，主机详情、检查凭据和管理权限不会随之开放。相册本身仍需独立控制访问。</p>
+<h2 id="四让服务显示在线状态">四、让服务显示在线状态</h2>
+<p>在同一份配置中追加下列目标。将网址换成你有权检查、能直接返回 HTTP 2xx 的 HTTPS 健康接口。该接口由 NavHub 所在网络访问，避免使用会跳转到登录页的首页。</p>
+<pre><code class="language-toml">[[services.targets]]
+id = &quot;photos&quot;
+label = &quot;相册 · 外网&quot;
+kind = &quot;https&quot;
+url = &quot;https://photos.example.org/health&quot;
+interval_secs = 60
+</code></pre>
+<ol>
+<li>按上一节重新加载。进入「服务中心」，选中相册并打开「编辑服务」。</li>
+<li>在「外网探测」中选「相册 · 外网」，点击「保存服务」，然后点击「立即检查」。</li>
+<li>等待首个结果。如果浏览器能打开，面板却显示不可用，检查容器所在网络的 DNS、证书及接口是否重定向。内网检查请另外配置<a href="../04-modules/07-services/02-targets.html">受信任的目标</a>。</li>
+</ol>
+<p>多个应用需要接入时，可从<a href="../04-modules/07-services/03-connectors.html">只读集成</a>选择适配器，或从 <a href="../04-modules/07-services/07-inventory.html">Docker 清单</a>逐项确认导入。导入入口后仍需绑定检查目标。</p>
+<p><img alt="集成中心识别项目和容器图标" src="../assets/navhub-projects.png" /></p>
+<h2 id="五查看主机与容器趋势">五、查看主机与容器趋势</h2>
+<ol>
+<li>以管理员身份进入「服务中心 → 设备与事件 → 添加监控」，选择「主机资源」，命名为「相册主机」。</li>
+<li>点击「生成令牌」。每台主机使用单独的令牌，明文只显示一次。按<a href="../04-modules/07-services/08-collector.html">采集容器手册</a>把令牌保存到受限文件，并在目标主机启动采集器。需要 Docker 数据时，按手册单独启用，不要把 Docker Socket 挂进 NavHub Web 容器。</li>
+<li>收到首次上报后，进入「监控面板 → 服务器」查看 CPU、内存和磁盘。若相册变慢，先在「趋势」选最近 1 小时，将资源峰值与故障时间对照，再去「Docker」核对容器状态及重启事件。缺少样本的时段留空，不能当成负载为零。</li>
+</ol>
+<p><img alt="相册故障排查时可参考的主机资源与网络趋势示例" src="../assets/navhub-trends-host.png" /></p>
+<p>备份任务另建「备份心跳」，每次执行后报告结果。若成功率为 100%，仍需确认是否有任务未上报，参见<a href="../04-modules/07-services/14-trends.html">备份回执与逾期</a>。</p>
+<h2 id="六上线前用不同账号复查">六、上线前用不同账号复查</h2>
+<table>
+<thead>
+<tr>
+<th>测试身份</th>
+<th>开启指定成员名单后的预期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未登录窗口</td>
+<td>无服务中心入口，原先的公开状态页不可访问</td>
+</tr>
+<tr>
+<td>名单外的普通 SSO 成员</td>
+<td>可以登录导航桌面，不能进入服务中心</td>
+</tr>
+<tr>
+<td>名单内的普通 SSO 成员</td>
+<td>可见自己的服务和共享摘要，看不到他人的私有相册、未授权内网地址或主机面板</td>
+</tr>
+<tr>
+<td>添加相册的管理员</td>
+<td>能检查相册、查看本人的采集数据，不能公开发布状态页</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<ul>
+<li><a href="../04-modules/07-services/01-overview.html">服务中心权限和状态说明</a></li>
+<li><a href="../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

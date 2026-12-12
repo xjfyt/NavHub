@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>站点图标与自动获取 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" aria-current=page>站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="站点图标与自动获取">站点图标与自动获取</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>frontend/src/hooks/useSiteIcons.ts</code> — 站点识别、选择和请求取消
+- <code>frontend/src/components/add-icon-modal/</code> — 来源切换、候选预览和图库搜索
+- <code>frontend/src/utils/brandIcons.ts</code> — 本地品牌与域名匹配
+- <code>frontend/src/components/SiteImage.tsx</code> — 磁贴、文件夹和搜索结果的破图回退
+- <code>backend/src/handlers/favicon.rs</code> — 查询、缓存和图片代理
+- <code>backend/src/handlers/favicon/fetch.rs</code> — 站点发现、地址校验和图片筛选</p>
+<p><strong>维护提示</strong> — 修改品牌清单、图标来源、代理参数、网络限制或缓存策略时更新
+<strong>最后验证</strong> — 2026-12-12</p>
+</blockquote>
+<h2 id="一添加与编辑">一、添加与编辑</h2>
+<p>添加图标时焦点落在链接输入框。输入 <code>github.com</code> 会补全 HTTPS，从本地品牌库取出 GitHub 图标和名称。手动填写的名称会保留。</p>
+<ul>
+<li>对未收录站点，输入停顿 320 毫秒后开始查找。只发送协议、主机和端口。导航链接本身保留路径、查询参数和片段。</li>
+<li>切换站点、来源或关闭弹窗时会取消旧请求。修改同站点路径不重新请求。已选择的候选优先，预览加载失败则选下一张可用图片。</li>
+<li>直接按回车保存时，如果搜索尚未完成且没有手写字符，会保存本站的自动图标代理地址。下次渲染时由代理返回可用图片。</li>
+<li>点击「从网站获取」可以查看站点提供的其他候选。查找失败可使用「图标库」里的本地品牌，按名称、站点地址或别名搜索。远程图库清单仅管理员可见。</li>
+<li>旧版已保存的上传图、字符、内置图标和外站图片无需迁移。图片失效时，磁贴、文件夹和搜索结果优先显示匹配的本地品牌，再回退到字符。不会批量改写既有布局或图标。</li>
+</ul>
+<h2 id="二接口与缓存">二、接口与缓存</h2>
+<p>下表的两个接口均使用 GET。推荐调用者只传站点源，可省略协议，默认 HTTPS。参数 <code>domain</code> 是 <code>url</code> 的兼容别名。</p>
+<table>
+<thead>
+<tr>
+<th>接口</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/api/favicon/search?url=www.rust-lang.org</code></td>
+<td>JSON 数组，最多四个 <code>{url, source}</code> 对象。无结果时返回空数组</td>
+</tr>
+<tr>
+<td><code>/api/favicon?url=www.rust-lang.org&amp;sz=128</code></td>
+<td>最佳图片。无结果时返回短时缓存的首字母 SVG</td>
+</tr>
+<tr>
+<td>搜索返回的含 <code>asset</code> 参数的代理地址</td>
+<td>优先按文件 SHA-256 匹配候选。重新发现后若站点已替换文件，回退到当前最佳图片</td>
+</tr>
+</tbody>
+</table>
+<p><code>sz</code> 默认 64，允许 16、32、64、128、256，其他值取最接近的一档。它用于第三方尺寸偏好和缓存分组，站点原图不会被强制缩放。客户端应直接保存搜索返回的相对地址。</p>
+<p>Redis 使用 <code>favicon:v2:</code> 前缀。缓存按站点源、尺寸和网络策略隔离。成功结果缓存 24 小时，空结果缓存 15 秒。更改配置或升级后无需清空旧 Redis 数据。缓存失效时同进程相同站点和尺寸的请求共用抓取结果。</p>
+<h2 id="三发现顺序与边界">三、发现顺序与边界</h2>
+<p>服务端并行读取根页和 <code>/favicon.ico</code>。根据跳转后的页面地址及 <code>&lt;base&gt;</code> 解析图标链接，支持跨域 CDN、触屏图标、SVG 和多分辨率图标。</p>
+<ol>
+<li>根页最多读取 384 KiB。每条抓取链最多跟随三次重定向，连接前校验实际 DNS 地址或 IP 字面量。单张图最多 3 MiB。</li>
+<li>按图片内容筛选，排除误返回的 HTML，按 SVG 和实际分辨率排序，再去重。浏览器从 NavHub 自身获取图片。图片响应使用沙箱策略并禁止 MIME 嗅探。</li>
+<li>普通公网域名在本站没有找到图标时，可回退到 DuckDuckGo 和 Google 图标服务，仅发送域名。IP 地址、非默认端口和常见本地域名不走该回退。</li>
+<li>默认拒绝私网地址。仅在可信的内部部署中按需开启 <code>app.favicon_allow_private_targets</code>。开启后会关闭第三方图标回退。环回、链路本地等地址仍被拒绝。此配置不改变 TLS 校验设置。</li>
+</ol>
+<h2 id="四排查与验证">四、排查与验证</h2>
+<p>在本机运行后端后，用实际服务端口替换下例的 8088。检查第一条命令返回的地址能否直接获取图片。空数组通常表示站点未提供可识别图片或网络请求失败。HTTP 400 时检查网址、DNS 与私网限制。HTTP 503 时稍后重试。</p>
+<pre><code class="language-sh">curl -fsS --get http://127.0.0.1:8088/api/favicon/search --data-urlencode 'url=https://www.rust-lang.org'
+curl -fsS -D - -o /dev/null 'http://127.0.0.1:8088/api/favicon?url=www.rust-lang.org&amp;sz=128'
+</code></pre>
+<p>离线测试与可选联网验证均可在仓库根目录执行。最后一条命令会请求百度、GitHub、Rust 官网和 MDN，结果受运行环境的外网访问条件影响。</p>
+<pre><code class="language-sh">(cd frontend &amp;&amp; npx vitest run src/utils/iconSources.test.ts)
+(cd backend &amp;&amp; cargo test --locked handlers::favicon)
+(cd backend &amp;&amp; cargo test --locked live_site_icons -- --ignored --nocapture)
+</code></pre></article></main></body></html>

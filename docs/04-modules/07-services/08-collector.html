@@ -1,0 +1,173 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Linux 主机采集与 Docker 容器状态 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" aria-current=page>Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="linux-主机采集与-docker-容器状态">Linux 主机采集与 Docker 容器状态</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>agent/src/main.rs</code> 和 <code>agent/src/rates.rs</code> — 主机采样、速率计算与上报
+- <code>agent/src/probes.rs</code> — 显式配置的本机连通性检查与位置上报
+- <code>agent/docker_stats.py</code> 和 <code>agent/src/containers.rs</code> — 生成与验证单机容器数据
+- <code>agent/Dockerfile</code> — 无入站端口的独立采集镜像</p>
+<p><strong>维护提示</strong> — 调整字段、容量或状态枚举时，同步核对服务端校验、仪表板和文件生成器
+<strong>最后验证</strong> — 2026-12-12，Rust 与 Python 单元测试、OrbStack Linux 镜像构建和采样。已核对临时容器的健康状态及 CPU、内存读数。隔离容器内验证 IPv4、IPv6 回环 ICMP 及权限不足时跳过检查，本机验证 TCP 成功与失败。未连接远端主机</p>
+</blockquote>
+<h2 id="一选择采集范围">一、选择采集范围</h2>
+<p>先升级 NavHub 服务端，再更新采集器。旧采集器仍可上报 CPU、内存和磁盘使用率。按<a href="04-fleet.html">设备与事件</a>为每台主机登记独立的主机监控和令牌。采集器只向指定的 NavHub 上报数据，不接受远端命令。</p>
+<table>
+<thead>
+<tr>
+<th>显示内容</th>
+<th>来源与口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU、内存、磁盘</td>
+<td>使用率为百分比。<code>memoryBytes</code> 是总内存，<code>diskBytes</code> 是 <code>NAVHUB_MOUNT</code> 指定挂载点的总容量，默认根卷</td>
+</tr>
+<tr>
+<td>负载与运行时间</td>
+<td>一分钟系统负载 <code>load1</code> 和自系统启动以来的秒数 <code>uptimeSecs</code></td>
+</tr>
+<tr>
+<td>收发速率</td>
+<td>Linux <a href="https://docs.kernel.org/networking/statistics.html">网络接口计数</a> 的字节差值除以实际经过秒数，输出 <code>rxBps</code> 与 <code>txBps</code></td>
+</tr>
+<tr>
+<td>磁盘读写速率</td>
+<td>Linux <a href="https://docs.kernel.org/block/stat.html">整盘扇区计数</a> 按每扇区 512 字节换算后计算 <code>readBps</code> 与 <code>writeBps</code>。汇总可见的底层整盘，跳过分区、常见虚拟设备和叠加卷。此速率覆盖多盘，与指定挂载点的容量统计范围不同</td>
+</tr>
+<tr>
+<td>容器</td>
+<td>可选，名称、运行状态、健康检查，以及按需启用的 CPU 和内存用量。没有配置时省略</td>
+</tr>
+</tbody>
+</table>
+<p>首次采样先等待约一秒。后续采集按真实时间差计算速率。计数器回退、设备集合发生变化或无法读取时省略受影响的速率，等取得两次连续有效读数后恢复。有效采样期间没有流量时可显示 0。服务端接收的每份上报最多 192 KiB。</p>
+<h2 id="二部署独立采集容器">二、部署独立采集容器</h2>
+<p>在项目根目录构建镜像，先用 <code>sample</code> 查看读数。此命令不会读取上报令牌或发出上报请求。只读挂载与待监控文件系统同卷的空目录，避免挂载整个宿主机根目录。示例假定已准备好 <code>/srv/navhub-monitor/volume</code> 和 <code>/etc/navhub/host-token</code>。令牌文件应由采集进程 UID 10001 独占读取，建议权限 0600。</p>
+<pre><code class="language-sh"># 使用已发布的多架构镜像。如需自行构建，改用 docker build -t navhub-agent:local ./agent
+docker pull ghcr.io/xjfyt/navhub:agent-v0.3.0
+docker tag ghcr.io/xjfyt/navhub:agent-v0.3.0 navhub-agent:local
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --network host \
+  --mount type=bind,src=/srv/navhub-monitor/volume,dst=/volume,readonly \
+  -e NAVHUB_MOUNT=/volume navhub-agent:local sample
+</code></pre>
+<p>Linux 的 <code>--network host</code> 让采集器看到宿主机网络接口，也让容器共享主机网络命名空间。无需开放端口。希望隔离网络时可删掉该参数，此时速率仅反映容器网络。Docker Desktop 等虚拟机环境中的系统资源一般对应 Linux 虚拟机。对照实际机器确认采集范围后再启用上报。</p>
+<p>默认排除回环、常见 Docker 网桥、虚拟网卡及部分隧道接口。主机存在网桥、聚合链路或 VPN 时，建议显式设置 <code>NAVHUB_NETWORK=eth0</code> 或 <code>NAVHUB_NETWORK=ens3,ens4</code>，只选同一层的网卡。指定的任一接口不可用时省略网络速率。单网卡上报接口名，多网卡上报 <code>aggregate-</code> 加按网卡名集合计算的稳定标识，组合改变后重新建立流量基线。磁盘设备名不会上报。</p>
+<p>以下命令以每 60 秒上报一次为例。替换为实际的 HTTPS 根地址，保留令牌在文件中。</p>
+<pre><code class="language-sh">docker run -d --name navhub-agent --restart unless-stopped \
+  --read-only --cap-drop ALL --security-opt no-new-privileges --network host \
+  --mount type=bind,src=/srv/navhub-monitor/volume,dst=/volume,readonly \
+  --mount type=bind,src=/etc/navhub/host-token,dst=/run/secrets/token,readonly \
+  -e NAVHUB_URL=https://nav.example.org -e NAVHUB_INTERVAL=60 \
+  -e NAVHUB_MOUNT=/volume -e NAVHUB_AGENT_TOKEN_FILE=/run/secrets/token \
+  navhub-agent:local run
+</code></pre>
+<p>使用原子替换方式轮换单文件挂载的令牌后，重新创建采集容器以重新挂载。若在宿主机直接运行二进制，可沿用<a href="04-fleet.html">部署采集器</a>的启动方式。</p>
+<h3 id="使用-docker-compose-常驻运行">使用 Docker Compose 常驻运行</h3>
+<p>也可单独使用仓库根目录的 <a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/docker-compose.agent.yaml">docker-compose.agent.yaml</a>。在每台 Linux 主机上运行一份，不合并到网页服务的 Compose 项目。先按上文准备令牌、同卷空目录，再准备一个专用数据目录。默认挂载下列路径，任一缺失都会阻止启动。</p>
+<table>
+<thead>
+<tr>
+<th>宿主机路径</th>
+<th>容器路径</th>
+<th>要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/etc/navhub/host-token</code></td>
+<td><code>/run/secrets/host-token</code></td>
+<td>设备令牌文件，UID 10001 可读</td>
+</tr>
+<tr>
+<td><code>/srv/navhub-monitor/volume</code></td>
+<td><code>/volume</code></td>
+<td>与待测磁盘同卷的空目录</td>
+</tr>
+<tr>
+<td><code>/srv/navhub-monitor/data</code></td>
+<td><code>/data</code></td>
+<td>仅存可选的检查清单和 Docker 快照，UID 10001 可读</td>
+</tr>
+</tbody>
+</table>
+<p>需要修改以上路径时，依次使用 <code>NAVHUB_HOST_TOKEN_FILE</code>、<code>NAVHUB_VOLUME_DIR</code> 和 <code>NAVHUB_DATA_DIR</code>。例如将以下变量保存在主机上的 <code>/etc/navhub/collector.env</code>。把示例地址改为自己的 NavHub 地址。没有配置的可选变量请整行省略。</p>
+<pre><code class="language-dotenv">NAVHUB_URL=https://nav.example.org
+NAVHUB_INTERVAL=60
+# NAVHUB_NETWORK=eth0
+# NAVHUB_PROBES_FILE=/data/probes.json
+# NAVHUB_LOCATION=31.23,121.47
+# NAVHUB_DOCKER_FILE=/data/docker.json
+# NAVHUB_SMART_FILE=/data/smart.json
+</code></pre>
+<pre><code class="language-sh">docker compose --env-file /etc/navhub/collector.env -f docker-compose.agent.yaml build
+docker compose --env-file /etc/navhub/collector.env -f docker-compose.agent.yaml run --rm collector sample
+docker compose --env-file /etc/navhub/collector.env -f docker-compose.agent.yaml up -d
+docker compose --env-file /etc/navhub/collector.env -f docker-compose.agent.yaml logs --tail=20 collector
+</code></pre>
+<p>在「设备与事件」确认时间持续更新。修改令牌、配置或探针清单后，执行同一命令的 <code>up -d --force-recreate</code>。停用时执行 <code>down</code> 并按需撤销对应设备。容器使用只读文件系统、主机网络、无额外 Linux 能力和受限日志大小，不挂载 Docker Socket。</p>
+<h2 id="三选配单机-docker-数据">三、选配单机 Docker 数据</h2>
+<h3 id="1由宿主机生成">1、由宿主机生成</h3>
+<p>只在需要显示容器名称与状态时启用。使用已有 Docker CLI 权限的宿主机账户执行 Python 3.9 或更高版本脚本。确认 Docker context 指向同一台主机。请勿向 NavHub 或采集容器挂载 Docker Socket，也不要授予 Docker 控制权限。</p>
+<pre><code class="language-sh"># 仅导出运行状态和已配置的健康检查结果
+python3 -B agent/docker_stats.py --output /srv/navhub-monitor/data/docker.json
+
+# 或仅导出指定容器，同时采集 CPU 和内存
+python3 -B agent/docker_stats.py --name wiki --name files --stats \
+  --output /srv/navhub-monitor/data/docker.json
+</code></pre>
+<p>使用已有调度器每分钟执行一次所选命令，改用脚本绝对路径。准备专用目录 <code>/srv/navhub-monitor/data</code>，设置目录组为采集容器的 GID 10001 并启用组继承，使新文件可被采集器读取，避免向其他账号开放读取权限。脚本采用原子替换，文件权限最高 0640。</p>
+<ul>
+<li>默认调用 <a href="https://docs.docker.com/reference/cli/docker/container/ls/">docker ps --all</a>，包括已退出容器。使用可重复的 <code>--name</code> 精确筛选。最多 128 个容器，名称最长 128 个 ASCII 字符。超限或读取失败时保留上次文件。</li>
+<li><code>--stats</code> 追加一次 <a href="https://docs.docker.com/reference/cli/docker/container/stats/">docker stats --no-stream</a>，读取所选运行中容器的 CPU 和内存。多核 CPU 可能超过 100%。内存用量由 CLI 格式化值换算为近似字节数。读取失败时保留可用字段，省略未知数值。</li>
+<li>可选的 <code>--details</code> 增加 Compose 项目与服务名、镜像引用、重启次数，并在本地比较镜像标签与运行中的镜像。不会访问远端仓库或拉取镜像。详见<a href="10-docker-events.html">容器事件</a>。</li>
+<li>数据形如 <code>[{"name":"wiki","state":"running","health":"healthy","cpu":2.3,"memoryBytes":104857600}]</code>。默认文件不包含环境变量、标签、镜像名、端口、卷和日志。需要手工查看多台主机的离线快照时，另用<a href="07-inventory.html">多主机 Docker 服务清点</a>。两种文件用途和格式不同。</li>
+</ul>
+<h3 id="2让采集容器读取">2、让采集容器读取</h3>
+<p>在上面的 <code>docker run</code> 镜像名称之前添加以下参数。请挂载数据目录以便看到原子更新。建议先用 <code>sample</code> 确认只包含预期容器，再运行 <code>run</code>。</p>
+<pre><code class="language-sh">--mount type=bind,src=/srv/navhub-monitor/data,dst=/data,readonly \
+-e NAVHUB_DOCKER_FILE=/data/docker.json
+</code></pre>
+<p>每次上报前重新读取，要求为绝对路径的普通文件。未配置、文件超过 128 KiB、修改时间超过 180 秒或在未来、符号链接、容器名重复、状态或字段不符合约定时，整组容器数据省略，主机数据照常上报。有效空数组表示此次没有匹配到容器。</p>
+<h2 id="四累计流量与网络质量">四、累计流量与网络质量</h2>
+<h3 id="1网卡计数和主机坐标">1、网卡计数和主机坐标</h3>
+<p><code>rxBytes</code> 和 <code>txBytes</code> 读取 Linux 网卡原始累计收发字节数，使用与速率相同的接口范围。单网卡的 <code>interface</code> 为网卡名，多网卡累计值相加并附上网卡集合标识。网卡重建、重启主机或更换统计范围可能导致计数回退或跳变。需要稳定的流量统计时，建议显式配置单个网卡。计数缺失或超出精确整数上限时省略相应字段。</p>
+<p>可选的 <code>NAVHUB_LOCATION</code> 为本机地图位置，按「纬度,经度」填写十进制度数。纬度范围为 −90 至 90，经度范围为 −180 至 180。默认不定位。为了保护部署位置，可填写城市中心的近似值。</p>
+<h3 id="2可选节点检查">2、可选节点检查</h3>
+<p>网络检查默认关闭。仅为管理员明确指定且有权检查的主机和服务启用。把以下示例保存为宿主机 <code>/etc/navhub/probes.json</code>，允许采集容器读取。示例目标均为采集器所在网络命名空间的回环地址，请按实际情况替换。</p>
+<pre><code class="language-json">[
+  {&quot;name&quot;:&quot;本机网络&quot;,&quot;kind&quot;:&quot;icmp&quot;,&quot;address&quot;:&quot;127.0.0.1&quot;},
+  {&quot;name&quot;:&quot;站点入口&quot;,&quot;kind&quot;:&quot;tcp&quot;,&quot;address&quot;:&quot;127.0.0.1:443&quot;}
+]
+</code></pre>
+<p>在 <code>docker run</code> 的镜像名称前添加以下参数。网络检查、坐标和网卡选择可以分别使用。</p>
+<pre><code class="language-sh">--mount type=bind,src=/etc/navhub/probes.json,dst=/etc/navhub/probes.json,readonly \
+-e NAVHUB_PROBES_FILE=/etc/navhub/probes.json \
+-e NAVHUB_LOCATION=31.23,121.47 \
+-e NAVHUB_NETWORK=eth0
+</code></pre>
+<ul>
+<li>配置文件要求绝对路径、普通文件、最大 8 KiB。启动时校验全部 1 至 8 项，名称唯一且最长 32 字符，检查目标不可重复。仅支持单个 IP 地址，不解析域名或网段。配置有误时采集器退出，修改后重新启动。</li>
+<li><code>tcp</code> 为默认类型，填写单个 IP 和端口，例如 <code>127.0.0.1:443</code> 或 <code>[::1]:443</code>。只测 TCP 建连时延，不发送应用层内容。端口未监听也会导致连接失败。请分别解读 TCP 连接失败率和 ICMP 回显丢包率。</li>
+<li><code>icmp</code> 填写不带端口的 IPv4 或 IPv6 地址。使用 Linux <a href="https://docs.kernel.org/networking/ip-sysctl.html#ping-group-range-2-integers">非特权 Ping 套接字</a>。环境不支持时会跳过该目标，保留其余检查和主机数据。可改用自有服务的 TCP 入口。无需添加容器能力或挂载外部命令。</li>
+<li><code>run</code> 每个上报周期依次检查每个目标一次，单项超时 1 秒。目标均超时时请为上报间隔额外预留约 8 秒。每项保存最近最多 10 次检查，重启后重新累计。上报显示名称、类型、尝试次数 <code>sent</code>、成功次数 <code>received</code> 和成功样本的平均毫秒数 <code>latencyMs</code>，不上传目标地址字段。全部失败时省略时延，失败率为 <code>(sent - received) / sent</code>。</li>
+<li>设置检查文件后，<code>sample</code> 和 <code>once</code> 也会各执行一轮检查。<code>sample</code> 仅打印结果，<code>once</code> 同时上报。备份心跳不读取节点配置，也不进行网络检查。</li>
+</ul>
+<h2 id="五复测">五、复测</h2>
+<pre><code class="language-sh">(cd agent &amp;&amp; cargo fmt --check &amp;&amp; cargo test --locked &amp;&amp; cargo clippy --locked --all-targets -- -D warnings)
+python3 -B -W error agent/test_docker_stats.py
+docker build --target test ./agent
+</code></pre>
+<hr />
+<ul>
+<li><a href="04-fleet.html">设备与事件</a></li>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

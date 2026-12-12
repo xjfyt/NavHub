@@ -1,0 +1,149 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>认证模块概述 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" aria-current=page>认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="认证模块概述">认证模块概述</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>backend/src/auth/</code>、<code>backend/src/handlers/auth.rs</code></p>
+<p><strong>维护提示</strong> — 认证逻辑变更时同步更新本文档。
+<strong>最后验证</strong> — 2026-12-12（文档结构与本地链接）</p>
+</blockquote>
+<h2 id="一模块结构">一、模块结构</h2>
+<pre><code>backend/src/auth/
+├── mod.rs          # 模块入口
+├── casdoor.rs      # Casdoor OIDC 客户端
+├── oidc.rs         # OIDC 协议实现
+├── password.rs     # 密码哈希与验证
+├── session.rs      # 会话管理
+├── middleware.rs    # 认证中间件
+├── rate_limit.rs   # 登录限流
+└── sso_cache.rs    # SSO 配置缓存
+</code></pre>
+<h2 id="二认证方式">二、认证方式</h2>
+<h3 id="1账号密码认证">1、账号密码认证</h3>
+<ul>
+<li><strong>适用对象</strong>：仅超级管理员</li>
+<li><strong>密码哈希</strong>：Argon2 算法</li>
+<li><strong>首次登录</strong>：强制修改密码</li>
+<li><strong>端点</strong>：<code>POST /auth/password</code></li>
+</ul>
+<h3 id="2oidc-单点登录">2、OIDC 单点登录</h3>
+<ul>
+<li><strong>适用对象</strong>：所有用户</li>
+<li><strong>支持的 OIDC 提供商</strong>：Casdoor、Authentik 等</li>
+<li><strong>流程</strong>：</li>
+<li>用户访问 <code>/auth/login</code></li>
+<li>重定向到 OIDC 提供商</li>
+<li>用户认证后回调 <code>/auth/callback</code></li>
+<li>创建会话并设置 Cookie</li>
+</ul>
+<h2 id="三会话管理">三、会话管理</h2>
+<h3 id="1会话存储">1、会话存储</h3>
+<ul>
+<li><strong>存储位置</strong>：Redis</li>
+<li><strong>键格式</strong>：<code>session:{uuid}</code></li>
+<li><strong>值</strong>：<code>{user_id, role}</code></li>
+<li><strong>TTL</strong>：7 天</li>
+</ul>
+<h3 id="2cookie-设置">2、Cookie 设置</h3>
+<ul>
+<li><strong>名称</strong>：<code>nh_sid</code></li>
+<li><strong>属性</strong>：<code>HttpOnly; Secure; SameSite=Lax</code></li>
+<li><strong>域名</strong>：根据配置自动设置</li>
+</ul>
+<h2 id="四权限控制">四、权限控制</h2>
+<h3 id="1角色系统">1、角色系统</h3>
+<table>
+<thead>
+<tr>
+<th>角色</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>superadmin</code></td>
+<td>超级管理员，拥有所有权限</td>
+</tr>
+<tr>
+<td><code>admin</code></td>
+<td>管理员，拥有后台管理权限</td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td>普通用户，只能编辑自有内容</td>
+</tr>
+<tr>
+<td><code>guest</code></td>
+<td>访客，只读权限</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2权限检查">2、权限检查</h3>
+<pre><code class="language-rust">// 检查是否为管理员
+pub fn require_at_least_admin(role: Role) -&gt; AppResult&lt;()&gt; {
+    if role.at_least_admin() {
+        Ok(())
+    } else {
+        Err(AppError::Forbidden(&quot;admin_required&quot;))
+    }
+}
+
+// 检查是否为超级管理员
+pub fn require_superadmin(role: Role) -&gt; AppResult&lt;()&gt; {
+    if matches!(role, Role::Superadmin) {
+        Ok(())
+    } else {
+        Err(AppError::Forbidden(&quot;superadmin_required&quot;))
+    }
+}
+</code></pre>
+<h2 id="五登录限流">五、登录限流</h2>
+<h3 id="1限流策略">1、限流策略</h3>
+<ul>
+<li><strong>窗口</strong>：5 分钟</li>
+<li><strong>最大尝试次数</strong>：10 次</li>
+<li><strong>锁定时间</strong>：15 分钟</li>
+</ul>
+<h3 id="2实现方式">2、实现方式</h3>
+<ul>
+<li>使用 Redis 存储尝试次数</li>
+<li>基于 IP 地址或用户标识限流</li>
+<li>支持受信反向代理的 X-Forwarded-For</li>
+</ul>
+<h2 id="六sso-配置">六、SSO 配置</h2>
+<h3 id="1配置项">1、配置项</h3>
+<pre><code class="language-toml">[sso]
+enabled = false
+issuer = &quot;https://sso.example.com&quot;
+client_id = &quot;CHANGE_ME&quot;
+client_secret = &quot;CHANGE_ME&quot;
+redirect_uri = &quot;http://localhost:8088/auth/callback&quot;
+scopes = [&quot;openid&quot;, &quot;profile&quot;, &quot;email&quot;]
+</code></pre>
+<h3 id="2运行时覆盖">2、运行时覆盖</h3>
+<p>超级管理员可在后台覆盖 SSO 配置，覆盖值存入 <code>app_settings</code> 表。</p>
+<h2 id="七错误处理">七、错误处理</h2>
+<h3 id="1常见错误">1、常见错误</h3>
+<ul>
+<li><code>401 Unauthorized</code>：未认证或认证失败</li>
+<li><code>403 Forbidden</code>：权限不足</li>
+<li><code>429 Too Many Requests</code>：登录限流</li>
+</ul>
+<h3 id="2错误响应格式">2、错误响应格式</h3>
+<pre><code class="language-json">{
+  &quot;error&quot;: &quot;unauthorized&quot;,
+  &quot;message&quot;: &quot;Invalid credentials&quot;
+}
+</code></pre>
+<hr />
+<ul>
+<li>上一篇：<a href="../../03-config/03-i18n.html">03-config/03-i18n.md</a></li>
+<li>下一篇：<a href="02-permissions.html">02-permissions.md</a></li>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>

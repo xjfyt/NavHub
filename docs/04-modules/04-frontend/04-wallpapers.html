@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>壁纸首屏与缓存 · NavHub</title><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" aria-current=page>壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<article><h1 id="壁纸首屏与缓存">壁纸首屏与缓存</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <code>frontend/index.html</code> — 首屏预加载
+- <code>frontend/src/components/Background.tsx</code> — 解码、重试和交叉淡入
+- <code>frontend/src/hooks/useWallpaperPlayback.ts</code> — 本机播放偏好
+- <code>frontend/src/constants/wallpapers.ts</code> — 内置视频清单与来源
+- <code>frontend/public/wallpapers/CREDITS.txt</code> — 随发行包提供的素材署名
+- <code>backend/src/handlers/wallpaper_preview.rs</code> — 预览和小屏图
+- <code>backend/src/tasks.rs</code> — 后台预热</p>
+<p><strong>维护提示</strong> — 更改媒体类型、尺寸上限、缓存期限或回退路径时更新
+<strong>最后验证</strong> — 2026-12-12（本地 S3 兼容服务、三张公开图片与 Edge 下四段内置视频的播放和静态回退）</p>
+</blockquote>
+<h2 id="一显示顺序">一、显示顺序</h2>
+<p>首次无可用缓存时显示主题渐变。随机模式按用户、媒体类型和来源检查最近一次成功的壁纸。固定模式读取当前选择。可用时先预加载缩略图，避免把已过期的对象存储签名链接当作永久地址。切换时保留原画面，等图片解码成功或视频能显示首帧再切换。</p>
+<p>视频优先用已有海报。对允许画布读取的本地上传视频，播放后在当前标签页暂存一张不超过 320 × 240 的 JPEG。刷新同一视频时可用。跨域重定向受浏览器限制，可能无法截图。首次播放无海报的视频仍需等待视频首帧。</p>
+<h2 id="二两种图片尺寸">二、两种图片尺寸</h2>
+<table>
+<thead>
+<tr>
+<th>路径</th>
+<th>用途</th>
+<th>策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/api/wallpapers/{id}/preview</code></td>
+<td>首屏占位、后台列表</td>
+<td>JPEG，最长 480 × 360，保持比例</td>
+</tr>
+<tr>
+<td>同路径附 <code>?size=screen</code></td>
+<td>小屏或浏览器启用省流</td>
+<td>最长边 1920，按需生成，无放大，失败回退原图</td>
+</tr>
+<tr>
+<td><code>/uploads/{key}</code></td>
+<td>原图</td>
+<td>同源稳定路径，对象存储地址可重新签名</td>
+</tr>
+</tbody>
+</table>
+<p>小屏条件是浏览器视口长边不超过 1024 CSS 像素。只有采用本地预览接口的资源使用小屏变体。已有独立缩略图、外站直链和未入库文件可能继续走原地址。显示版本根据加载时的视口选择。</p>
+<h2 id="三运行边界">三、运行边界</h2>
+<p>仅处理已启用、未过期、有存储键且源文件不超过 24 MiB 的可解码图片。宽高各限 10000 像素，解码器分配上限 128 MiB。同时最多两个解码任务。小图按需生成，也会每 15 秒预热至多四张。缓存记录随壁纸删除级联清理，源键变化后重新生成。服务端失败可记录一小时后再试。检查数据库体积时应包含派生图。</p>
+<pre><code class="language-sql">SELECT count(jpeg) AS previews, count(screen_jpeg) AS screens,
+       pg_size_pretty(pg_total_relation_size('wallpaper_previews')) AS disk
+FROM wallpaper_previews;
+</code></pre>
+<p>访问缓慢时先对比 Network 中预览、原图和重定向的下载与解码耗时，检查 S3 对浏览器是否可达、后台预览计数及文件格式。高带宽不能消除解码和重定向等待。</p>
+<h2 id="四内置动态壁纸">四、内置动态壁纸</h2>
+<p>在「设置 → 背景与壁纸 → 内置动态壁纸」点选封面，使用播放器预览，点击「应用此壁纸」固定选择。需要轮换时，先将「壁纸来源」设为「内置动态壁纸」，再打开「自动轮换」。仅静态模式轮换这四段视频的首帧。升级保留已有选择。GitHub Pages 演示默认显示「落日湖光」，右键桌面空白处选择「切换动态壁纸」可逐张体验。</p>
+<table>
+<thead>
+<tr>
+<th>名称</th>
+<th>文件</th>
+<th style="text-align: right;">时长</th>
+<th style="text-align: right;">视频大小</th>
+<th>画面来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>林海极光</td>
+<td><code>aurora.mp4</code></td>
+<td style="text-align: right;">22 秒</td>
+<td style="text-align: right;">4.63 MiB</td>
+<td><a href="https://svs.gsfc.nasa.gov/15077/">NASA / Mike Toillion，阿拉斯加极光延时摄影</a></td>
+</tr>
+<tr>
+<td>落日湖光</td>
+<td><code>sea.mp4</code></td>
+<td style="text-align: right;">14 秒</td>
+<td style="text-align: right;">1.59 MiB</td>
+<td>NavHub 原创程序动画，MIT</td>
+</tr>
+<tr>
+<td>紫蓝流光</td>
+<td><code>glass.mp4</code></td>
+<td style="text-align: right;">14 秒</td>
+<td style="text-align: right;">2.24 MiB</td>
+<td>NavHub 原创程序动画，MIT</td>
+</tr>
+<tr>
+<td>南极上空</td>
+<td><code>orbit.mp4</code></td>
+<td style="text-align: right;">14 秒</td>
+<td style="text-align: right;">1.76 MiB</td>
+<td><a href="https://svs.gsfc.nasa.gov/31281/">Earth Science and Remote Sensing Unit, NASA Johnson Space Center，国际空间站南极光影像</a></td>
+</tr>
+</tbody>
+</table>
+<p>两段 NASA 影像按 <a href="https://science.nasa.gov/svs/svs-faq/">NASA SVS 公开使用说明</a>和 <a href="https://www.nasa.gov/nasa-brand-center/images-and-media/">NASA 媒体使用指引</a>选用。素材经过截取、裁切、降噪、变速和首尾交叉淡化，仅作装饰，未保留音轨。NASA 未背书本项目。替换素材时须核对单项署名和许可，更新来源字段及随包署名。</p>
+<p>文件随前端部署，使用 Vite 的 <code>BASE_URL</code> 支持子目录托管，无需连接 NASA 或配置对象存储。四段 MP4 均为 H.264、24 fps、无音轨，首帧 JPEG 每张不足 60 KiB。设置列表只请求图片，应用壁纸后才自动播放视频。切到后台暂停，恢复可见后继续。浏览器若阻止自动播放，背景保留静态画面。</p>
+<p>「本机动态壁纸播放」默认跟随系统。开启减少动态效果或浏览器报告省流时，内置壁纸只加载海报。无海报的外部视频仍需加载首帧。选择「自动播放」或「暂停播放」可以覆盖自动判断。偏好保存在该浏览器当前站点的 <code>navhub_wallpaper_playback</code>，不写入账户配置。</p>
+<p><img alt="背景与壁纸中的内置动画" src="../../assets/navhub-wallpaper-library.png" /></p>
+<hr />
+<ul>
+<li><a href="../../index.html">返回文档中心</a></li>
+</ul></article></main></body></html>
