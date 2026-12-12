@@ -14,8 +14,10 @@
 |---|---|---|
 | `superadmin` | 首次启动自动创建 + 可 SSO 绑定 | 全局唯一推荐只保留 1 个；独占 SSO 配置；可用账号密码登录 |
 | `admin` | 由 superadmin 晋升 | 所有后台权限，无 SSO 配置入口 |
-| `user` | 首次 SSO 登录默认 | 只能编辑自有分类；推送分类仅可改壁纸 + 侧边栏顺序 |
-| `guest` | 预留（未登录匿名访问，若启用） | 只读 |
+| `user` | 首次 SSO 登录默认 | 可编辑自有分类和明确授予编辑权的推送分类 |
+| `guest` | 登录角色与匿名访问分开处理 | 只读 |
+
+[个人 API Key](../../02-getting-started/05-api-keys.md) 只会限制原有权限。只读范围允许 GET 和 HEAD，读写范围仍须满足角色、归属、推送与服务中心授权。已登录 guest 只能使用只读 Key，匿名访客不能创建。管理本人的 Key 和修改密码要求浏览器登录会话。
 
 ## 二、9 条权限位
 
@@ -44,17 +46,17 @@
 
 ## 四、推送分类（关键业务）
 
-- `groups.pushed = true, owner_id = NULL` → 全局推送
-- 推送分类的 icons / widgets 由后台统一维护，**所有**普通用户共享同一份布局
+- 推送目标可以是全部、指定角色或指定用户。普通成员只有命中目标且启用 `pushAllowEdit` 时才能修改共享内容。
+- 推送分类的 icons / widgets 由后台统一维护，命中目标的用户共享同一份基础布局
 - 普通用户针对推送分类的个性化：
   - **壁纸**：存于 `user_preferences.pushed_group_wallpapers = { group_id: theme }`
   - **侧边栏顺序**：存于 `user_preferences.sidebar_order = [group_id, ...]`
-- 取消推送：`pushed=false`，分类变成公共无主（`owner_id=NULL`），可由管理员继续维护或删除
+- 取消推送后，原受众失去共享访问权，管理员仍可维护分类
 
 ## 五、后端权限实现
 
 - 中间件 `require_login()`：注入 `User { id, role }` extension
-- 宏 `require_role!(admin)`：拦截角色不足请求返回 403
+- `require_at_least_admin`：拦截角色不足请求返回 403
 - handler 内做细粒度检查（例如编辑 icon 前确认 `group.owner_id == user.id || user.role in [admin, superadmin]`）
 
 ---

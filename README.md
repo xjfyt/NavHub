@@ -1,5 +1,7 @@
 # NavHub
 
+[English](README.en.md) · [在线文档](https://xjfyt.github.io/NavHub/docs/) · [配置生成器](https://xjfyt.github.io/NavHub/docs/config.html)
+
 > **对应代码**
 > - `frontend/src/components/Shell.tsx` — 导航桌面
 > - `backend/src/main.rs` — 应用入口
@@ -15,9 +17,17 @@ NavHub 是开源、自托管的导航桌面与 Homelab 服务工作台。把常�
 
 打开演示后，按 `Alt + L` 搜索网站，或点侧栏的脉搏图标试用服务中心。演示使用模拟数据，刷新即可还原。登录、自有服务接入与管理后台需要[自行部署](#三快速部署)。[演示说明](docs/07-deployment/05-pages.md)
 
-### v0.3.1 开发预览
+### v0.3.1
+
+**[用 Codex 管理 NavHub](docs/02-getting-started/05-api-keys.md)**　用 SSO 或本地账号登录，在「偏好设置 → API Key」中创建个人密钥，将「复制配置」的两行保存到运行 Codex 的电脑上的 `~/.navhub.env`。安装仓库自带的 [navhub 技能](skills/navhub/SKILL.md) 后，就能让 Codex 预览和执行桌面、共享、服务及后台配置。默认只读，读写权限受账号与资源授权限制。
+
+> $navhub 在研发分类加一个上海时钟，把 GitHub 固定到 Dock，保留现有图标，先给我看变更。
 
 [桌面和移动客户端](docs/07-deployment/07-clients.md)支持连接自建站或体验演示。首页固定，网页在应用内分标签打开，支持手机、平板和桌面快捷键。
+
+本版还增加[桌面场景和模板](docs/04-modules/04-frontend/07-scenes.md)、[浏览器扩展](docs/04-modules/04-frontend/08-extension.md)、[多地域拨测和轮播大屏](docs/04-modules/07-services/16-operations.md)、[通知和辅助分析](docs/04-modules/07-services/17-integrations.md)以及[域名、镜像与搜索插件](docs/04-modules/07-services/18-resources.md)。[验收记录](docs/08-progress/02-v031.md)列出当前范围。
+
+![运维大屏示例，使用模拟数据](docs/assets/navhub-operations.png)
 
 ## 一、导航桌面
 
@@ -57,6 +67,8 @@ NavHub 是开源、自托管的导航桌面与 Homelab 服务工作台。把常�
 
 下面的命令从当前仓库构建一体化镜像，启动 NavHub、PostgreSQL 和 Redis。准备 Docker Compose v2 和一个 S3 兼容桶。桌面内置品牌图标随镜像提供，上传头像、图库及壁纸缓存需要有效的对象存储配置。
 
+首次试用也可在源码目录执行 `sh scripts/install.sh`，默认在新建的 `$HOME/navhub` 目录启动已发布镜像。需要 Docker Compose 和 OpenSSL。[安装脚本与凭据说明](docs/07-deployment/06-install.md)
+
 ### 1、首次安装
 
 在仓库根目录准备配置。现有文件会保留。
@@ -80,7 +92,7 @@ curl -fsS http://127.0.0.1:8088/api/readyz
 [GitHub Releases](https://github.com/xjfyt/NavHub/releases) 对应的容器镜像由 GitHub Actions 构建。已有 PostgreSQL、Redis 和 S3 的环境可在对应镜像发布后拉取固定版本。容器内的 `127.0.0.1` 指向容器自身，需在配置中填入它能访问的数据库与缓存地址。
 
 ```sh
-docker pull ghcr.io/xjfyt/navhub:v0.3.0
+docker pull ghcr.io/xjfyt/navhub:v0.3.1
 ```
 
 使用 [Docker 部署指南](docs/07-deployment/01-docker.md)中的挂载和网络设置启动。**旧版请先备份数据库、对象存储和配置**，再按[升级与回退](docs/07-deployment/04-upgrade.md)验证登录、旧桌面和服务权限。已有部署请保持原 Compose 项目名和数据卷。

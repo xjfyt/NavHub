@@ -29,8 +29,8 @@
 
 ```sh
 # 使用已发布的多架构镜像。如需自行构建，改用 docker build -t navhub-agent:local ./agent
-docker pull ghcr.io/xjfyt/navhub:agent-v0.3.0
-docker tag ghcr.io/xjfyt/navhub:agent-v0.3.0 navhub-agent:local
+docker pull ghcr.io/xjfyt/navhub:agent-v0.3.1
+docker tag ghcr.io/xjfyt/navhub:agent-v0.3.1 navhub-agent:local
 docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
   --network host \
   --mount type=bind,src=/srv/navhub-monitor/volume,dst=/volume,readonly \

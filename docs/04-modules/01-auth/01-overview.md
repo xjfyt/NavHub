@@ -10,6 +10,7 @@
 
 ```
 backend/src/auth/
+├── api_key.rs      # 个人 API Key 认证和范围
 ├── mod.rs          # 模块入口
 ├── casdoor.rs      # Casdoor OIDC 客户端
 ├── oidc.rs         # OIDC 协议实现
@@ -38,6 +39,12 @@ backend/src/auth/
   2. 重定向到 OIDC 提供商
   3. 用户认证后回调 `/auth/callback`
   4. 创建会话并设置 Cookie
+
+### 3、个人 API Key
+
+通过网页会话[创建个人密钥](../../02-getting-started/05-api-keys.md)。客户端按 [Bearer 请求头格式](https://datatracker.ietf.org/doc/html/rfc6750#section-2.1)发送 `Authorization: Bearer <key>`。完整值仅签发时返回，数据库保存 SHA-256 摘要和用于识别的前缀。每次访问检查有效期、当前账号和范围。认证不创建或续期浏览器会话。
+
+支持个人密钥的接口收到 Authorization 时优先校验该凭据，不能回退到 Cookie 或匿名身份。角色、密码哈希、SSO 绑定主体变化或进入强制改密状态会在同一事务内删除原有密钥。网页退出仅结束当前会话。
 
 ## 三、会话管理
 

@@ -41,9 +41,21 @@ npm run test:desktop -- --live
 
 普通构建生成 `dist/`，演示构建单独生成 `dist-demo/`。后者使用相对地址，不注册站点根目录的 Service Worker，不读取登录快照。启动时先加载落日湖光的海报，随后播放静音视频。系统开启减少动态效果后保留静态画面。
 
-`test:desktop` 启动临时回环预览服务，在 `/NavHub/` 子路径检查服务概览、九个监控页签、巡检摘要、集成、40 个图标、启动器、拖动、Dock、动态壁纸及刷新后的状态。测试发现控制台错误、警告、HTTP 错误或认证及业务接口请求时会失败。`--live` 使用同一套检查访问已发布站点。
+`test:desktop` 启动临时回环预览服务，在 `/NavHub/` 子路径检查服务概览、监控页签、巡检摘要、集成、40 个图标、启动器、拖动、Dock、动态壁纸及刷新后的状态。测试发现控制台错误、警告、HTTP 错误或认证及业务接口请求时会失败。`--live` 使用同一套检查访问已发布站点。
 
-## 三、更新演示
+## 三、生成独立文档站
+
+在根目录使用 Python 3.9 或更高版本和 Markdown 3.9。构建器只读取 README、现行文档、项目截图和 config.example.toml，不复制实例配置。输出目录必须为空。访问 docs/config.html 可在浏览器本地生成同一组配置，页面不向服务器提交表单。已部署用户不要覆盖原有文件。
+
+```sh
+python3 -m venv /tmp/navhub-docs-env
+/tmp/navhub-docs-env/bin/pip install Markdown==3.9
+/tmp/navhub-docs-env/bin/python scripts/build-docs.py frontend/dist-demo/docs
+```
+
+请在每次 `npm run build:demo` 后执行以上步骤，再同步静态产物。构建稳定版文档时可以用 `--source` 指定从对应版本导出的仓库根目录，并用 `--ref` 指定标签，确保引用指向正确版本。部署前检查文档中没有真实凭据或内网地址。
+
+## 四、更新演示
 
 仓库 Pages 源为 `codex/demo-pages` 分支根目录。此分支只有构建产物。主分支的代码或镜像更新不会自动覆盖演示。构建完成后，用空临时目录单独检出发布分支，再同步本次构建产物。以下命令在项目根目录运行，只向发布分支推送普通快进提交。
 
@@ -52,6 +64,7 @@ set -eu
 repo=$(git remote get-url origin)
 site=$(mktemp -d)
 git clone --depth=1 --single-branch --branch codex/demo-pages "$repo" "$site"
+test -f frontend/dist-demo/docs/config.html
 git -C "$site" rm -r -- .
 cp -R frontend/dist-demo/. "$site/"
 git -C "$site" add -f -- .
