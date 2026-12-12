@@ -1,0 +1,1 @@
+function e(e,t){let n=e??0,r=t??0;if(!Number.isFinite(n)||!Number.isFinite(r)||n<=0||r<=0)return`md`;let i=n*r;return i<=24?`sm`:i>=50?`lg`:`md`}export{e as t};

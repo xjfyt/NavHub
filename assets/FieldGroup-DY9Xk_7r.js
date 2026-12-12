@@ -1,0 +1,1 @@
+import{t as e}from"./vendor-Bss6qGM2.js";var t=e();function n({title:e,children:n}){return(0,t.jsxs)(`fieldset`,{className:`field`,style:{border:0,padding:0,margin:0,minWidth:0},children:[(0,t.jsx)(`legend`,{style:{fontSize:12,fontWeight:500,color:`var(--text-soft)`,padding:0,marginBottom:6},children:e}),n]})}export{n as t};
