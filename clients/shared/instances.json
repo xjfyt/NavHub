@@ -1,0 +1,20 @@
+[
+  { "input": "https://xjfyt.github.io/NavHub/", "expected": "https://xjfyt.github.io/NavHub/" },
+  { "input": " https://nav.example.org  ", "expected": "https://nav.example.org/" },
+  { "input": "https://nav.example.org:8443/app/", "expected": "https://nav.example.org:8443/app/" },
+  { "input": "http://127.0.0.1:8088", "expected": null, "debug": "http://127.0.0.1:8088/" },
+  { "input": "http://localhost:8088/", "expected": null, "debug": "http://localhost:8088/" },
+  { "input": "http://localhost.example.org/", "expected": null },
+  { "input": "http://127.0.0.1@site.test/", "expected": null },
+  { "input": "http://nav.example.org/", "expected": null },
+  { "input": "https://user:password@nav.example.org", "expected": null },
+  { "input": "https://nav.example.org/?key=secret", "expected": null },
+  { "input": "https://nav.example.org/#section", "expected": null },
+  { "input": "https://nav.example.org:99999/", "expected": null },
+  { "input": "https://nav.example.org\\@example.com", "expected": null },
+  { "input": "https://", "expected": null },
+  { "input": "javascript:alert(1)", "expected": null },
+  { "input": "file:///tmp/example", "expected": null },
+  { "input": "data:text/plain,Hello", "expected": null },
+  { "input": "", "expected": null }
+]

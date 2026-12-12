@@ -27,6 +27,7 @@ import { ContextMenu, CtxItem, CtxMenuState } from "./ContextMenu";
 import { GroupView, IconView, WidgetView } from "../types";
 import { WIDGET_REGISTRY } from "../widgets";
 import { WidgetSetupProvider } from "../widgets/widgetSetup";
+import { isNavHubClient, opensInPlace } from "../utils/nativeClient";
 import { safeHttpUrl } from "../utils/iconSources";
 import { isTemporaryWallpaperUrl } from "../utils/wallpaperUrl";
 import { confirmDialog } from "./Dialogs";
@@ -106,9 +107,11 @@ const ModalSuspense = ({ children }: { children: React.ReactNode }) => (
 );
 
 export const Shell = ({
+  revalidating = false,
   onLogout,
   onRequestLogin,
 }: {
+  revalidating?: boolean;
   onLogout: () => void | Promise<void>;
   onRequestLogin: () => void;
 }) => {
@@ -395,8 +398,10 @@ export const Shell = ({
   const { openedFolder } = navDnd;
 
   const onAvatarClick = () => {
-    if (isGuest) onRequestLogin();
-    else {
+    if (isGuest) {
+      setMobileNavOpen(false);
+      onRequestLogin();
+    } else {
       closeOthers("userMenu");
       setUserMenuOpen(true);
     }
@@ -456,7 +461,7 @@ export const Shell = ({
   };
 
   const openShortcut = (ic: IconView) => {
-    if (tweaks.iconOpen === "current" && !ic.iframePreview) {
+    if (opensInPlace(tweaks.iconOpen) && !ic.iframePreview) {
       const safe = safeHttpUrl(ic.url);
       if (safe) {
         activity.record(ic.id);
@@ -672,7 +677,9 @@ export const Shell = ({
             onAvatar={onAvatarClick}
             showLaunchpad={showLaunchpad}
             showServices={() => showServices()}
-            sidebarMode={sidebarMode}
+            sidebarMode={
+              mobileNavOpen && sidebarMode === "hidden" ? "pinned" : sidebarMode
+            }
             onContext={groupCtx}
             onAddCategory={() => {
               closeOthers("addCat");
@@ -737,6 +744,14 @@ export const Shell = ({
                   closeOthers("widgetDetail");
                   setDetailWidgetId(w.id);
                 }}
+                onGuestLogin={
+                  isGuest &&
+                  !revalidating &&
+                  import.meta.env.MODE !== "demo" &&
+                  isNavHubClient()
+                    ? onRequestLogin
+                    : undefined
+                }
                 editable={!isGuest && canEditGroup(activeGroup)}
                 onAddCategory={() => {
                   closeOthers("addCat");
@@ -795,20 +810,21 @@ export const Shell = ({
                   const editable = canEditGroup(openedFolder.groupId);
                   const items: CtxItem[] = [];
                   if (item.url && item.url !== "#") {
-                    items.push({
-                      icon: "arrow-right",
-                      label: "当前页面打开",
-                      onClick: () => {
-                        const safe = safeHttpUrl(item.url);
-                        if (safe) {
-                          activity.record(item.id);
-                          window.location.href = safe;
-                        }
-                      },
-                    });
+                    if (!isNavHubClient())
+                      items.push({
+                        icon: "arrow-right",
+                        label: "当前页面打开",
+                        onClick: () => {
+                          const safe = safeHttpUrl(item.url);
+                          if (safe) {
+                            activity.record(item.id);
+                            window.location.href = safe;
+                          }
+                        },
+                      });
                     items.push({
                       icon: "external",
-                      label: "新标签页打开",
+                      label: isNavHubClient() ? "打开网页" : "新标签页打开",
                       onClick: () => {
                         const safe = safeHttpUrl(item.url);
                         if (safe) {

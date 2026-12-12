@@ -3,8 +3,12 @@ import ReactDOM from "react-dom/client";
 import "./styles.css";
 import "./shell.css";
 import "./motion.css";
+import "./client.css";
+import { isNavHubClient } from "./utils/nativeClient";
 import { App } from "./App";
 import { I18nProvider } from "./i18n";
+
+if (isNavHubClient()) document.documentElement.classList.add("navhub-client");
 
 const root = document.getElementById("root");
 if (!root) {

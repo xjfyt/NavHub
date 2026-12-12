@@ -111,7 +111,7 @@ export const SearchBar = () => {
       }
       return;
     }
-    if (e.key === "Enter" && val.trim()) {
+    if (!e.nativeEvent.isComposing && e.key === "Enter" && val.trim()) {
       const targetUrl = cur.url.includes("{q}")
         ? cur.url.replace("{q}", encodeURIComponent(val))
         : cur.url + encodeURIComponent(val);
@@ -199,6 +199,7 @@ export const SearchBar = () => {
 
       <input
         className="search-input"
+        enterKeyHint="search"
         value={val}
         onChange={(e) => setVal(e.target.value)}
         onKeyDown={onKeyDown}

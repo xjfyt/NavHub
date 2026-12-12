@@ -23,6 +23,10 @@ export const dictionaries: Dictionaries = {
     // 登录页
     "login.bothDisabled": "当前未启用任何登录方式，请联系管理员。",
     "login.sso": "使用 SSO 登录",
+    "login.chooseSso": "使用单点登录",
+    "login.ssoExternal": "在系统浏览器中登录",
+    "login.ssoExternalHint":
+      "单点登录后请在浏览器中继续使用。应用内的登录状态独立保存。",
     "login.switchToPassword": "使用账号密码登录",
     "login.switchToSso": "返回 SSO 登录",
     "login.usernamePlaceholder": "用户名或邮箱",
@@ -73,6 +77,10 @@ export const dictionaries: Dictionaries = {
     "login.bothDisabled":
       "No sign-in method is enabled. Please contact your administrator.",
     "login.sso": "Sign in with Casdoor",
+    "login.chooseSso": "Use single sign-on",
+    "login.ssoExternal": "Sign in with your browser",
+    "login.ssoExternalHint":
+      "Continue in your browser after signing in. The app keeps a separate session.",
     "login.switchToPassword": "Use username & password",
     "login.switchToSso": "Back to SSO",
     "login.usernamePlaceholder": "Username or email",

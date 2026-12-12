@@ -1,6 +1,7 @@
 import type { CtxItem } from "./ContextMenu";
 import { confirmDialog } from "./Dialogs";
 import type { GroupView, IconView, WidgetView, Tweaks } from "../types";
+import { isNavHubClient } from "../utils/nativeClient";
 import { safeHttpUrl } from "../utils/iconSources";
 import {
   WIDGET_REGISTRY,
@@ -306,8 +307,9 @@ export function buildTileCtx(
     ]);
     return;
   }
-  const items: CtxItem[] = [
-    {
+  const items: CtxItem[] = [];
+  if (!isNavHubClient())
+    items.push({
       icon: "arrow-right",
       label: "当前页面打开",
       onClick: () => {
@@ -317,13 +319,12 @@ export function buildTileCtx(
           window.location.href = safe;
         }
       },
-    },
-    {
-      icon: "external",
-      label: "新标签页打开",
-      onClick: () => ctx.openIcon(ic),
-    },
-  ];
+    });
+  items.push({
+    icon: "external",
+    label: isNavHubClient() ? "打开网页" : "新标签页打开",
+    onClick: () => ctx.openIcon(ic),
+  });
   if (safeHttpUrl(ic.url)) items.push(pinAction(ctx, ic));
   if (ctx.servicesAllowed && safeHttpUrl(ic.url))
     items.push({

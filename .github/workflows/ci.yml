@@ -149,5 +149,10 @@ jobs:
       - name: Build static demo
         run: npm run build:demo
 
+      - name: Test browser and native client layouts
+        env:
+          BROWSER_CHANNEL: chrome
+        run: node --test ../clients/shared/web.test.mjs
+
       - name: Audit JS dependencies
         run: npm audit

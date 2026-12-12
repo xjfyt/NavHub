@@ -1,5 +1,6 @@
 /** SSO 静默续期（Outline 式）：应用会话过期但 IdP 会话仍在时，用 prompt=none 自动重登。 */
 
+import { isNavHubClient } from "./nativeClient";
 import { applyCleanLocation, consumeSsoLanding } from "./ssoOrigin";
 
 export const SSO_HINT_KEY = "navhub_sso_hint";
@@ -155,7 +156,8 @@ export function shouldAttemptSilentReauth(input: {
   /** 回调已失败或被限流。此时再 prompt=none 会立刻打回同一错误并耗尽限额。 */
   ssoError?: boolean;
 }): boolean {
-  if (!input.ssoEnabled) return false;
+  // External browser authorization cannot silently refresh the app cookie.
+  if (!input.ssoEnabled || isNavHubClient()) return false;
   if (input.silentFailed || input.ssoError) return false;
   if (!hasSsoHint()) return false;
   if (isSilentLocked()) return false;

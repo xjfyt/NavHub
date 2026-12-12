@@ -1,3 +1,4 @@
+import { isNavHubClient } from "../../utils/nativeClient";
 import React from "react";
 import {
   Row,
@@ -160,13 +161,15 @@ export const GeneralSection = ({
       <div className="tw-section">
         <div className="tw-section-title">图标</div>
         <div className="tw-section-card">
-          <Row label="打开方式">
-            <Dropdown
-              value={(s.iconOpen as string) || "newtab"}
-              options={openOpts}
-              onChange={(v) => set("iconOpen", v)}
-            />
-          </Row>
+          {!isNavHubClient() && (
+            <Row label="打开方式">
+              <Dropdown
+                value={(s.iconOpen as string) || "newtab"}
+                options={openOpts}
+                onChange={(v) => set("iconOpen", v)}
+              />
+            </Row>
+          )}
           <Row label="图标尺寸">
             <Dropdown
               value={(s.iconSize as string) || "auto"}
@@ -209,13 +212,15 @@ export const GeneralSection = ({
           <Row label="搜索框样式" onClick={() => setSub("searchBox")}>
             <Chevron />
           </Row>
-          <Row label="打开方式">
-            <Dropdown
-              value={(s.searchOpen as string) || "newtab"}
-              options={openOpts}
-              onChange={(v) => set("searchOpen", v)}
-            />
-          </Row>
+          {!isNavHubClient() && (
+            <Row label="打开方式">
+              <Dropdown
+                value={(s.searchOpen as string) || "newtab"}
+                options={openOpts}
+                onChange={(v) => set("searchOpen", v)}
+              />
+            </Row>
+          )}
           <Row label="搜索建议">
             <Toggle
               on={s.searchSuggest !== false}

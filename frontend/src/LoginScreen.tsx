@@ -7,6 +7,7 @@ import {
   persistDefaultCredsHintDismissed,
 } from "./utils/firstRun";
 import { useI18n } from "./i18n";
+import { isNavHubClient } from "./utils/nativeClient";
 import { markSsoHint } from "./utils/ssoSilent";
 import { canonicalOidcOrigin } from "./utils/ssoOrigin";
 
@@ -17,9 +18,11 @@ export function LoginScreen(props: {
 }) {
   const { status, onAuthed, onClose } = props;
   const { t } = useI18n();
-  const initialMode: "sso" | "password" = status.ssoEnabled
-    ? "sso"
-    : "password";
+  const client = isNavHubClient();
+  const initialMode: "sso" | "password" =
+    status.ssoEnabled && !(client && status.passwordEnabled)
+      ? "sso"
+      : "password";
   const [mode, setMode] = useState<"sso" | "password">(initialMode);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +35,7 @@ export function LoginScreen(props: {
   );
 
   const onSsoLogin = () => {
-    markSsoHint();
+    if (!client) markSsoHint();
     const loginPath = api.loginUrl({
       returnTo:
         window.location.pathname +
@@ -122,6 +125,11 @@ export function LoginScreen(props: {
         <div className="nh-login-head">
           <img className="nh-login-icon" src="/navigation.png" alt="" />
           <div className="nh-login-title">{appName}</div>
+          {client && (
+            <div className="nh-login-server" dir="ltr">
+              {location.host}
+            </div>
+          )}
         </div>
 
         {bothDisabled ? (
@@ -147,8 +155,11 @@ export function LoginScreen(props: {
                 <polyline points="10 17 15 12 10 7" />
                 <line x1="15" y1="12" x2="3" y2="12" />
               </svg>
-              {t("login.sso")}
+              {t(client ? "login.ssoExternal" : "login.sso")}
             </button>
+            {client && (
+              <p className="nh-login-hint">{t("login.ssoExternalHint")}</p>
+            )}
             {bothEnabled ? (
               <button
                 type="button"
@@ -215,6 +226,14 @@ export function LoginScreen(props: {
                 placeholder={t("login.usernamePlaceholder")}
                 value={username}
                 onChange={(e) => setUsername(e.currentTarget.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="next"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing)
+                    document.getElementById("LoginScreen1")?.focus();
+                }}
                 autoComplete="username"
               />
             </label>
@@ -243,7 +262,14 @@ export function LoginScreen(props: {
                 onChange={(e) => setPassword(e.currentTarget.value)}
                 autoComplete="current-password"
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") void onPasswordLogin();
+                  if (
+                    e.key === "Enter" &&
+                    !e.nativeEvent.isComposing &&
+                    !pending &&
+                    username &&
+                    password
+                  )
+                    void onPasswordLogin();
                 }}
               />
             </label>
@@ -264,7 +290,7 @@ export function LoginScreen(props: {
                   setMode("sso");
                 }}
               >
-                {t("login.switchToSso")}
+                {t(client ? "login.chooseSso" : "login.switchToSso")}
               </button>
             ) : null}
           </div>

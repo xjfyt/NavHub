@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>NavHub</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="first">
+    <header>
+      <button data-action="home" class="brand" title="返回导航">
+        <img src="../assets/icon.png" alt="" />NavHub
+      </button>
+      <div id="strip"></div>
+      <button data-action="tabs" title="所有标签页">
+        <span id="count"></span
+        ><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      <div class="controls">
+        <button data-action="back" title="后退" disabled>
+          <svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7" /></svg>
+        </button>
+        <button data-action="forward" title="前进" disabled>
+          <svg viewBox="0 0 24 24"><path d="m10 5 7 7-7 7" /></svg>
+        </button>
+        <button data-action="reload" title="刷新">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6" />
+          </svg>
+        </button>
+      </div>
+      <button class="address" data-action="copy" title="复制当前网址">
+        <svg viewBox="0 0 24 24" id="lock">
+          <rect x="5" y="10" width="14" height="11" rx="2" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        </svg>
+        <span id="host"></span>
+        <svg viewBox="0 0 24 24" class="copy">
+          <rect x="8" y="8" width="13" height="13" rx="3" />
+          <path d="M4 15a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2" />
+        </svg>
+      </button>
+      <span id="notice" role="status" hidden></span>
+      <button data-action="external" title="在系统浏览器中打开">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M14 4h6v6m0-6-9 9M9 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"
+          />
+        </svg>
+      </button>
+      <button data-action="settings" title="服务器设置">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 7h10m4 0h2M4 17h2m4 0h10" />
+          <circle cx="16" cy="7" r="2.5" />
+          <circle cx="8" cy="17" r="2.5" />
+        </svg>
+        <span id="label">设置</span>
+      </button>
+    </header>
+    <main>
+      <section id="failure" hidden>
+        <img src="../assets/icon.png" alt="" />
+        <h1>网页未能打开</h1>
+        <p id="reason"></p>
+        <div class="row">
+          <button data-action="settings">服务器设置</button>
+          <button class="primary" data-action="reload">重新加载</button>
+        </div>
+      </section>
+      <section id="panel" hidden>
+        <div class="welcome"><img src="../assets/icon.png" alt="" />NavHub</div>
+        <div class="row">
+          <h1>服务器设置</h1>
+          <button data-action="dismiss" title="关闭设置">
+            <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+        <p id="intro">
+          切换实例将关闭所有网站标签页。不同实例的浏览数据独立保存。
+        </p>
+        <form>
+          <label for="url">NavHub 地址</label>
+          <input
+            id="url"
+            type="url"
+            required
+            maxlength="2048"
+            autocomplete="off"
+            placeholder="https://nav.example.org/"
+            spellcheck="false"
+          />
+          <div id="message" role="status"></div>
+          <div class="row">
+            <button type="button" data-action="test">测试连接</button>
+            <button type="submit" class="primary">连接并登录</button>
+          </div>
+        </form>
+        <div class="demo">
+          <button type="button" data-action="reset">直接体验演示站</button
+          ><small>无需登录，演示数据不会保存</small>
+        </div>
+        <footer class="row">
+          <div><b>本地浏览数据</b><small>登录状态、站点设置与缓存</small></div>
+          <button data-action="clear">清除当前实例数据</button>
+        </footer>
+      </section>
+    </main>
+    <script src="shell.js"></script>
+  </body>
+</html>

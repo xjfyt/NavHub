@@ -4,6 +4,7 @@ import { Shell } from "./components/Shell";
 
 export function WorkspaceScreen(props: {
   me: Me | null;
+  revalidating?: boolean;
   workspace: Workspace;
   onReload: () => void;
   onRequestLogin: () => void;
@@ -17,7 +18,11 @@ export function WorkspaceScreen(props: {
       initialWorkspace={workspace}
       onReload={onReload}
     >
-      <Shell onLogout={onLogout} onRequestLogin={onRequestLogin} />
+      <Shell
+        revalidating={props.revalidating}
+        onLogout={onLogout}
+        onRequestLogin={onRequestLogin}
+      />
     </WorkspaceProvider>
   );
 }

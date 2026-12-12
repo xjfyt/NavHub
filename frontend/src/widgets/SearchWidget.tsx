@@ -99,7 +99,7 @@ export const SearchWidget = ({ w }: WidgetProps<SearchWidgetConfig> = {}) => {
       }
       return;
     }
-    if (e.key === "Enter") {
+    if (!e.nativeEvent.isComposing && e.key === "Enter") {
       e.preventDefault();
       runSearch();
     }
@@ -197,6 +197,7 @@ export const SearchWidget = ({ w }: WidgetProps<SearchWidgetConfig> = {}) => {
 
         <input
           className="search-input"
+          enterKeyHint="search"
           value={val}
           onChange={(e) => setVal(e.target.value)}
           onKeyDown={onSearch}

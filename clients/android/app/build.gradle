@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+
+android {
+    namespace 'cn.xjfyt.navhub'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'cn.xjfyt.navhub'
+        minSdk 28
+        targetSdk 35
+        versionCode 1
+        versionName '0.3.1'
+        buildConfigField 'String', 'DEFAULT_URL', '""'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        // Installable local preview using release network policy and a separate app ID.
+        preview {
+            initWith release
+            applicationIdSuffix '.preview'
+            signingConfig signingConfigs.debug
+        }
+        debug {
+            applicationIdSuffix '.debug'
+            def debugUrl = providers.environmentVariable('NAVHUB_DEBUG_URL').getOrElse('')
+            buildConfigField 'String', 'DEFAULT_URL', groovy.json.JsonOutput.toJson(debugUrl)
+        }
+    }
+
+    sourceSets.test.resources.srcDir '../../shared'
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.13.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

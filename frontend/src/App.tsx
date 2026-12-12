@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Notifications } from "./components/Notifications";
 
 import { ChangePasswordScreen } from "./ChangePasswordScreen";
+import { isNavHubClient } from "./utils/nativeClient";
 import { mergeGuestTweaks } from "./utils/guestTweaks";
 import {
   beginSilentReauth,
@@ -136,7 +137,20 @@ function AppContent() {
       revalidating: true,
     };
   });
-  const [wantLogin, setWantLogin] = useState(false);
+  // Only the native connection screen requests login. The fragment is
+  // one-shot and never carries credentials, nor is it sent to the server.
+  const [wantLogin, setWantLogin] = useState(
+    () => isNavHubClient() && location.hash === "#navhub-login",
+  );
+  useEffect(() => {
+    if (isNavHubClient() && location.hash === "#navhub-login") {
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search,
+      );
+    }
+  }, []);
 
   // UX-17: 在线/离线 + 后端可达性。监听 navigator 的 online/offline 事件,
   // 并在 boot 成功/失败时反映后端健康,据此渲染全局横幅。
@@ -245,7 +259,7 @@ function AppContent() {
       setState({ stage: "ready", status: statusResult, me, workspace });
       writeSwr({ status: statusResult, me, workspace });
       dispatchConn({ type: "backend_ok" });
-      setWantLogin(false);
+      if (me || !isNavHubClient()) setWantLogin(false);
     } catch (e) {
       if (e instanceof ApiError && e.code === "must_change_password") {
         setState({ stage: "must_change_password" });
@@ -328,7 +342,7 @@ function AppContent() {
     );
   }
 
-  const showLogin = wantLogin && !state.me;
+  const showLogin = wantLogin && !state.me && !state.revalidating;
   const banner = selectBanner(conn);
 
   return (
@@ -375,6 +389,7 @@ function AppContent() {
       )}
       <WorkspaceScreen
         key={state.me ? state.me.id : "guest"}
+        revalidating={state.revalidating}
         me={state.me}
         workspace={state.workspace}
         onReload={boot}

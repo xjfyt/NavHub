@@ -29,3 +29,6 @@ frontend/ts-prune.txt
 frontend/dist-demo
 
 agent/target
+
+# Native app builds and signing files are not part of the server image.
+clients/

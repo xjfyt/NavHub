@@ -5,6 +5,7 @@ import { useGridMotion, prefersStill } from "../hooks/useGridMotion";
 import "./navMotion.css";
 import { useDesktopMotion } from "../hooks/useDesktopMotion";
 import { GroupView, IconView, Tweaks, WidgetView } from "../types";
+import { opensInPlace } from "../utils/nativeClient";
 import { IconTile } from "./IconTile";
 import { Icon } from "./Icon";
 import { pickEmptyState } from "../utils/emptyState";
@@ -28,6 +29,7 @@ export const NavView = ({
   onExpandWidget,
   editable = false,
   onAddCategory,
+  onGuestLogin,
   onAddIcon,
   dnd,
 }: {
@@ -48,6 +50,7 @@ export const NavView = ({
   editable?: boolean;
   /** 打开「新建分类」弹窗(空工作区时引导)。 */
   onAddCategory?: () => void;
+  onGuestLogin?: () => void;
   /** 打开「添加图标」弹窗(空分类时引导)。 */
   onAddIcon?: () => void;
   /** 拖拽协调结果，来自 Shell 层的 useNavDnd(与侧边栏共处同一 DndContext)。 */
@@ -177,7 +180,7 @@ export const NavView = ({
     handlersRef.current.onExpandWidget?.(w);
   }, []);
 
-  const newTab = (tweaks.iconOpen || "newtab") !== "current";
+  const newTab = !opensInPlace(tweaks.iconOpen);
   // 保留原门控:仅当父级提供了 onExpandWidget 时,带 renderDetail 的小组件才「可展开」。
   const widgetsExpandable = !!onExpandWidget;
 
@@ -255,6 +258,15 @@ export const NavView = ({
                     ? t("nav.empty.noGroupsDescEditable")
                     : t("nav.empty.noGroupsDescReadonly")}
                 </div>
+                {onGuestLogin && (
+                  <button
+                    type="button"
+                    className="nav-empty-btn primary"
+                    onClick={onGuestLogin}
+                  >
+                    {t("common.login")}
+                  </button>
+                )}
                 {editable && onAddCategory ? (
                   <div className="nav-empty-actions">
                     <button

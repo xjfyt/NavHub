@@ -1,0 +1,163 @@
+/* The native window already provides tab controls and its own safe areas. */
+html.navhub-client .nav-content {
+  --nav-top-reserve: clamp(32px, 14vh, 156px);
+}
+html.navhub-client .starter-area {
+  padding-top: clamp(0px, 6vh - 28px, 48px);
+}
+html.navhub-client .nav-top-reserve:not(.has-bar) {
+  min-height: clamp(28px, 8vh, 90px);
+}
+html.navhub-client .nav-empty,
+html.navhub-client .nh-login-card {
+  background: rgba(17, 26, 46, 0.9);
+  color: #fafcff;
+  backdrop-filter: blur(28px) saturate(140%);
+  border: 1px solid #ffffff29;
+  box-shadow: 0 16px 58px #07152c36;
+}
+html.navhub-client .nav-empty-desc,
+.navhub-client .nh-login-switch,
+.navhub-client .nh-login-hint,
+.navhub-client .nh-login-server {
+  color: #d2dbea;
+}
+.navhub-client .nh-login-server {
+  text-align: center;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+html.navhub-client .nav-empty-btn.primary,
+.navhub-client .nh-login-btn {
+  min-height: 44px;
+  color: white;
+  background: #2563db;
+  border: 1px solid #ffffff25;
+  box-shadow: none;
+}
+.navhub-client .nh-login-btn:hover:not(:disabled),
+html.navhub-client .nav-empty-btn.primary:hover {
+  background: #3572eb;
+  box-shadow: none;
+}
+.navhub-client .nh-login-overlay {
+  padding: 14px;
+}
+.navhub-client .nh-login-card {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 32px 26px 22px;
+}
+.navhub-client .nh-login-head {
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.navhub-client .nh-login-close,
+.navhub-client .nh-login-switch {
+  min-width: 44px;
+  min-height: 44px;
+}
+.navhub-client .nh-login-input,
+.navhub-client .search-input {
+  font-size: 16px;
+}
+.navhub-client .nh-login-input::placeholder {
+  color: #bac5d6;
+}
+.navhub-client .nh-login-field:focus-within {
+  border-color: #87b6ff;
+  box-shadow: 0 0 0 3px #70a6ff30;
+}
+.navhub-client .nh-login-icon {
+  width: 44px;
+  height: 44px;
+}
+@media (max-width: 768px) {
+  /* Keep the category toggle beside the engines, clear of the search field.
+     The horizontal selector also fits long, user-defined engine names. */
+  .navhub-client .w-search-tabs {
+    align-self: flex-start;
+    width: calc(100% - 42px);
+    flex-wrap: nowrap;
+    justify-content: safe center;
+    overflow-x: auto;
+    min-height: 38px;
+    gap: 4px;
+    scroll-snap-type: x proximity;
+  }
+  .navhub-client .w-search-tab {
+    flex: none;
+    padding: 5px 8px;
+    scroll-snap-align: start;
+  }
+  .navhub-client .w-search-float {
+    padding: 4px 0;
+  }
+  .navhub-client .nav-top-reserve.has-bar {
+    padding-bottom: 18px;
+    justify-content: flex-start;
+  }
+  html.navhub-client .starter-area {
+    padding-top: 0;
+  }
+  .navhub-client .mobile-nav-toggle {
+    width: 40px;
+    height: 40px;
+    right: 14px;
+    top: 15px;
+  }
+  html.navhub-client .nav-top-reserve:not(.has-bar) {
+    min-height: 58px;
+  }
+}
+@media (max-height: 500px) {
+  /* Landscape and split-screen: the last row stays above the Dock. */
+  html.navhub-client .main.with-shortcuts .nav-content {
+    margin-bottom: 80px;
+    padding: 4px 8px;
+  }
+  .navhub-client .nav-grid {
+    padding-bottom: 10px;
+  }
+  .navhub-client .sidebar {
+    overflow-y: auto;
+  }
+  .navhub-client .nh-login-card {
+    padding-block: 16px;
+  }
+  .navhub-client .nh-login-head {
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+  .navhub-client .nh-login-icon {
+    display: none;
+  }
+  .navhub-client .nh-login-title {
+    font-size: 18px;
+    padding-inline: 34px;
+  }
+}
+@media (max-width: 359px) {
+  .navhub-client .w-search-tab {
+    padding-inline: 5px;
+    gap: 3px;
+  }
+}
+@media (max-height: 390px) and (orientation: landscape) {
+  /* The engine picker remains inside the field in short landscape windows. */
+  .navhub-client .w-search-tabs {
+    display: none;
+  }
+  .navhub-client .nav-top-reserve.has-bar {
+    padding-bottom: 10px;
+  }
+  .navhub-client .w-search-float {
+    padding-block: 0;
+  }
+}
+@media (max-height: 390px) and (max-width: 768px) and (orientation: landscape) {
+  .navhub-client .w-search-float {
+    padding-right: 46px;
+  }
+}

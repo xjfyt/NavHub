@@ -1,0 +1,49 @@
+{
+  "name": "navhub-desktop",
+  "productName": "NavHub",
+  "version": "0.3.1",
+  "description": "Desktop client for NavHub",
+  "author": "NavHub contributors",
+  "homepage": "https://github.com/xjfyt/NavHub",
+  "private": true,
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "test:desktop": "node --test test/*.e2e.cjs",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:local": "electron-builder --mac -c.mac.identity=- -c.mac.hardenedRuntime=false",
+    "test:live": "node test/live.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.0"
+  },
+  "build": {
+    "appId": "cn.xjfyt.navhub.desktop",
+    "files": [
+      "src/**",
+      "assets/**"
+    ],
+    "icon": "../../frontend/public/icon.svg",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        "dmg"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Network"
+    }
+  }
+}

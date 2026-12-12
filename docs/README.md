@@ -9,6 +9,8 @@
 
 ## 一、按任务阅读
 
+开发预览 · [桌面和移动客户端](07-deployment/07-clients.md)
+
 | 任务 | 入口 |
 |---|---|
 | 第一次使用 | **[图文教程 · 从桌面到第一台受监控的主机](02-getting-started/04-first-workspace.md)** · [服务中心访问名单](02-getting-started/04-first-workspace.md#三限制服务中心访问) |
