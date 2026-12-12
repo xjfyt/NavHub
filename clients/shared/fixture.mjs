@@ -28,8 +28,18 @@ export async function startFixture(port = 18765, otherPort = 18766) {
   function close() {
     for (const server of servers) server.close();
   }
+  let home;
   const other = await listen(otherPort, (req, res) => {
-    if (req.url === "/redirect") {
+    if (req.url === "/approve") {
+      res.end(
+        page(
+          "模拟授权",
+          `
+        <a id="allow" href="${home}/auth/callback?code=test">同意</a>
+        <a id="deny" href="${home}/auth/callback?error=denied">拒绝</a>`,
+        ),
+      );
+    } else if (req.url === "/redirect") {
       res.writeHead(302, { Location: "/article" });
       res.end();
     } else if (req.url === "/next") {
@@ -44,16 +54,40 @@ export async function startFixture(port = 18765, otherPort = 18766) {
     }
   });
   try {
-    const home = await listen(port, (req, res) => {
+    home = await listen(port, (req, res) => {
       const authed = /(?:^|; )fixture=1(?:;|$)/.test(req.headers.cookie || "");
       switch (req.url) {
+        case "/auth/login?return_to=%2F":
+          res.writeHead(307, {
+            "Set-Cookie": "flow=test; SameSite=Lax; HttpOnly; Path=/auth",
+            Location: other.replace("127.0.0.1", "localhost") + "/approve",
+          });
+          res.end();
+          break;
+        case "/auth/callback?code=test":
+        case "/auth/callback?error=denied": {
+          const ok =
+            req.url.endsWith("code=test") &&
+            /(?:^|; )flow=test(?:;|$)/.test(req.headers.cookie || "");
+          const cookies = ["flow=; HttpOnly; Path=/auth; Max-Age=0"];
+          if (ok)
+            cookies.push(
+              "fixture=1; SameSite=Lax; HttpOnly; Path=/; Max-Age=600",
+            );
+          res.writeHead(307, {
+            "Set-Cookie": cookies,
+            Location: ok ? "/" : "/?nh_sso=error",
+          });
+          res.end();
+          break;
+        }
         case "/auth/status":
           res.setHeader("Content-Type", "application/json");
           res.end(
             JSON.stringify({
               authenticated: authed,
               passwordEnabled: true,
-              ssoEnabled: false,
+              ssoEnabled: true,
               appName: "NavHub",
             }),
           );
@@ -89,6 +123,7 @@ export async function startFixture(port = 18765, otherPort = 18766) {
             <a id="current" href="${other}/article">普通链接 · 当前页</a>
             <button id="assign" onclick="location.assign('${other}/article')">Dock · 当前页跳转</button>
             <a id="same" href="/article" target="_blank">同源新窗口</a>
+            <button id="sso" onclick="location.href='/auth/login?return_to=%2F'">测试单点登录</button>
             <form method="post" action="/toggle"><button id="session">${authed ? "注销测试会话" : "建立测试会话"}</button></form>
             <small>仅模拟 HttpOnly Cookie，不使用账号或密码。</small>`,
             ),

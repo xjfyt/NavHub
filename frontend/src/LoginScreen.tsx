@@ -7,7 +7,7 @@ import {
   persistDefaultCredsHintDismissed,
 } from "./utils/firstRun";
 import { useI18n } from "./i18n";
-import { isNavHubClient } from "./utils/nativeClient";
+import { isNavHubClient, supportsWebSso } from "./utils/nativeClient";
 import { markSsoHint } from "./utils/ssoSilent";
 import { canonicalOidcOrigin } from "./utils/ssoOrigin";
 
@@ -19,8 +19,9 @@ export function LoginScreen(props: {
   const { status, onAuthed, onClose } = props;
   const { t } = useI18n();
   const client = isNavHubClient();
+  const externalSso = client && !supportsWebSso();
   const initialMode: "sso" | "password" =
-    status.ssoEnabled && !(client && status.passwordEnabled)
+    status.ssoEnabled && !(externalSso && status.passwordEnabled)
       ? "sso"
       : "password";
   const [mode, setMode] = useState<"sso" | "password">(initialMode);
@@ -155,9 +156,9 @@ export function LoginScreen(props: {
                 <polyline points="10 17 15 12 10 7" />
                 <line x1="15" y1="12" x2="3" y2="12" />
               </svg>
-              {t(client ? "login.ssoExternal" : "login.sso")}
+              {t(externalSso ? "login.ssoExternal" : "login.sso")}
             </button>
-            {client && (
+            {externalSso && (
               <p className="nh-login-hint">{t("login.ssoExternalHint")}</p>
             )}
             {bothEnabled ? (

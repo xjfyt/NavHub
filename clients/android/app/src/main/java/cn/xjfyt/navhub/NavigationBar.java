@@ -2,12 +2,18 @@ package cn.xjfyt.navhub;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.widget.*;
+import java.util.HashMap;
 
 import static android.view.ViewGroup.LayoutParams.*;
 
@@ -15,22 +21,64 @@ import static android.view.ViewGroup.LayoutParams.*;
 final class NavigationBar {
     final LinearLayout root;
     private final MainActivity app;
-    private boolean compact;
+    private static final int GLYPH = 0xfff2f6ff;
+    private static final int SOFT = 0xffc8d3e3;
+    private final SharedPreferences prefs;
+    private boolean compactHome, compactBrowser;
+    private final HashMap<Page, TextView> stripLabels = new HashMap<>();
     private TextView domain;
     private ImageButton back, forward;
     private boolean wide;
 
-    NavigationBar(MainActivity app) {
+    NavigationBar(MainActivity app, SharedPreferences prefs) {
+        this.prefs = prefs;
+        compactHome = prefs.getBoolean("compactHome", false);
+        compactBrowser = prefs.getBoolean("compactBrowser", false);
         this.app = app;
         root = app.row();
         root.setVisibility(View.GONE);
         root.setGravity(Gravity.CENTER);
+        root.setPadding(app.dp(4), 0, app.dp(4), 0);
+        var glass = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xd32a354b, 0xe1131d30});
+        glass.setCornerRadius(app.dp(28));
+        glass.setStroke(1, 0x55e2eeff);
+        root.setBackground(glass);
+        root.setElevation(app.dp(6));
+    }
+
+    private boolean compact() {
+        return app.current() != null && app.current().isHome ? compactHome : compactBrowser;
+    }
+
+    int height() { return app.dp(compact() ? 36 : 44); }
+
+    int width(int available) {
+        Page p = app.current();
+        int max = Math.max(1, available - app.dp(24));
+        if (p == null) return max;
+        if (compact()) return Math.min(max, app.dp(p.isHome ? 96 : 290));
+        if (!p.isHome) return Math.min(max, app.dp(820));
+        int strip = wide ? Math.min(540, (app.tabs.size() - 1) * 176) : 0;
+        return Math.min(max, app.dp(232 + strip));
+    }
+
+    private ImageButton icon(LinearLayout parent, int image, String label, Runnable click) {
+        ImageButton b = app.tool(parent, image, label, click);
+        b.setColorFilter(GLYPH);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44ffffff), null, app.rounded(GLYPH, 24)));
+        b.getLayoutParams().width = b.getLayoutParams().height = app.dp(44);
+        b.setPadding(0, 0, 0, 0);
+        return b;
     }
 
     void update(boolean redraw) {
         Page selected = app.current();
         if (selected == null || selected.web == null) return;
-        if (redraw) draw(selected);
+        if (redraw) {
+            draw(selected);
+            app.layoutChrome();
+        }
         if (domain != null) {
             String host = selected.domain();
             if (!host.contentEquals(domain.getText())) domain.setText(host);
@@ -44,54 +92,73 @@ final class NavigationBar {
         button.setAlpha(active ? 1f : .35f);
     }
 
+    // Background tabs can finish their initial navigation after the user has
+    // already returned home. Keep labels current without moving the scroll view.
+    void addressChanged(Page page) {
+        TextView label = stripLabels.get(page);
+        if (label == null) return;
+        String host = page.domain();
+        if (!host.contentEquals(label.getText())) {
+            label.setText(host);
+            ImageButton close = (ImageButton) label.getTag();
+            close.setContentDescription("关闭 " + host);
+            close.setTooltipText("关闭 " + host);
+        }
+    }
+
     private void draw(Page selected) {
+        stripLabels.clear();
         root.removeAllViews();
         domain = null;
         back = forward = null;
         int width = app.getResources().getConfiguration().screenWidthDp;
         wide = width >= 640;
         boolean home = selected.isHome;
-        ImageButton homeButton = app.tool(root, R.drawable.home, "主页", () -> app.select(app.tabs.home()));
-        if (home) homeButton.setColorFilter(app.accent);
-        if (compact && !home) {
+        if (home && compactHome) {
+            count();
+            icon(root, R.drawable.expand, "展开工具栏", this::toggle);
+            return;
+        }
+        ImageButton homeButton = icon(root, R.drawable.home, "主页", () -> app.select(app.tabs.home()));
+        if (home) {
+            homeButton.setColorFilter(0xffd0e8ff);
+            homeButton.setBackground(new InsetDrawable(app.rounded(0x624f96f8, 18), app.dp(5)));
+        }
+        if (compact()) {
             domain = host(root, selected);
-            app.tool(root, R.drawable.expand, "展开工具栏", this::toggle);
-            for (int i = 0; i < root.getChildCount(); ++i)
-                root.getChildAt(i).getLayoutParams().height = app.dp(36);
+            icon(root, R.drawable.expand, "展开工具栏", this::toggle);
             return;
         }
 
-        if (wide || !home) {
-            back = app.tool(root, R.drawable.back, "后退", app::navigateBack);
-            if (wide) forward = app.tool(root, R.drawable.forward, "前进", () -> selected.web.goForward());
+        if (!home) {
+            back = icon(root, R.drawable.back, "后退", app::navigateBack);
+            if (wide) forward = icon(root, R.drawable.forward, "前进", () -> selected.web.goForward());
         }
-        if (wide || home) app.tool(root, R.drawable.reload, "刷新", selected::reload);
-        if (wide) {
-            drawStrip(selected);
-        } else if (home) {
-            TextView name = line(Links.demo(app.home) ? "演示 · 数据不保存" : selected.domain(), 13, app.muted);
-            name.setGravity(Gravity.CENTER);
-            name.setOnClickListener(v -> app.settings());
-            root.addView(name, new LinearLayout.LayoutParams(0, app.dp(48), 1));
-        } else {
-            domain = host(root, selected);
+        if (wide || home) icon(root, R.drawable.reload, "刷新", selected::reload);
+        if (wide && app.tabs.size() > 1) drawStrip(selected);
+        else if (!home) domain = host(root, selected);
+        else {
+            View separator = new View(app);
+            separator.setBackgroundColor(0x3effffff);
+            root.addView(separator, app.dp(1), app.dp(16));
         }
         count();
-        if (!home) {
-            app.tool(root, R.drawable.close, "关闭网页", () -> app.closePage(selected));
-            if (wide) app.tool(root, R.drawable.collapse, "收起工具栏", this::toggle);
+        if (!home) icon(root, R.drawable.close, "关闭网页", () -> app.closePage(selected));
+        if (wide || home) {
+            icon(root, R.drawable.settings, "设置", app::settings);
+            icon(root, R.drawable.collapse, "收起工具栏", this::toggle);
+        } else if (width >= 360) {
+            icon(root, R.drawable.more, "更多操作", () -> options(selected));
         }
-        if (wide || home) app.tool(root, R.drawable.settings, "设置", app::settings);
-        else app.tool(root, R.drawable.more, "更多操作", () -> options(selected));
     }
 
     private TextView host(LinearLayout parent, Page page) {
-        TextView label = line(page.domain(), 14, app.ink);
+        TextView label = line(page.domain(), 14, GLYPH);
         label.setGravity(Gravity.CENTER);
         label.setTextDirection(View.TEXT_DIRECTION_LTR);
         label.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         label.setOnClickListener(v -> options(page));
-        parent.addView(label, new LinearLayout.LayoutParams(0, app.dp(48), 1));
+        parent.addView(label, new LinearLayout.LayoutParams(0, app.dp(44), 1));
         return label;
     }
 
@@ -100,39 +167,44 @@ final class NavigationBar {
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout strip = app.row();
         scroll.addView(strip);
-        root.addView(scroll, new LinearLayout.LayoutParams(0, app.dp(48), 1));
-        if (app.tabs.size() == 1) {
-            TextView label = line(Links.demo(app.home) ? "演示 · 数据不保存" : selected.domain(), 14, app.muted);
-            strip.addView(label, WRAP_CONTENT, app.dp(48));
-            label.setGravity(Gravity.CENTER_VERTICAL);
-            return;
-        }
+        root.addView(scroll, new LinearLayout.LayoutParams(0, app.dp(44), 1));
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        scroll.setFillViewport(true);
         for (Page page : app.tabs.tabs()) {
             if (page.isHome) continue;
             LinearLayout tab = app.row();
             tab.setPadding(app.dp(12), 0, 0, 0);
-            tab.setBackground(app.rounded(page == selected ? app.chip : app.surface, 14));
+            tab.setBackground(app.rounded(page == selected ? 0x426daaff : 0x00000000, 18));
             TextView label = host(tab, page);
             label.setGravity(Gravity.CENTER_VERTICAL);
             if (page == selected) {
                 domain = label;
-                label.setTextColor(app.accent);
+                label.setTextColor(0xffd5e9ff);
                 scroll.post(() -> scroll.scrollTo(tab.getLeft(), 0));
-            } else label.setOnClickListener(v -> app.select(page));
-            app.tool(tab, R.drawable.close, "关闭 " + page.domain(), () -> app.closePage(page));
-            strip.addView(tab, app.dp(192), app.dp(40));
+            } else {
+                label.setTextColor(SOFT);
+                label.setOnClickListener(v -> app.select(page));
+            }
+            ImageButton close = icon(tab, R.drawable.close, "关闭 " + page.domain(), () -> app.closePage(page));
+            label.setTag(close);
+            stripLabels.put(page, label);
+            close.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            close.setPadding(app.dp(10), app.dp(10), app.dp(10), app.dp(10));
+            close.getLayoutParams().width = app.dp(36);
+            close.setColorFilter(SOFT);
+            strip.addView(tab, new LinearLayout.LayoutParams(app.dp(176), app.dp(36), 1));
         }
     }
 
     private void count() {
         FrameLayout holder = new FrameLayout(app);
-        TextView number = app.text(String.valueOf(app.tabs.size()), 12, app.ink);
+        TextView number = app.text(String.valueOf(app.tabs.size()), 12, GLYPH);
         number.setGravity(Gravity.CENTER);
         number.setTypeface(Typeface.DEFAULT_BOLD);
-        var square = app.rounded(app.surface, 6);
-        square.setStroke(app.dp(2), app.ink);
+        var square = app.rounded(0x00000000, 6);
+        square.setStroke(Math.round(app.dp(18) / 10f), GLYPH);
         number.setBackground(square);
-        holder.addView(number, new FrameLayout.LayoutParams(app.dp(23), app.dp(23), Gravity.CENTER));
+        holder.addView(number, new FrameLayout.LayoutParams(app.dp(21), app.dp(21), Gravity.CENTER));
         holder.setContentDescription("标签页");
         holder.setTooltipText("标签页 · 长按切回上个页面");
         holder.setOnClickListener(v -> overview());
@@ -141,11 +213,14 @@ final class NavigationBar {
             else app.select(app.tabs.previous());
             return true;
         });
-        root.addView(holder, app.dp(48), app.dp(48));
+        root.addView(holder, app.dp(44), app.dp(44));
     }
 
     private void toggle() {
-        compact = !compact;
+        if (app.current().isHome) compactHome = !compactHome;
+        else compactBrowser = !compactBrowser;
+        prefs.edit().putBoolean("compactHome", compactHome)
+                .putBoolean("compactBrowser", compactBrowser).apply();
         update(true);
     }
 
@@ -158,12 +233,12 @@ final class NavigationBar {
         });
         add(menu, "复制链接", () -> app.copy(page.url())).setIcon(R.drawable.copy);
         add(menu, "在浏览器打开", () -> app.external(page.url())).setIcon(R.drawable.external);
-        if (!wide || compact) {
+        if (!wide || compact()) {
             add(menu, "刷新", page::reload);
             add(menu, "前进", () -> page.web.goForward()).setEnabled(page.web.canGoForward());
         }
-        if (compact) add(menu, "标签页", this::overview);
-        add(menu, compact ? "展开工具栏" : "收起工具栏", this::toggle);
+        if (compact()) add(menu, "标签页", this::overview);
+        add(menu, compact() ? "展开工具栏" : "收起工具栏", this::toggle);
         add(menu, "设置", app::settings);
         menu.show();
     }

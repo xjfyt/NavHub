@@ -2,7 +2,9 @@
 import { execFileSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
-const pkg = "cn.xjfyt.navhub.debug";
+const pkg = process.argv.includes("--qa")
+  ? "cn.xjfyt.navhub.ssoqa"
+  : "cn.xjfyt.navhub.debug";
 const adb = (...args) =>
   execFileSync(process.env.ADB || "adb", ["-d", ...args], {
     encoding: "utf8",
@@ -26,7 +28,7 @@ try {
   const input = (...keys) => {
     assert.match(
       adb("shell", "dumpsys window | grep mCurrentFocus="),
-      /mCurrentFocus=[^\n]*cn\.xjfyt\.navhub\.debug\//,
+      new RegExp("mCurrentFocus=[^\\n]*" + pkg.replaceAll(".", "\\.") + "/"),
     );
     adb("shell", "input", ...keys);
   };
@@ -98,6 +100,31 @@ try {
       String(Math.round(screenY + y)),
     );
   }
+  if (process.argv.includes("--sso")) {
+    const provider = "http://localhost:18766/approve";
+    const authenticated = async () =>
+      await evaluate(
+        await visible(home),
+        'document.querySelector("#session")?.textContent === "注销测试会话"',
+      );
+    if (await authenticated()) {
+      await tap(home, "#session");
+      await delay(600);
+    }
+    assert.equal(await authenticated(), false);
+    for (const action of ["cancel", "deny", "allow"]) {
+      await tap(home, "#sso");
+      await visible(provider);
+      await delay(400);
+      if (action === "cancel") input("keyevent", "4");
+      else await tap(provider, "#" + action);
+      await delay(900);
+      const pages = await (await fetch(endpoint + "/json/list")).json();
+      assert.equal(pages.filter((p) => p.type === "page").length, 1);
+      assert.equal(await authenticated(), action === "allow");
+      console.log("SSO", action, "returned to the original app workspace");
+    }
+  }
   await evaluate(
     await visible(home),
     "document.getElementById('memo').value='navhub-tab'",
@@ -136,11 +163,14 @@ try {
       await delay(350);
       const frame = JSON.parse(opened.description);
       const scale = await evaluate(opened, "devicePixelRatio");
-      // The pinned home button is the leftmost 48dp item in the bottom bar.
+      // First icon inside the centered, width-limited floating toolbar.
+      const bar = Math.min(frame.width - 24 * scale, 820 * scale);
       input(
         "tap",
-        String(Math.round(frame.screenX + 24 * scale)),
-        String(Math.round(frame.screenY + frame.height + 24 * scale)),
+        String(
+          Math.round(frame.screenX + (frame.width - bar) / 2 + 26 * scale),
+        ),
+        String(Math.round(frame.screenY + frame.height + 26 * scale)),
       );
       assert.equal(
         await evaluate(

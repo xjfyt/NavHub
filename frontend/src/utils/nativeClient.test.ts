@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNavHubClient, opensInPlace } from "./nativeClient";
+import { isNavHubClient, opensInPlace, supportsWebSso } from "./nativeClient";
 
 describe("NavHub app presentation", () => {
   it("matches a distinct product token, not a generic WebView", () => {
@@ -13,6 +13,12 @@ describe("NavHub app presentation", () => {
       "NavHubClient/1test",
     ])
       expect(isNavHubClient(ua)).toBe(false);
+  });
+  it("requires the web SSO capability and app token together", () => {
+    expect(supportsWebSso("NavHubClient/1.0 NavHubWebSSO/1")).toBe(true);
+    expect(supportsWebSso("NavHubWebSSO/1")).toBe(false);
+    expect(supportsWebSso("NavHubClient/1.0")).toBe(false);
+    expect(supportsWebSso("NavHubClient/1.0 NavHubWebSSO/10")).toBe(false);
   });
   it("keeps the native home mounted without changing browser preferences", () => {
     expect(opensInPlace("current", false)).toBe(true);

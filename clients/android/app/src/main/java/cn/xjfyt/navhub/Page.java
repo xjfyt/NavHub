@@ -27,6 +27,7 @@ final class Page extends FrameLayout {
     private final String statusUrl;
     private CookieManager cookies;
     private Bundle saved;
+    WebSignIn signIn;
     private boolean pendingLogin;
     private boolean retriedStartup;
     private int documentId;
@@ -71,7 +72,7 @@ final class Page extends FrameLayout {
         s.setSupportMultipleWindows(true);
         s.setBuiltInZoomControls(true);
         s.setDisplayZoomControls(false);
-        if (isHome) s.setUserAgentString(s.getUserAgentString() + " NavHubClient/1.0");
+        if (isHome) s.setUserAgentString(s.getUserAgentString() + " NavHubClient/1.0 NavHubWebSSO/1");
         web.setWebViewClient(new Navigation());
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener((url, ua, disposition, type, size) -> {
@@ -114,6 +115,7 @@ final class Page extends FrameLayout {
 
     void release() {
         released = true;
+        if (signIn != null) signIn.dismiss();
         saved = null;
         if (web != null) detachBrowser();
     }
@@ -129,6 +131,12 @@ final class Page extends FrameLayout {
     String domain() {
         URI uri = Links.web(location);
         return uri == null ? "正在打开…" : uri.getRawAuthority();
+    }
+
+    private void updateAddress(String next) {
+        if (next == null || next.equals(location)) return;
+        location = next;
+        app.addressChanged(this);
     }
 
     String url() { return location; }
@@ -180,11 +188,23 @@ final class Page extends FrameLayout {
                     app.confirmExternal("此链接未加密，使用系统浏览器打开？", raw);
                 return true;
             }
-            if (!isHome) return false;
-            if (Links.origin(URI.create(app.home)).equals(Links.origin(target))
-                    && "/auth/login".equals(target.getPath())) {
-                if (app.current() == Page.this)
-                    app.confirmExternal("在系统浏览器中使用单点登录？登录状态仅保留在浏览器中。", raw);
+            if (!isHome) {
+                // Some providers delay the first onPageStarted until a response
+                // arrives. Show the requested host while the new tab is blank.
+                if (Links.web(location) == null) {
+                    updateAddress(raw);
+                    app.reflect();
+                }
+                return false;
+            }
+            if (SsoRoute.isLogin(app.home, target)) {
+                URI source = Links.web(view.getUrl());
+                if (app.current() == Page.this && signIn == null && source != null
+                        && Links.belongs(app.home, source) && "GET".equals(req.getMethod())
+                        && !req.isRedirect() && !"none".equals(req.getUrl().getQueryParameter("prompt"))) {
+                    signIn = new WebSignIn(app, Page.this);
+                    signIn.show();
+                }
                 return true;
             }
             if (Links.belongs(app.home, target)) return false;
@@ -193,7 +213,10 @@ final class Page extends FrameLayout {
                     failed("服务器跳转到 " + Links.origin(target) + "。请在设置中确认目标地址。");
                 } else {
                     Page child = app.push();
-                    if (child != null) child.web.loadUrl(raw);
+                    if (child != null) {
+                        child.updateAddress(raw);
+                        child.web.loadUrl(raw);
+                    }
                 }
             }
             return true;
@@ -203,7 +226,7 @@ final class Page extends FrameLayout {
             if (released || web != view) return;
             documentId++;
             error.setVisibility(GONE);
-            location = url;
+            updateAddress(url);
             progress = 0;
             app.reflect();
         }
@@ -211,7 +234,7 @@ final class Page extends FrameLayout {
         @Override public void onPageFinished(WebView view, String url) {
             if (released || web != view) return;
             progress = 100;
-            if (view.getUrl() != null) location = view.getUrl();
+            if (view.getUrl() != null) updateAddress(view.getUrl());
             if (isHome && error.getVisibility() != VISIBLE) {
                 boolean hint = LoginHint.eligible(app.home, location);
                 if (pendingLogin && hint) view.evaluateJavascript(LoginHint.FALLBACK, null);
@@ -241,12 +264,15 @@ final class Page extends FrameLayout {
 
         @Override public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
             if (released || web != view) return;
-            location = url;
+            updateAddress(url);
             app.reflect();
         }
 
         @Override public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError e) {
-            if (view == web && req.isForMainFrame()) failed("请检查网络和地址，或通过底部的设置切换服务器。");
+            if (view == web && req.isForMainFrame()) {
+                if (!isHome && Links.web(req.getUrl().toString()) != null) updateAddress(req.getUrl().toString());
+                failed("请检查网络和地址，或通过底部的设置切换服务器。");
+            }
         }
 
         @Override public void onReceivedHttpError(WebView view, WebResourceRequest req, WebResourceResponse r) {

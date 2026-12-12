@@ -10,3 +10,13 @@ export function isNavHubClient(
 export function opensInPlace(preference?: string, client = isNavHubClient()) {
   return !client && preference === "current";
 }
+
+// Older clients still delegate SSO to a separate browser session.
+export function supportsWebSso(
+  userAgent = globalThis.navigator?.userAgent ?? "",
+) {
+  return (
+    isNavHubClient(userAgent) &&
+    /(?:^|\s)NavHubWebSSO\/1(?:\s|$)/.test(userAgent)
+  );
+}

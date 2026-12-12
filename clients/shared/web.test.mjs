@@ -83,14 +83,16 @@ test("web and app navigation, responsive layout and explicit SSO", async (t) => 
     channel: process.env.BROWSER_CHANNEL || "msedge",
   });
   t.after(() => browser.close());
-  for (const app of [true, false]) {
+  for (const mode of ["legacy", "browser", "android"]) {
+    const app = mode !== "browser";
     const ctx = await browser.newContext({
       locale: "zh-CN",
       serviceWorkers: "block",
       hasTouch: true,
       userAgent:
         "Mozilla/5.0 AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36" +
-        (app ? " NavHubClient/1.0" : ""),
+        (app ? " NavHubClient/1.0" : "") +
+        (mode === "android" ? " NavHubWebSSO/1" : ""),
     });
     const page = await ctx.newPage();
     page.setDefaultTimeout(6500);
@@ -127,6 +129,25 @@ test("web and app navigation, responsive layout and explicit SSO", async (t) => 
     const tile = page.locator('a.tile[href="https://article.test/"]').first();
     await tile.waitFor();
     assert.equal(await tile.getAttribute("target"), app ? "_blank" : null);
+    if (mode === "android") {
+      const signIn = page.locator(".nh-login-btn");
+      await signIn.waitFor();
+      assert.match(await signIn.innerText(), /SSO/);
+      assert.doesNotMatch(
+        await page.locator(".nh-login-card").innerText(),
+        /系统浏览器/,
+      );
+      assert.deepEqual(errors, []);
+      const login = page.waitForRequest(
+        (r) => new URL(r.url()).pathname === "/auth/login",
+      );
+      await signIn.tap();
+      const request = new URL((await login).url());
+      assert.equal(request.origin, new URL(home).origin);
+      assert.notEqual(request.searchParams.get("prompt"), "none");
+      await ctx.close();
+      continue;
+    }
     if (app) {
       await page.locator("#LoginScreen0").waitFor();
       assert.equal(page.url(), home);
