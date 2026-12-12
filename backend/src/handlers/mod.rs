@@ -20,4 +20,4 @@ pub mod widgets;
 pub mod workspace;
 
 #[cfg(test)]
-mod service_test;
+pub(crate) mod service_test;

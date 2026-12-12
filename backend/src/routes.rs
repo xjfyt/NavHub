@@ -61,6 +61,8 @@ pub(crate) fn service_routes() -> Router<Arc<AppState>> {
         )
         .route("/admin/fleet/usage", get(handlers::fleet::usage))
         .route("/admin/fleet/{id}/history", get(handlers::fleet::history))
+        .merge(crate::resources::routes())
+        .merge(crate::integrations::routes())
         .route_layer(axum::middleware::from_fn(auth::services::require_member))
 }
 

@@ -17,6 +17,8 @@ pub struct AppConfig {
     pub frontend: FrontendConfig,
     #[serde(default)]
     pub services: crate::service_probe::Config,
+    #[serde(default)]
+    pub integrations: crate::integrations::Config,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -360,6 +362,7 @@ impl AppConfig {
             .map_err(|e| anyhow::anyhow!("config parse ({path_str}): {e}"))?;
 
         cfg.services.validate()?;
+        cfg.integrations.validate()?;
 
         if let Some(parent) = path.parent() {
             if !parent.as_os_str().is_empty() && cfg.frontend.dist_dir.is_relative() {

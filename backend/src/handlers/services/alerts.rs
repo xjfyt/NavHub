@@ -139,16 +139,16 @@ pub(super) async fn observe(
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct Alert {
-    pub(super) id: Uuid,
+    pub(crate) id: Uuid,
     source_id: Uuid,
     source: String,
     name: String,
-    kind: String,
-    pub(super) urgent: bool,
-    started_at: i64,
-    pub(super) ended_at: Option<i64>,
+    pub(crate) kind: String,
+    pub(crate) urgent: bool,
+    pub(crate) started_at: i64,
+    pub(crate) ended_at: Option<i64>,
     pub(super) acknowledged_at: Option<i64>,
-    muted: bool,
+    pub(crate) muted: bool,
     containers: Vec<String>,
     drives: Vec<String>,
 }
@@ -162,7 +162,7 @@ pub async fn list(
         .map(Json)
 }
 
-pub(super) async fn visible(
+pub(crate) async fn visible(
     pg: &PgPool,
     user: &SessionUser,
     targets: &[Target],
