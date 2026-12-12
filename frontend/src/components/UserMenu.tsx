@@ -77,27 +77,25 @@ export const UserMenu = ({
         onClick: () => void;
       };
   const items: MenuItem[] = [];
-  if (role === "guest") {
-    items.push({ icon: "key", label: "登录 / 切换账号", onClick: onOpenSSO });
-  } else {
+  if (role !== "guest") {
     items.push(
       { icon: "user", label: "个人信息", onClick: () => onOpenSettings(true) },
       { icon: "grid-3x3", label: "桌面整理", onClick: onOrganize },
-      {
-        icon: "settings",
-        label: "偏好设置",
-        onClick: () => onOpenSettings(false),
-      },
-    );
-    if (role === "admin" || role === "superadmin")
-      items.push({ icon: "shield", label: "管理后台", onClick: onOpenAdmin });
-    if (role === "superadmin")
-      items.push({ icon: "key", label: "SSO 接入", onClick: onOpenSSO });
-    items.push(
-      { divider: true },
-      { icon: "logout", label: "退出登录", danger: true, onClick: onLogout },
     );
   }
+  items.push({
+    icon: "settings",
+    label: "偏好设置",
+    onClick: () => onOpenSettings(false),
+  });
+  if (role === "admin" || role === "superadmin")
+    items.push({ icon: "shield", label: "管理后台", onClick: onOpenAdmin });
+  if (role === "superadmin")
+    items.push({ icon: "key", label: "SSO 接入", onClick: onOpenSSO });
+  items.push(
+    { divider: true },
+    { icon: "logout", label: "退出登录", danger: true, onClick: onLogout },
+  );
 
   return (
     <div
@@ -162,7 +160,7 @@ export const UserMenu = ({
               {user.displayName || user.username}
             </div>
             <div style={{ fontSize: 11, color: "var(--text-soft)" }}>
-              {user.email || (role === "guest" ? "未登录" : "")}
+              {user.email}
             </div>
             <div style={{ marginTop: 4 }}>
               <span className={`role-badge role-${role}`}>{roleLabel}</span>

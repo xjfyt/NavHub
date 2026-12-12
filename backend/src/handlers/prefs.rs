@@ -35,11 +35,28 @@ fn custom_engines_schemes_ok(engines: &Value) -> bool {
     }
 }
 
+// Legacy clients can still replace the full document. Delta writes are bound
+// to the owner shown at boot, even if another tab changed the session cookie.
+fn validate_tweaks(body: &PrefsPatch, user_id: Uuid) -> AppResult<()> {
+    if body.owner_id.is_some_and(|owner| owner != user_id) {
+        return Err(AppError::BadRequest("preference owner changed".into()));
+    }
+    if (body.tweak_delta.is_some() || !body.remove_tweaks.is_empty())
+        && (body.owner_id.is_none()
+            || body.tweaks.is_some()
+            || !body.tweak_delta.as_ref().is_some_and(Value::is_object))
+    {
+        return Err(AppError::BadRequest("invalid preference delta".into()));
+    }
+    Ok(())
+}
+
 pub async fn patch_prefs(
     State(state): State<Arc<AppState>>,
     Extension(user): Extension<SessionUser>,
     Json(body): Json<PrefsPatch>,
 ) -> AppResult<Json<PreferencesView>> {
+    validate_tweaks(&body, user.id)?;
     // SEC: 全量写入路径同样会落 custom_engines,必须套用与 add_engine 一致的 scheme 校验,
     // 否则可绕过单条新增的校验直接写入 javascript: 引擎。
     if let Some(engines) = body.custom_engines.as_ref() {
@@ -53,7 +70,9 @@ pub async fn patch_prefs(
     let _ = ensure_prefs(&state, user.id).await?;
     let p: crate::models::UserPreferences = sqlx::query_as(
         "UPDATE user_preferences SET \
-           tweaks = COALESCE($1, tweaks), \
+           tweaks = CASE WHEN $6::jsonb IS NULL THEN COALESCE($1, tweaks) \
+                      ELSE ((CASE WHEN jsonb_typeof(tweaks) = 'object' THEN tweaks ELSE '{}'::jsonb END) \
+                           || $6::jsonb) - $7::text[] END, \
            custom_engines = COALESCE($2, custom_engines), \
            pushed_group_wallpapers = COALESCE($3, pushed_group_wallpapers), \
            sidebar_order = COALESCE($4, sidebar_order), \
@@ -65,6 +84,8 @@ pub async fn patch_prefs(
     .bind(body.pushed_group_wallpapers)
     .bind(body.sidebar_order)
     .bind(user.id)
+    .bind(body.tweak_delta)
+    .bind(body.remove_tweaks)
     .fetch_one(&state.pg)
     .await?;
     Ok(Json(p.into()))
@@ -190,6 +211,23 @@ pub async fn delete_engine(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn delta_requires_matching_owner_and_preserves_legacy_payloads() {
+        let owner = Uuid::new_v4();
+        let check = |v| validate_tweaks(&serde_json::from_value(v).unwrap(), owner).is_ok();
+        assert!(check(json!({"tweaks":{"mode":"dark"}})));
+        assert!(check(
+            json!({"ownerId":owner,"tweakDelta":{"mode":"dark"},"removeTweaks":["wallpaperUrl"]})
+        ));
+        assert!(!check(json!({"ownerId":Uuid::new_v4(),"tweakDelta":{}})));
+        assert!(!check(json!({"tweakDelta":{}})));
+        assert!(!check(json!({"ownerId":owner,"tweakDelta":[] })));
+        assert!(!check(
+            json!({"ownerId":owner,"tweakDelta":{}, "tweaks":{}})
+        ));
+        assert!(!check(json!({"removeTweaks":["mode"]})));
+    }
 
     #[test]
     fn scheme_less_template_is_ok() {

@@ -1,4 +1,5 @@
 pub mod admin;
+pub mod api_keys;
 pub mod auth;
 pub mod favicon;
 pub mod fleet;
@@ -20,4 +21,4 @@ pub mod widgets;
 pub mod workspace;
 
 #[cfg(test)]
-mod service_test;
+pub(crate) mod service_test;

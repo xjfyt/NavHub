@@ -81,3 +81,20 @@ export function certificates(
         (a.days ?? Infinity) - (b.days ?? Infinity),
     );
 }
+
+export function timeline(rows: Alert[], anchor: Alert, minutes: number) {
+  return rows
+    .flatMap((r) => {
+      const sameSource =
+        r.source === anchor.source && r.sourceId === anchor.sourceId;
+      return (["startedAt", "acknowledgedAt", "endedAt"] as const).flatMap(
+        (step) => {
+          const at = r[step];
+          if (at == null || Math.abs(at - anchor.startedAt) > minutes * 60)
+            return [];
+          return [{ at, step, r, sameSource }];
+        },
+      );
+    })
+    .sort((a, b) => a.at - b.at);
+}

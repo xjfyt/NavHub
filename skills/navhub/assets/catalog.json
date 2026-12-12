@@ -1,0 +1,313 @@
+{
+  "widgets": {
+    "clock": [
+      "时钟",
+      "small"
+    ],
+    "weather": [
+      "天气",
+      "large"
+    ],
+    "countdown": [
+      "倒计时",
+      "small"
+    ],
+    "todo": [
+      "待办",
+      "medium"
+    ],
+    "notes": [
+      "便签",
+      "medium"
+    ],
+    "calendar": [
+      "日历",
+      "medium"
+    ],
+    "rss": [
+      "热搜",
+      "medium"
+    ],
+    "music": [
+      "音乐",
+      "medium"
+    ],
+    "converter": [
+      "单位换算",
+      "medium"
+    ],
+    "calc": [
+      "计算器",
+      "medium"
+    ],
+    "iframe": [
+      "嵌入网页",
+      "large"
+    ],
+    "pomodoro": [
+      "番茄钟",
+      "small"
+    ],
+    "year-progress": [
+      "年进度",
+      "small"
+    ],
+    "hitokoto": [
+      "一言",
+      "medium"
+    ],
+    "search": [
+      "搜索",
+      "small"
+    ],
+    "service-pulse": [
+      "服务概览",
+      "medium"
+    ],
+    "health": [
+      "系统状态",
+      "small"
+    ],
+    "daily-links": [
+      "今日站点",
+      "medium"
+    ],
+    "markdown": [
+      "Markdown 笔记",
+      "medium"
+    ],
+    "birthdays": [
+      "生日",
+      "medium"
+    ],
+    "festivals": [
+      "节日",
+      "medium"
+    ],
+    "anniversary": [
+      "纪念日",
+      "medium"
+    ],
+    "habits": [
+      "习惯养成",
+      "medium"
+    ],
+    "woodfish": [
+      "赛博木鱼",
+      "medium"
+    ],
+    "movie-calendar": [
+      "电影日历",
+      "medium"
+    ],
+    "today-history": [
+      "历史上的今日",
+      "medium"
+    ],
+    "mini-game": [
+      "星光记忆",
+      "medium"
+    ],
+    "fullscreen-clock": [
+      "全屏时钟",
+      "small"
+    ],
+    "world-clock": [
+      "世界时钟",
+      "medium"
+    ],
+    "stocks": [
+      "股票",
+      "medium"
+    ],
+    "nba": [
+      "NBA 赛事",
+      "large"
+    ],
+    "football": [
+      "足球赛事",
+      "large"
+    ],
+    "exchange": [
+      "汇率",
+      "medium"
+    ],
+    "news": [
+      "新闻",
+      "medium"
+    ],
+    "apps": [
+      "精品应用",
+      "medium"
+    ],
+    "translate": [
+      "翻译",
+      "small"
+    ],
+    "ai": [
+      "AI 助手",
+      "medium"
+    ],
+    "ai-slides": [
+      "AI PPT",
+      "medium"
+    ],
+    "ai-writing": [
+      "AI 写作",
+      "medium"
+    ],
+    "ai-image": [
+      "智能图像处理",
+      "medium"
+    ],
+    "mind-map": [
+      "思维导图",
+      "small"
+    ],
+    "ai-draw": [
+      "AI 一键绘图",
+      "medium"
+    ],
+    "red-template": [
+      "小红书模板",
+      "small"
+    ],
+    "image-template": [
+      "图片模板",
+      "small"
+    ],
+    "photo-editor": [
+      "图片编辑器",
+      "small"
+    ],
+    "slides-template": [
+      "PPT 模板",
+      "small"
+    ],
+    "id-photo": [
+      "证件照",
+      "small"
+    ],
+    "h5-template": [
+      "H5 网页模板",
+      "small"
+    ],
+    "paper": [
+      "论文助手",
+      "small"
+    ],
+    "chat-file": [
+      "文档对话",
+      "small"
+    ],
+    "pdf": [
+      "PDF 工具箱",
+      "small"
+    ],
+    "video-tools": [
+      "视频工具",
+      "small"
+    ],
+    "audio-tools": [
+      "音频工具",
+      "small"
+    ],
+    "image-tools": [
+      "图片工具",
+      "small"
+    ],
+    "documents": [
+      "文档处理",
+      "small"
+    ],
+    "convert-doc": [
+      "文档转换",
+      "small"
+    ],
+    "smart-text": [
+      "智能文本",
+      "small"
+    ],
+    "office": [
+      "办公辅助",
+      "small"
+    ],
+    "charts": [
+      "数据图表",
+      "small"
+    ],
+    "text-tools": [
+      "文本工具",
+      "small"
+    ],
+    "number-tools": [
+      "数字工具",
+      "small"
+    ],
+    "crypto": [
+      "加密工具",
+      "small"
+    ]
+  },
+  "brands": {
+    "chatgpt.com": "chatgpt",
+    "chat.openai.com": "chatgpt",
+    "chat.deepseek.com": "deepseek",
+    "deepseek.com": "deepseek",
+    "claude.ai": "claude",
+    "kimi.com": "kimi",
+    "kimi.moonshot.cn": "kimi",
+    "gemini.google.com": "gemini",
+    "bard.google.com": "gemini",
+    "qianwen.com": "qwen",
+    "tongyi.aliyun.com": "qwen",
+    "chat.qwen.ai": "qwen",
+    "perplexity.ai": "perplexity",
+    "doubao.com": "doubao",
+    "juejin.cn": "juejin",
+    "juejin.im": "juejin",
+    "v2ex.com": "v2ex",
+    "csdn.net": "csdn",
+    "blog.csdn.net": "csdn",
+    "zhihu.com": "zhihu",
+    "zhuanlan.zhihu.com": "zhihu",
+    "stackoverflow.com": "stackoverflow",
+    "dev.to": "devto",
+    "reddit.com": "reddit",
+    "old.reddit.com": "reddit",
+    "medium.com": "medium",
+    "baidu.com": "baidu",
+    "google.com": "google",
+    "deepl.com": "deepl",
+    "ilovepdf.com": "ilovepdf",
+    "excalidraw.com": "excalidraw",
+    "photopea.com": "photopea",
+    "aliyun.com": "aliyun",
+    "cloud.tencent.com": "tencentcloud",
+    "bilibili.com": "bilibili",
+    "b23.tv": "bilibili",
+    "music.163.com": "netease",
+    "douban.com": "douban",
+    "movie.douban.com": "douban",
+    "music.douban.com": "douban",
+    "book.douban.com": "douban",
+    "xiaohongshu.com": "xiaohongshu",
+    "youtube.com": "youtube",
+    "youtu.be": "youtube",
+    "m.youtube.com": "youtube",
+    "open.spotify.com": "spotify",
+    "spotify.com": "spotify",
+    "netflix.com": "netflix",
+    "twitch.tv": "twitch",
+    "github.com": "github",
+    "gist.github.com": "github",
+    "gitee.com": "gitee",
+    "gitlab.com": "gitlab",
+    "hub.docker.com": "docker",
+    "docker.com": "docker",
+    "developer.mozilla.org": "mdn",
+    "npmjs.com": "npm",
+    "pypi.org": "pypi",
+    "figma.com": "figma"
+  }
+}

@@ -1,13 +1,13 @@
 # 数据表与约束
 
 > **对应代码**
-> - `backend/migrations/001_init.sql` 至 `backend/migrations/041_portal.sql` — PostgreSQL 表、约束与索引
+> - `backend/migrations/001_init.sql` 至 `backend/migrations/050_personal_api_keys.sql` — PostgreSQL 表、约束与索引
 > - `backend/src/models/` — Rust 持久化模型和 API 数据类型
 > - `backend/src/handlers/workspace.rs`、`backend/src/handlers/util.rs` — 分类可见性与编辑权限
 > - `backend/src/handlers/layout/store.rs` — 布局事务和撤销补丁
 >
 > **维护提示** — 新增迁移，或修改表、外键、检查约束及清理策略时同步更新
-> **最后验证** — 2026-12-12（本机 PostgreSQL 17，执行 001 至 041 后核对 31 张业务表和外键）
+> **最后验证** — 2026-12-12（本机 PostgreSQL 17，执行 001 至 050 和个人密钥生命周期测试）
 
 本文说明[全部迁移](../../../backend/migrations/)执行完成后的结构。SQLx 另行管理 `_sqlx_migrations`，该表不计入业务表。连接、迁移校验、初始化与升级步骤见[数据库连接、迁移与升级](./01-overview.md)。
 
@@ -18,6 +18,7 @@
 | 表 | 主键和关键字段 | 约束与用途 |
 |---|---|---|
 | `users` | `id`、`username`、`email`、`display_name`、`avatar_url`、`role`、`password_hash`、`casdoor_id`、`must_change_password`、`last_seen_at` | 用户名、邮箱、非空 Casdoor ID 分别唯一。角色为 `superadmin`、`admin`、`user`、`guest` |
+| `personal_api_keys` | `id`、`owner_id`、`name`、`prefix`、`key_hash`、`scope`、`created_at`、`expires_at`、`last_used_at` | 摘要唯一，范围为 read 或 write。用户删除时级联删除，角色、密码、SSO 绑定或强制改密触发失效。详见[个人 API Key](../../02-getting-started/05-api-keys.md) |
 | `user_preferences` | `user_id` 为主键。另有 `tweaks`、`custom_engines`、`pushed_group_wallpapers` 和 `sidebar_order` | 用户删除时级联删除。分类删除后，侧栏排序和壁纸映射由应用清理 |
 | `app_settings` | 文本主键 `key`、JSONB 列 `value`、`updated_at` | 保存系统设置等键值数据 |
 | `audit_log` | 自增主键 `id`、`ts`、`actor_id`、`actor_name`、`action`、`target`、`kind`、`detail` | 操作者 ID 没有用户外键，保留期由 `app.audit_retention_days` 控制 |

@@ -17,6 +17,8 @@ pub struct UserPreferences {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PreferencesView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owner_id: Option<Uuid>,
     pub tweaks: serde_json::Value,
     pub custom_engines: serde_json::Value,
     pub pushed_group_wallpapers: serde_json::Value,
@@ -26,6 +28,7 @@ pub struct PreferencesView {
 impl Default for PreferencesView {
     fn default() -> Self {
         Self {
+            owner_id: None,
             tweaks: serde_json::json!({}),
             custom_engines: serde_json::json!([]),
             pushed_group_wallpapers: serde_json::json!({}),
@@ -37,6 +40,7 @@ impl Default for PreferencesView {
 impl From<UserPreferences> for PreferencesView {
     fn from(p: UserPreferences) -> Self {
         Self {
+            owner_id: Some(p.user_id),
             tweaks: p.tweaks,
             custom_engines: p.custom_engines,
             pushed_group_wallpapers: p.pushed_group_wallpapers,
@@ -48,6 +52,10 @@ impl From<UserPreferences> for PreferencesView {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PrefsPatch {
+    pub owner_id: Option<Uuid>,
+    pub tweak_delta: Option<serde_json::Value>,
+    #[serde(default)]
+    pub remove_tweaks: Vec<String>,
     pub tweaks: Option<serde_json::Value>,
     pub custom_engines: Option<serde_json::Value>,
     pub pushed_group_wallpapers: Option<serde_json::Value>,

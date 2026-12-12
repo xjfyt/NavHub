@@ -73,3 +73,28 @@
   text-align: center;
   padding: 14px;
 }
+.command-sources {
+  overflow: auto;
+  max-height: 26dvh;
+  padding: 6px 12px;
+  color: var(--text-soft);
+}
+.command-sources button,
+.command-sources a {
+  color: var(--text);
+  font: inherit;
+  background: transparent;
+  border: 1px solid var(--svc-line);
+  border-radius: 9px;
+  padding: 5px 11px;
+  margin: 3px;
+  cursor: pointer;
+}
+.command-sources a {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.command-sources a:hover,
+.command-sources button:hover {
+  background: var(--svc-line);
+}

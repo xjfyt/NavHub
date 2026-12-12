@@ -15,7 +15,8 @@
 本文列出完整路径。`{id}` 等占位符通常为 UUID，音乐曲目使用数字 ID。除了文件上传、图片、重定向与明确标注的空响应，接口主要使用 JSON。
 
 - 浏览器通过 `nh_sid` Cookie 保持会话。Cookie 包含 `HttpOnly` 和 `SameSite=Lax`，公开地址为 HTTPS 时附加 `Secure`。详见[认证与会话](../01-auth/01-overview.md)。
-- 仅公开接口和允许游客访问的接口可不带会话。收到 `must_change_password` 时应先改密。管理员包含 `admin` 和 `superadmin` 两种角色，详见[权限说明](../01-auth/02-permissions.md)。
+- 自动化工具使用[个人 API Key](../../02-getting-started/05-api-keys.md)，在请求头中发送 `Authorization: Bearer <key>`，用 `GET /api/me` 检查 `apiKeyScope`。只读写入返回 403 `api_key_read_only`，需要网页登录的操作返回 403 `session_required`。密钥过期或撤销后返回 401。在反向代理上保留 Authorization，避免记录其值。
+- 仅公开接口和允许游客访问的接口可不带认证。收到 `must_change_password` 时应先改密。管理员包含 `admin` 和 `superadmin` 两种角色，详见[权限说明](../01-auth/02-permissions.md)。
 - 动态响应默认带 `Cache-Control: no-store`。图标、图片预览等接口可单独指定缓存策略。反向代理应保留这些响应头。
 - 业务错误一般返回 `error` 和 `message`。框架拦截的无效请求体、网关错误等可能返回其他格式。`204` 和 `304` 不读取 JSON。
 
@@ -143,6 +144,8 @@
 | 方法 | 路径 | 用途与关键字段 |
 | --- | --- | --- |
 | GET、PATCH | `/api/me` | 读取账号资料，更新 `displayName` 或 `avatarUrl` |
+| GET、POST | `/api/me/api-keys` | 仅本人网页会话。列表无密钥原文。传 `name`、可选 `scope`（read 或 write）、`expiresInDays`，返回 201 和一次性 `key` |
+| DELETE | `/api/me/api-keys/{id}` | 仅本人网页会话。撤销本人的密钥。三个操作均可传 `ownerId` 防止切换账号后误操作，POST 使用请求体，其他使用查询参数 |
 | GET | `/api/me/export` | 导出当前用户的个人数据，返回 JSON |
 | GET、PATCH | `/api/me/preferences` | 读取或部分更新 `tweaks`、`customEngines`、`pushedGroupWallpapers`、`sidebarOrder` |
 | GET、POST | `/api/me/engines` | 查询搜索引擎或添加自定义引擎，创建时传 `name`、`url` 和可选的 `color`、`label` |

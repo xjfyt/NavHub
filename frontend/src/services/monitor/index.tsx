@@ -18,8 +18,12 @@ import { certificates } from "./incidents";
 import { Certificates } from "./Certificates";
 import { Usage } from "./Usage";
 import type { Incident } from "../fleet/model";
+import Assets from "../Assets";
+import { OpsWall } from "./OpsWall";
+import { ProbeMatrix } from "./ProbeMatrix";
 import "./monitor.css";
 import "./extensions.css";
+import "./operations.css";
 
 const load = () =>
   request<{ devices: Host[]; events?: Incident[] }>("/api/admin/fleet");
@@ -31,6 +35,7 @@ const tabs = [
   "磁盘",
   "趋势",
   "证书",
+  "域名与镜像",
   "告警",
   "看板",
 ] as const;
@@ -293,6 +298,7 @@ export default function Monitor({
       ? "看板"
       : "服务器",
   );
+  const [wall, setWall] = useState(false);
   const [input, filter] = useState("");
   const [id, focus] = useState("");
   const list = (hosts ?? []).filter((h) => h.kind === "host");
@@ -454,7 +460,7 @@ export default function Monitor({
             ))}
           </select>
         )}
-        {!["看板", "趋势", "告警", "证书"].includes(tab) && (
+        {!["看板", "趋势", "告警", "证书", "域名与镜像"].includes(tab) && (
           <label>
             <Icon name="search" size={15} />
             <input
@@ -484,6 +490,9 @@ export default function Monitor({
         >
           <Icon name="refresh" size={15} />
         </button>
+        <button type="button" onClick={() => setWall(true)} disabled={!hosts}>
+          <Icon name="activity" size={15} /> 运维大屏
+        </button>
         <button type="button" onClick={onDevices}>
           <Icon name="settings" size={15} />
           {import.meta.env.MODE === "demo" ? "设备趋势" : "管理设备"}
@@ -495,7 +504,19 @@ export default function Monitor({
           {overdue} 台主机心跳逾期，保留最后一次采样，已从实时合计中排除。
         </div>
       )}
-      {error ? (
+      {wall && (
+        <OpsWall
+          hosts={list}
+          events={error ? [] : events}
+          services={services}
+          now={now}
+          error={error}
+          close={() => setWall(false)}
+        />
+      )}
+      {tab === "域名与镜像" ? (
+        <Assets />
+      ) : error ? (
         <p role="alert">读取监控失败，请重新刷新。</p>
       ) : !hosts ? (
         <p className="mon-empty">读取监控中…</p>
@@ -545,7 +566,12 @@ export default function Monitor({
         <Containers hosts={visible} query={query} />
       ) : visible.length ? (
         <>
-          {tab === "网络" && <Topology hosts={visible} />}
+          {tab === "网络" && (
+            <>
+              <Topology hosts={visible} all={list} />
+              <ProbeMatrix hosts={visible} />
+            </>
+          )}
           <div className={tab === "网络" ? "mon-grid mon-network" : "mon-grid"}>
             {visible.map((h) =>
               tab === "网络" ? (

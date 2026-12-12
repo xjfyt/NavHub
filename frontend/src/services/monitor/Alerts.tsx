@@ -7,6 +7,7 @@ import type { Service, Target } from "../api";
 import { ProjectIcon } from "../ProjectIcon";
 import { dateLabel } from "../fleet/model";
 import { labels, phase, type Alert } from "./incidents";
+import { Timeline } from "./Timeline";
 import "./incidents.css";
 
 const phases = {
@@ -31,6 +32,7 @@ export function Alerts({
   services: Service[];
   targets: Target[];
 }) {
+  const [showTimeline, toggle] = useState(false);
   const [rows, set] = useState<Alert[]>();
   const [error, fail] = useState(false);
   const [filter, choose] = useState<keyof typeof phases>("all");
@@ -80,105 +82,124 @@ export function Alerts({
     <section className="mon-card ops-panel" aria-label="统一告警">
       <div className="mon-row">
         <strong>统一告警</strong>
+        <button
+          type="button"
+          className="ops-action"
+          aria-pressed={showTimeline}
+          disabled={!rows.length}
+          onClick={() => toggle(!showTimeline)}
+        >
+          {showTimeline ? "返回列表" : "故障时间线"}
+        </button>
         <small>进行中及近 30 天已结束的事件 · 最多 200 条</small>
       </div>
-      <div className="ops-filters">
-        {(Object.keys(phases) as (keyof typeof phases)[]).map((k) => (
-          <button
-            type="button"
-            key={k}
-            aria-pressed={filter === k}
-            onClick={() => choose(k)}
-          >
-            {phases[k]}{" "}
-            <b>
-              {k === "all"
-                ? rows.length
-                : rows.filter((r) => phase(r) === k).length}
-            </b>
-          </button>
-        ))}
-      </div>
-      {selected.map((r) => {
-        const stage = phase(r);
-        const tone =
-          stage === "closed"
-            ? "ok"
-            : stage === "muted"
-              ? "quiet"
-              : r.urgent
-                ? "bad"
-                : "warn";
-        const service = services.find((s) => s.id === r.sourceId);
-        const hint = [...r.containers, ...r.drives].join("、");
-        return (
-          <div className="ops-entry ops-incident" key={r.id} data-tone={tone}>
-            <button
-              type="button"
-              className="ops-name"
-              onClick={() =>
-                r.source === "service" ? onService(r.sourceId) : onDevices()
-              }
-            >
-              <ProjectIcon
-                service={service}
-                name={r.name}
-                targets={targets}
-                size={34}
-                fallback={
-                  <Icon
-                    name={r.source === "service" ? "activity" : "cloud"}
-                    size={23}
-                  />
-                }
-              />
-              <span>
-                <b>{r.name}</b>
-                <small>{source[r.source]}</small>
-              </span>
-            </button>
-            <div>
-              <b>{labels[r.kind]}</b>
-              <small title={hint}>
-                {hint ||
-                  (stage === "closed"
-                    ? "事件已结束"
-                    : r.urgent
-                      ? "紧急"
-                      : "提醒")}
-              </small>
-            </div>
-            <div>
-              <b>{dateLabel(r.startedAt)}</b>
-              <small>
-                {r.endedAt
-                  ? "结束于 " + dateLabel(r.endedAt)
-                  : r.acknowledgedAt
-                    ? "确认于 " + dateLabel(r.acknowledgedAt)
-                    : "发生时间"}
-              </small>
-            </div>
-            <span className="mon-pill">{phases[stage]}</span>
-            {stage === "open" ? (
+      {showTimeline && rows.length ? (
+        <Timeline rows={rows} />
+      ) : (
+        <>
+          <div className="ops-filters">
+            {(Object.keys(phases) as (keyof typeof phases)[]).map((k) => (
               <button
                 type="button"
-                className="ops-action"
-                aria-label={"确认告警 " + r.name + " " + labels[r.kind]}
-                disabled={!!saving}
-                onClick={() => acknowledge(r.id)}
+                key={k}
+                aria-pressed={filter === k}
+                onClick={() => choose(k)}
               >
-                确认
+                {phases[k]}{" "}
+                <b>
+                  {k === "all"
+                    ? rows.length
+                    : rows.filter((r) => phase(r) === k).length}
+                </b>
               </button>
-            ) : (
-              <span />
-            )}
+            ))}
           </div>
-        );
-      })}
-      {!selected.length && (
-        <p className="ops-placeholder">
-          暂无{filter === "all" ? "" : phases[filter]}告警
-        </p>
+          {selected.map((r) => {
+            const stage = phase(r);
+            const tone =
+              stage === "closed"
+                ? "ok"
+                : stage === "muted"
+                  ? "quiet"
+                  : r.urgent
+                    ? "bad"
+                    : "warn";
+            const service = services.find((s) => s.id === r.sourceId);
+            const hint = [...r.containers, ...r.drives].join("、");
+            return (
+              <div
+                className="ops-entry ops-incident"
+                key={r.id}
+                data-tone={tone}
+              >
+                <button
+                  type="button"
+                  className="ops-name"
+                  onClick={() =>
+                    r.source === "service" ? onService(r.sourceId) : onDevices()
+                  }
+                >
+                  <ProjectIcon
+                    service={service}
+                    name={r.name}
+                    targets={targets}
+                    size={34}
+                    fallback={
+                      <Icon
+                        name={r.source === "service" ? "activity" : "cloud"}
+                        size={23}
+                      />
+                    }
+                  />
+                  <span>
+                    <b>{r.name}</b>
+                    <small>{source[r.source]}</small>
+                  </span>
+                </button>
+                <div>
+                  <b>{labels[r.kind]}</b>
+                  <small title={hint}>
+                    {hint ||
+                      (stage === "closed"
+                        ? "事件已结束"
+                        : r.urgent
+                          ? "紧急"
+                          : "提醒")}
+                  </small>
+                </div>
+                <div>
+                  <b>{dateLabel(r.startedAt)}</b>
+                  <small>
+                    {r.endedAt
+                      ? "结束于 " + dateLabel(r.endedAt)
+                      : r.acknowledgedAt
+                        ? "确认于 " + dateLabel(r.acknowledgedAt)
+                        : "发生时间"}
+                  </small>
+                </div>
+                <span className="mon-pill">{phases[stage]}</span>
+                {stage === "open" ? (
+                  <button
+                    type="button"
+                    className="ops-action"
+                    aria-label={"确认告警 " + r.name + " " + labels[r.kind]}
+                    disabled={!!saving}
+                    onClick={() => acknowledge(r.id)}
+                  >
+                    确认
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </div>
+            );
+          })}
+          {!selected.length && (
+            <p className="ops-placeholder">
+              暂无{filter === "all" ? "" : phases[filter]}告警
+            </p>
+          )}
+        </>
       )}
     </section>
   );

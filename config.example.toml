@@ -175,3 +175,36 @@ dist_dir = "./frontend/dist"
 # token_env = "NAVHUB_SERVICE_METRICS_PROXY"
 #
 # 其他目标类型与示例参见 docs/04-modules/07-services/02-targets.md 和 03-connectors.md
+
+# 服务中心 → 自动化（可选）。升级后默认关闭。只填写服务端环境变量名。
+# 使用前把 owner_id / owners 替换为实际管理员账号的 UUID，配置后由本人在页面确认启用。
+# 详见 docs/04-modules/07-services/17-integrations.md
+#
+# [[integrations.channels]]
+# owner_id = "00000000-0000-4000-8000-000000000001"
+# kind = "feishu"                    # feishu / wecom / telegram / smtp
+# credential_env = "NAVHUB_ALERT_FEISHU"
+#
+# [integrations.assistant]
+# owners = ["00000000-0000-4000-8000-000000000001"]
+# provider = "openai"                # openai / deepseek / ollama
+# model = "your-model"
+# key_env = "NAVHUB_AI_KEY"          # ollama 删除该项，仅限同一网络命名空间的回环地址
+# endpoint = "https://ai.example.org/v1/chat/completions" # 可选，仅 openai 可覆盖
+
+# 可选的资源巡检与搜索，仅指定的管理员可见。未启用时不产生任何请求。
+# [services.resources]
+# owner = "00000000-0000-4000-8000-000000000001"
+# [[services.resources.domains]]
+# host = "nav.example.com"
+# expires = "2028-06-30" # 登记的域名到期日，独立于自动检测的 TLS 到期日
+# [[services.resources.images]]
+# repository = "ghcr.io/xjfyt/navhub"
+# tag = "latest"
+# upstream = "xjfyt/NavHub"
+# digest = "sha256:替换为已部署的完整清单摘要，或省略本行"
+# [[services.resources.sources]]
+# id = "知识库"
+# kind = "outline"
+# origin = "https://docs.example.com"
+# token_env = "NAVHUB_SEARCH_OUTLINE"

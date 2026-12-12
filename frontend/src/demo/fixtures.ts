@@ -102,6 +102,13 @@ function fleet(now: number): Host[] {
             received: slot === 8 && i === 1 ? 9 : 10,
             latencyMs: wave(x + 3) + 100,
           },
+          {
+            name: "演示站点",
+            kind: "tcp",
+            sent: 10,
+            received: i === 2 && slot >= 24 ? 9 : 10,
+            latencyMs: wave(x + 1) + 60 * i,
+          },
         ],
       };
     });

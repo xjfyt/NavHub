@@ -16,14 +16,27 @@ use uuid::Uuid;
 const MAX_SOURCE_BYTES: i64 = 24 * 1024 * 1024;
 // Coalesce concurrent misses for a given wallpaper without an unbounded map.
 static IN_FLIGHT: [Semaphore; 64] = [const { Semaphore::const_new(1) }; 64];
-static DECODERS: Semaphore = Semaphore::const_new(2);
+// The source, decoded pixels and resize buffers coexist. Keep just one job
+// resident even if the HTTP request that launched it has been cancelled.
+static DECODERS: Semaphore = Semaphore::const_new(1);
+
+fn fits_preview_budget(w: u32, h: u32) -> bool {
+    w > 0 && h > 0 && w <= 10000 && h <= 10000 && u64::from(w) * u64::from(h) <= 18_000_000
+}
 
 fn make_preview(data: Bytes, screen: bool) -> AppResult<(Vec<u8>, Option<Vec<u8>>)> {
+    let (width, height) = ImageReader::new(Cursor::new(&data))
+        .with_guessed_format()?
+        .into_dimensions()
+        .map_err(|_| AppError::Unavailable("unsupported_wallpaper"))?;
+    if !fits_preview_budget(width, height) {
+        return Err(AppError::Unavailable("wallpaper_too_large"));
+    }
     let mut reader = ImageReader::new(Cursor::new(data)).with_guessed_format()?;
     let mut limits = Limits::default();
     limits.max_image_width = Some(10000);
     limits.max_image_height = Some(10000);
-    limits.max_alloc = Some(128 * 1024 * 1024);
+    limits.max_alloc = Some(80 * 1024 * 1024);
     reader.limits(limits);
     let image = reader
         .decode()
@@ -32,7 +45,7 @@ fn make_preview(data: Bytes, screen: bool) -> AppResult<(Vec<u8>, Option<Vec<u8>
         let resized = if image.width() <= width && image.height() <= height {
             image.to_rgb8()
         } else {
-            image.thumbnail(width, height).to_rgb8()
+            image.thumbnail(width, height).into_rgb8()
         };
         let mut output = Vec::new();
         JpegEncoder::new_with_quality(&mut output, quality)
@@ -116,11 +129,11 @@ async fn get_or_create(state: &AppState, id: Uuid, screen: bool) -> AppResult<Ve
          SELECT id,storage_key,$3, CASE WHEN $3::bytea IS NULL THEN now()+interval '1 hour' END,$4
          FROM remote_wallpapers WHERE id=$1 AND storage_key=$2
          ON CONFLICT (wallpaper_id) DO UPDATE SET source_key=EXCLUDED.source_key,
-         jpeg=EXCLUDED.jpeg, retry_after=EXCLUDED.retry_after,
+         jpeg=CASE WHEN wallpaper_previews.source_key=EXCLUDED.source_key
+           THEN COALESCE(EXCLUDED.jpeg,wallpaper_previews.jpeg) ELSE EXCLUDED.jpeg END,
+         retry_after=EXCLUDED.retry_after,
          screen_jpeg=CASE WHEN wallpaper_previews.source_key=EXCLUDED.source_key
-           THEN COALESCE(EXCLUDED.screen_jpeg,wallpaper_previews.screen_jpeg) ELSE EXCLUDED.screen_jpeg END
-         WHERE wallpaper_previews.jpeg IS NULL OR EXCLUDED.jpeg IS NOT NULL
-         OR wallpaper_previews.source_key<>EXCLUDED.source_key",
+           THEN COALESCE(EXCLUDED.screen_jpeg,wallpaper_previews.screen_jpeg) ELSE EXCLUDED.screen_jpeg END",
     )
     .bind(id)
     .bind(source.source_key)
@@ -157,7 +170,7 @@ pub(crate) async fn warm_batch(state: &AppState) -> AppResult<()> {
          WHERE w.is_active AND w.media_type='image' AND w.storage_key IS NOT NULL
          AND (w.thumbnail_key IS NULL OR w.thumbnail_key=w.storage_key)
          AND (w.expires_at IS NULL OR w.expires_at > now()) AND COALESCE(w.file_size_bytes,0) <= $1
-         AND (p.wallpaper_id IS NULL OR p.retry_after <= now())
+         AND (p.wallpaper_id IS NULL OR (p.jpeg IS NULL AND p.retry_after <= now()))
          ORDER BY w.fetched_at DESC LIMIT 4",
     )
     .bind(MAX_SOURCE_BYTES)
@@ -187,6 +200,13 @@ mod tests {
         let img = image::load_from_memory(&out).unwrap();
         assert_eq!((img.width(), img.height()), (480, 270));
         assert!(out.len() < 32000);
+    }
+    #[test]
+    fn preview_budget_accounts_for_area_and_extreme_aspects() {
+        assert!(fits_preview_budget(5120, 2880));
+        assert!(!fits_preview_budget(7680, 4320));
+        assert!(!fits_preview_budget(u32::MAX, u32::MAX));
+        assert!(!fits_preview_budget(10001, 1));
     }
     #[test]
     fn invalid_input_is_rejected() {

@@ -61,6 +61,8 @@ pub(crate) fn service_routes() -> Router<Arc<AppState>> {
         )
         .route("/admin/fleet/usage", get(handlers::fleet::usage))
         .route("/admin/fleet/{id}/history", get(handlers::fleet::history))
+        .merge(crate::resources::routes())
+        .merge(crate::integrations::routes())
         .route_layer(axum::middleware::from_fn(auth::services::require_member))
 }
 
@@ -89,6 +91,25 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             auth::middleware::optional_login,
+        ));
+
+    // Personal credentials can be managed only in the owner's browser session.
+    let session_only = Router::new()
+        .route(
+            "/me/api-keys",
+            get(handlers::api_keys::list).post(handlers::api_keys::create),
+        )
+        .route(
+            "/me/api-keys/{id}",
+            axum::routing::delete(handlers::api_keys::revoke),
+        )
+        .route(
+            "/auth/password/change",
+            post(handlers::auth::change_password),
+        )
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            auth::middleware::require_session,
         ));
 
     let api = Router::new()
@@ -173,10 +194,6 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/widgets/hot", get(handlers::widgets::hot))
         .route("/widgets/music/search", get(handlers::music::search))
         .route("/widgets/music/song/{id}", get(handlers::music::song))
-        .route(
-            "/auth/password/change",
-            post(handlers::auth::change_password),
-        )
         .route(
             "/admin/dashboard",
             get(handlers::admin::dashboard::get_dashboard),
@@ -300,6 +317,7 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
             state.clone(),
             auth::middleware::require_login,
         ))
+        .merge(session_only)
         .merge(api_guest);
 
     let password_login = post(handlers::auth::password).layer(

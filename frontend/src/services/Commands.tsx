@@ -1,3 +1,5 @@
+import SourceSearch from "./SourceSearch";
+import { scenes } from "../utils/scenes";
 import { canUseServices } from "../services/access";
 import { ProjectIcon } from "./ProjectIcon";
 import { useState, useEffect, useRef, useId } from "react";
@@ -40,7 +42,8 @@ export default function Commands({
   preferences: () => void;
   admin: () => void;
 }) {
-  const { me, workspace } = useWorkspace();
+  const { me, workspace, fullWorkspace, updateTweaks, setActiveGroup } =
+    useWorkspace();
   const allowed = canUseServices(me);
   const [loaded, set] = useState<Directory>();
   const dir = allowed ? loaded : undefined;
@@ -63,7 +66,37 @@ export default function Commands({
       });
     return () => ctrl.abort();
   }, [allowed, me?.id]);
+  const choices = scenes(fullWorkspace.preferences.tweaks);
   const actions: Action[] = [
+    ...(choices.length
+      ? [
+          {
+            key: "",
+            scene: {
+              name: "默认桌面",
+              groupIds: fullWorkspace.groups.map((g) => g.id),
+            },
+          },
+          ...choices,
+        ].flatMap(({ key, scene }) => {
+          const first = scene.groupIds.find((id) =>
+            fullWorkspace.groups.some((g) => g.id === id),
+          );
+          return first
+            ? [
+                {
+                  title: scene.name,
+                  icon: "grid",
+                  info: "切换场景",
+                  run: () => {
+                    updateTweaks({ activeScene: key || undefined });
+                    setActiveGroup(first);
+                  },
+                },
+              ]
+            : [];
+        })
+      : []),
     ...(allowed ? sections(privileged) : []).map((v) => ({
       icon: v.icon,
       title: v.label,
@@ -155,6 +188,9 @@ export default function Commands({
         />
         <ModalClose aria-label="关闭全局搜索">Esc</ModalClose>
       </div>
+      {privileged && allowed && import.meta.env.MODE !== "demo" && (
+        <SourceSearch key={me?.id} query={query} />
+      )}
       <div
         className="command-results"
         role="listbox"

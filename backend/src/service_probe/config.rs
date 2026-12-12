@@ -9,6 +9,7 @@ use url::{Host, Url};
 #[derive(Debug, Default, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
+    pub(crate) resources: crate::resources::Config,
     pub(crate) allowed_user_ids: Option<Vec<uuid::Uuid>>,
     pub(super) discovery_file: Option<std::path::PathBuf>,
     pub(super) local_hosts: Vec<String>,
@@ -83,6 +84,7 @@ fn valid_host(host: &str) -> bool {
 
 impl Config {
     pub fn validate(&mut self) -> anyhow::Result<()> {
+        self.resources.validate()?;
         ensure!(
             self.local_hosts.len() <= 64 && self.targets.len() <= 128,
             "services 配置超过数量限制"

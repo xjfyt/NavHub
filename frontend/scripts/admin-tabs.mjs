@@ -71,6 +71,7 @@ const fixtures = {
     mustChangePassword: false,
   },
   "/api/me": users[0],
+  "/api/services/search-sources": ["知识库"],
   "/api/admin/fleet/usage": {
     today: "2024-02-29",
     rows: [
@@ -239,6 +240,7 @@ try {
     locale: "zh-CN",
   });
   p.setDefaultTimeout(6000);
+  const searches = [];
   const issues = [],
     mutations = [];
   p.on("pageerror", (error) => issues.push(error.message));
@@ -250,6 +252,12 @@ try {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (!request.url().startsWith(base)) return route.abort();
+    if (path === "/api/services/search" && request.method() === "POST") {
+      searches.push(request.postDataJSON());
+      return route.fulfill({
+        json: [{ title: "操作手册", url: "https://docs.example.org/doc/1" }],
+      });
+    }
     if (request.method() !== "GET") {
       mutations.push([request.method(), path]);
       return route.fulfill({ json: {} });
@@ -269,7 +277,20 @@ try {
     await dialog.getByRole("button", { name: "取消", exact: true }).click();
     await dialog.waitFor({ state: "hidden" });
   };
-  await p.goto(base);
+  // A cold start mounts the guest shell before /api/me resolves. Do not
+  // discard a valid extension draft or submit it automatically on either mount.
+  await p.goto(
+    base +
+      "#navhub-add=https://user:test@draft.example.org/doc?code=private#fragment",
+  );
+  await p.locator("#ai-url").waitFor();
+  assert.equal(
+    await p.locator("#ai-url").inputValue(),
+    "https://draft.example.org/doc",
+  );
+  assert.equal(p.url(), base);
+  await cancel("添加图标");
+  assert.deepEqual(mutations, []);
   await label("服务中心").waitFor();
   const launcher = await p.locator(".sidebar-launchpad").boundingBox();
   const avatar = await p.locator(".avatar-btn").boundingBox();
@@ -283,7 +304,21 @@ try {
   await p.keyboard.press("Escape");
   await p.getByRole("dialog").waitFor({ state: "detached" });
   await p.keyboard.press("Alt+k");
-  await label("搜索网站、服务和操作").fill("图册");
+  const command = label("搜索网站、服务和操作");
+  await command.fill("安装过程");
+  const source = p.locator(".command-sources button");
+  await source.waitFor();
+  assert.deepEqual(searches, []);
+  await source.click();
+  const result = p.locator(".command-sources a");
+  await result.waitFor();
+  assert.equal(
+    await result.getAttribute("href"),
+    "https://docs.example.org/doc/1",
+  );
+  assert.deepEqual(searches, [{ source: "知识库", query: "安装过程" }]);
+  await command.fill("图册");
+  await result.waitFor({ state: "detached" });
   await p.getByRole("option", { name: /图册/ }).waitFor();
   await p.keyboard.press("Enter");
   await text("打开外网").waitFor();
@@ -325,7 +360,8 @@ try {
   await p.getByRole("button", { name: "网络", exact: true }).click();
   assert.equal(await p.locator(".mon-wide").count(), 3);
   assert.equal(await p.locator(".route-pin").count(), 3);
-  assert.equal(await p.locator(".route-world path").count(), 1);
+  assert.equal(await p.locator(".route-world svg > g").count(), 3);
+  assert.equal(await p.locator(".route-world .ops-beam").count(), 1);
   await label("定位 应用服务").click();
   assert.equal(await label("来源节点").inputValue(), "host2");
   await label("放大地图").click();

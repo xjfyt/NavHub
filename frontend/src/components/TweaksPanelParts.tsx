@@ -254,6 +254,7 @@ export const navIcons = {
   wallpaper: <Icon name="image" size={18} />,
   search: <Icon name="search" size={18} />,
   notify: <Icon name="bell" size={18} />,
+  keys: <Icon name="key" size={18} />,
   about: <Icon name="info" size={18} />,
   apps: <Icon name="grid" size={18} />,
   feedback: <Icon name="message-square" size={18} />,

@@ -180,7 +180,7 @@ async fn http(endpoint: &Endpoint, mut url: Url, addresses: &[SocketAddr]) -> Re
     reading
 }
 
-fn certificate_expiry(response: &Response) -> Option<i64> {
+pub(crate) fn certificate_expiry(response: &Response) -> Option<i64> {
     let der = response.extensions().get::<TlsInfo>()?.peer_certificate()?;
     let (_, certificate) = x509_parser::parse_x509_certificate(der).ok()?;
     Some(certificate.validity().not_after.timestamp())

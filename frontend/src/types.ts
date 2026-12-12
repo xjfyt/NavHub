@@ -12,6 +12,16 @@ export interface Me {
   servicePublishingAllowed?: boolean;
 }
 
+export interface ApiKeyInfo {
+  id: string;
+  name: string;
+  prefix: string;
+  scope: "read" | "write";
+  createdAt: string;
+  expiresAt: string;
+  lastUsedAt: string | null;
+}
+
 export interface GroupView {
   id: string;
   name: string;
@@ -97,10 +107,16 @@ export type MonitorPlan = {
   base: number;
   overage: number;
   direction: "both" | "out";
+  provider?: string;
+  region?: string;
+  renewOn?: string;
+  bandwidthMbps?: number;
+  destinations?: Record<string, string>;
   lat?: number;
   lon?: number;
 };
 export interface Tweaks {
+  activeScene?: string;
   monitorBoard?: { blocks: string[]; wide: string[]; home?: boolean };
   monitorPlans?: Record<string, MonitorPlan>;
   dockEnabled?: boolean;
@@ -164,6 +180,7 @@ export interface CustomEngine {
 }
 
 export interface PreferencesView {
+  ownerId?: string;
   tweaks: Tweaks;
   customEngines: CustomEngine[] | Record<string, unknown>;
   pushedGroupWallpapers: Record<string, string>;

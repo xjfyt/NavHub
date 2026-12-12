@@ -6,6 +6,7 @@ import { useWorkspace } from "../../hooks/useWorkspace";
 import { bytes, type Host } from "./data";
 import {
   readPlan,
+  renewalDays,
   bill,
   periods,
   dayKeys,
@@ -32,6 +33,10 @@ function PlanEditor({
         onSave({
           ...plan,
           configured: true,
+          provider: String(values.get("provider")).trim() || undefined,
+          region: String(values.get("region")).trim() || undefined,
+          bandwidthMbps: Number(values.get("bandwidth")) || undefined,
+          renewOn: String(values.get("renew")) || undefined,
           quota: Number(values.get("quota")),
           base: Number(values.get("base")),
           overage: Number(values.get("overage")),
@@ -39,6 +44,35 @@ function PlanEditor({
         });
       }}
     >
+      <label>
+        供应商
+        <input name="provider" maxLength={64} defaultValue={plan.provider} />
+      </label>
+      <label>
+        地域
+        <input name="region" maxLength={64} defaultValue={plan.region} />
+      </label>
+      <label>
+        带宽 · Mbps
+        <input
+          name="bandwidth"
+          type="number"
+          step="any"
+          min="0.001"
+          max="1000000000"
+          defaultValue={plan.bandwidthMbps}
+        />
+      </label>
+      <label>
+        下次续费
+        <input
+          name="renew"
+          type="date"
+          min="1970-01-01"
+          max="9999-12-31"
+          defaultValue={plan.renewOn}
+        />
+      </label>
       <label>
         计费方向
         <select name="direction" defaultValue={plan.direction}>
@@ -162,6 +196,24 @@ export function Usage({ hosts }: { hosts: Host[] }) {
   if (!data) return <p className="mon-empty">读取流量记录中…</p>;
   const month = chosen || data.today.slice(0, 7);
   const rows = data.rows.filter((d) => d.day.startsWith(month));
+  const assets = hosts
+    .map((h) => {
+      const plan = readPlan(plans[h.id]);
+      const days = rows.filter((d) => d.deviceId === h.id);
+      return {
+        h,
+        plan,
+        days,
+        renew: renewalDays(data.today, plan.renewOn),
+        invoice: bill(days, plan),
+      };
+    })
+    .sort((a, b) => (a.renew ?? Infinity) - (b.renew ?? Infinity));
+  const configured = assets.filter((a) => a.plan.configured);
+  const billed = configured.filter((a) => a.days.length);
+  const due = assets.filter((a) => a.renew != null && a.renew <= 30);
+  const sum = (amounts: number[]) =>
+    amounts.length ? "¥ " + amounts.reduce((a, b) => a + b, 0).toFixed(2) : "—";
   return (
     <>
       <div className="mon-row meter-summary">
@@ -179,11 +231,29 @@ export function Usage({ hosts }: { hosts: Host[] }) {
           刷新用量
         </button>
       </div>
+      <div className="mon-card ops-budget">
+        <div>
+          <strong>主机资产</strong>
+          <small>
+            已配置 {configured.length} / {assets.length} 台
+          </small>
+        </div>
+        <div>
+          <strong>{sum(configured.map((a) => a.plan.base))}</strong>
+          <small>固定月租合计</small>
+        </div>
+        <div>
+          <strong>{sum(billed.map((a) => a.invoice.cost))}</strong>
+          <small>选定月份估算 · {billed.length} 台</small>
+        </div>
+        <div data-tone={due.length ? "warn" : "ok"}>
+          <strong>{due.length} 台</strong>
+          <small>逾期或 30 天内续费</small>
+        </div>
+      </div>
       <div className="mon-grid">
-        {hosts.map((h) => {
-          const plan = readPlan(plans[h.id]);
-          const days = rows.filter((d) => d.deviceId === h.id);
-          const { rx, tx, percent, cost } = bill(days, plan);
+        {assets.map(({ h, plan, days, renew, invoice }) => {
+          const { rx, tx, percent, cost } = invoice;
           return (
             <article className="mon-card meter" key={h.id}>
               <div className="mon-row">
@@ -191,6 +261,30 @@ export function Usage({ hosts }: { hosts: Host[] }) {
                 <button type="button" onClick={() => edit(h.id)}>
                   设置套餐
                 </button>
+              </div>
+              <div className="ops-contract">
+                <small>
+                  {[
+                    plan.provider,
+                    plan.region,
+                    plan.bandwidthMbps ? plan.bandwidthMbps + " Mbps" : "",
+                    plan.configured ? "月租 ¥ " + plan.base.toFixed(2) : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "可在套餐中登记地域、带宽与续费日期"}
+                </small>
+                {renew != null && (
+                  <span
+                    data-tone={renew < 0 ? "bad" : renew <= 30 ? "warn" : "ok"}
+                  >
+                    {plan.renewOn} ·{" "}
+                    {renew === 0
+                      ? "今日续费"
+                      : renew < 0
+                        ? "已逾期 " + -renew + " 天"
+                        : renew + " 天后续费"}
+                  </span>
+                )}
               </div>
               {editing === h.id && (
                 <PlanEditor

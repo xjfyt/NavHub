@@ -18,6 +18,7 @@ import { usePinnedWallpaper } from "../hooks/usePinnedWallpaper";
 import { useColorMode } from "../hooks/useColorMode";
 import { DndContext } from "@dnd-kit/core";
 import { Background } from "./Background";
+import { ScenePicker } from "./ScenePicker";
 import { Sidebar } from "./Sidebar";
 import { NavView } from "./NavView";
 import { childAsIcon } from "../utils/layoutUpdate";
@@ -182,7 +183,36 @@ export const Shell = ({
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<CtxMenuState | null>(null);
   const [addCatOpen, setAddCatOpen] = useState<boolean | GroupView>(false);
-  const [addIconOpen, setAddIconOpen] = useState<boolean | IconView>(false);
+  const [addIconOpen, setAddIconOpen] = useState<boolean | IconView | string>(
+    false,
+  );
+  useEffect(() => {
+    // The cold-start guest shell and warm cache can both precede the real account.
+    const prefix = "#navhub-add=";
+    if (revalidating || !location.hash.startsWith(prefix)) return;
+    const raw = location.hash.slice(prefix.length);
+    const clean = new URL(location.href);
+    clean.hash = "";
+    history.replaceState(history.state, "", clean);
+    if (isGuest || !workspace.groups.some((g) => !g.readOnly)) {
+      toast.error(isGuest ? "请登录后重新收藏" : "请先添加可编辑的分类");
+      return;
+    }
+    // Fragments can be forged by any site. Only open the local editor, never submit.
+    if (URL.canParse(raw)) {
+      const draft = new URL(raw);
+      const url = draft.origin + draft.pathname;
+      const allowed =
+        draft.protocol === "https:" ||
+        (draft.protocol === "http:" &&
+          ["localhost", "127.0.0.1", "[::1]"].includes(draft.hostname));
+      if (allowed && url.length <= 2048) {
+        queueMicrotask(() => setAddIconOpen(url));
+        return;
+      }
+    }
+    toast.error("请检查收藏的网址");
+  }, [revalidating, isGuest, workspace.groups]);
   const [iconSearchOpen, setIconSearchOpen] = useState(false);
   const [iframePreviewIcon, setIframePreviewIcon] = useState<IconView | null>(
     null,
@@ -666,6 +696,7 @@ export const Shell = ({
             aria-hidden="true"
           />
           <Sidebar
+            scenePicker={<ScenePicker />}
             groups={workspace.groups}
             activeGroup={activeGroup}
             setActiveGroup={(id) => {
@@ -795,7 +826,9 @@ export const Shell = ({
                           newName.trim() &&
                           newName.trim() !== openedFolder.name
                         ) {
-                          updateIcon(openedFolder.id, { name: newName.trim() });
+                          updateIcon(openedFolder.id, {
+                            name: newName.trim(),
+                          });
                           setOpenedFolder({
                             ...openedFolder,
                             name: newName.trim(),
@@ -989,7 +1022,9 @@ export const Shell = ({
         <UserMenu
           onOrganize={() => {
             setUserMenuOpen(false);
-            setTools({ mode: canEditGroup(activeGroup) ? "batch" : "starter" });
+            setTools({
+              mode: canEditGroup(activeGroup) ? "batch" : "starter",
+            });
           }}
           user={me}
           onClose={() => setUserMenuOpen(false)}
@@ -1054,6 +1089,7 @@ export const Shell = ({
       {addIconOpen && (
         <ModalSuspense>
           <AddIconModal
+            draftUrl={typeof addIconOpen === "string" ? addIconOpen : undefined}
             groups={workspace.groups}
             defaultGroupId={activeGroup}
             folderItem={!!editingParent}

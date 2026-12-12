@@ -42,6 +42,7 @@ export function AddIconModal({
   onClose,
   onSave,
   initialIcon,
+  draftUrl,
   folderItem = false,
 }: {
   groups: GroupView[];
@@ -49,6 +50,7 @@ export function AddIconModal({
   onClose: () => void;
   onSave: (body: AddIconPayload) => void | Promise<void>;
   initialIcon?: IconView;
+  draftUrl?: string;
   folderItem?: boolean;
 }) {
   const editableGroups = useMemo(
@@ -62,6 +64,7 @@ export function AddIconModal({
     defaultGroupId;
 
   const initSourceMode = (): IconSourceMode => {
+    if (draftUrl) return "builtin";
     if (!initialIcon) return "url";
     if (initialIcon.letter) return "letter";
     if (parseBuiltinIconUrl(initialIcon.imageUrl)) return "builtin";
@@ -77,7 +80,7 @@ export function AddIconModal({
 
   const [name, setName] = useState(initialIcon?.name || "");
   const [nameTouched, setNameTouched] = useState(!!initialIcon?.name);
-  const [url, setUrl] = useState(initialIcon?.url || "");
+  const [url, setUrl] = useState(initialIcon?.url || draftUrl || "");
   const [sub, setSub] = useState(initialIcon?.sub || "");
   const [groupId, setGroupId] = useState(initialGroup);
   const [size, setSize] = useState<IconSize>(initialIcon?.size || "sq");

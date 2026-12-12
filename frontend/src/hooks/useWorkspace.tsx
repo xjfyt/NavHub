@@ -17,6 +17,8 @@ import {
   WidgetView,
   Workspace,
 } from "../types";
+import { projectScene, selectedScene } from "../utils/scenes";
+import { useSyncedTweaks } from "./useSyncedTweaks";
 import { api, ApiError } from "../api";
 import {
   applyLayout,
@@ -62,12 +64,14 @@ interface WorkspaceDataContextProps {
   me: Me | null;
   isGuest: boolean;
   workspace: Workspace;
+  fullWorkspace: Workspace;
   activeGroup: string;
 }
 
 interface WorkspaceActionsContextProps {
   setActiveGroup: (id: string) => void;
   updateTweaks: (t: Partial<Tweaks>) => void;
+  syncPreferences: () => Promise<void>;
   reorderGroup: (oldId: string, newId: string) => void;
   reorderIcon: (dragId: string, dropId: string) => void;
   reorderGroupItems: (
@@ -162,10 +166,12 @@ export function WorkspaceProvider({
   const [me, setMe] = useState<Me | null>(initialMe);
   const [confirmed, setWorkspace] = useState(initialWorkspace);
   const [pending, setPending] = useState<Projection[]>([]);
-  const workspace = useMemo(
+  const fullWorkspace = useMemo(
     () => pending.reduce((s, fn) => fn(s), confirmed),
     [confirmed, pending],
   );
+
+  const workspace = useMemo(() => projectScene(fullWorkspace), [fullWorkspace]);
 
   useEffect(() => {
     if (import.meta.env.MODE === "demo" || confirmed === initialWorkspace)
@@ -218,10 +224,10 @@ export function WorkspaceProvider({
   // 进而让整个 context value 变新引用,把所有消费者(包括只用 action、根本不关心 data 的
   // WidgetEditModal/Push 等)统统重渲染。解法:把会变的态镜像进一个 ref,回调一律从
   // latestRef.current 读取,从而把依赖清空 —— 所有 action 引用从此跨渲染稳定。
-  const latestRef = useRef({ workspace, isGuest, onReload });
+  const latestRef = useRef({ workspace, fullWorkspace, isGuest, onReload });
   useLayoutEffect(() => {
-    latestRef.current = { workspace, isGuest, onReload };
-  }, [workspace, isGuest, onReload]);
+    latestRef.current = { workspace, fullWorkspace, isGuest, onReload };
+  }, [workspace, fullWorkspace, isGuest, onReload]);
 
   // UX-11: 危险删除的「撤销」队列。乐观地从 UI 移除后,延迟若干秒再真正落库;
   // 期间用户点「撤销」即可取消并恢复 UI。卸载/离开页面时 flush 所有未决删除,
@@ -252,63 +258,83 @@ export function WorkspaceProvider({
     return g ? !g.readOnly : false;
   }, []);
 
-  const prefsQueue = useRef(Promise.resolve());
-  const currentTweaks = useRef(initialWorkspace.preferences.tweaks);
-  useEffect(() => {
-    currentTweaks.current = initialWorkspace.preferences.tweaks;
-  }, [initialWorkspace]);
-  const updateTweaks = useCallback(async (t: Partial<Tweaks>) => {
-    const nextTweaks = { ...currentTweaks.current, ...t };
-    currentTweaks.current = nextTweaks;
-    setWorkspace((s) => ({
-      ...s,
-      preferences: { ...s.preferences, tweaks: nextTweaks },
-    }));
-    if (latestRef.current.isGuest) {
-      if (import.meta.env.MODE === "demo") return;
-      try {
-        localStorage.setItem("navhub_guest_tweaks", JSON.stringify(nextTweaks));
-      } catch {}
-      return;
-    }
-    prefsQueue.current = prefsQueue.current.then(async () => {
-      if (currentTweaks.current !== nextTweaks || !alive.current) return;
-      try {
-        await api.patchPrefs({ tweaks: nextTweaks });
-      } catch {
-        toast.error("偏好设置保存失败");
+  const { updateTweaks, syncPreferences } = useSyncedTweaks(
+    initialWorkspace,
+    initialMe?.id,
+    setWorkspace,
+  );
+  const appendToScene = useCallback(
+    (id: string) => {
+      const active = selectedScene(
+        latestRef.current.workspace.preferences.tweaks,
+      );
+      if (active)
+        void updateTweaks({
+          [active.key]: {
+            ...active.scene,
+            groupIds: [...active.scene.groupIds, id],
+          },
+        });
+    },
+    [updateTweaks],
+  );
+
+  const reorderGroup = useCallback(
+    (oldId: string, newId: string) => {
+      const { isGuest: guest, workspace: ws } = latestRef.current;
+      if (guest) return;
+      // FE-5: 纯函数式计算下一态,API 调用移出 setWorkspace updater。
+      // 之前把 api.reorderGroups 放在 updater 内,React StrictMode 会二次调用
+      // updater,导致请求被重复发出且时序难以保证。
+      // QUAL-10: 重排计算抽到 utils/reorder.ts(已单测)。无效 id 时返回原引用,据此判 no-op。
+      const gs = reorderGroups(ws.groups, oldId, newId);
+      if (gs === ws.groups) return;
+      const active = selectedScene(ws.preferences.tweaks);
+      if (active) {
+        void updateTweaks({
+          [active.key]: { ...active.scene, groupIds: gs.map((g) => g.id) },
+        });
+        return;
       }
-    });
-    await prefsQueue.current;
-  }, []);
+      setWorkspace((s) => ({ ...s, groups: gs }));
+      api
+        .reorderGroups(gs.map((g) => g.id))
+        .catch((e) => console.error("reorderGroups failed", e));
+    },
+    [updateTweaks],
+  );
 
-  const reorderGroup = useCallback((oldId: string, newId: string) => {
-    const { isGuest: guest, workspace: ws } = latestRef.current;
-    if (guest) return;
-    // FE-5: 纯函数式计算下一态,API 调用移出 setWorkspace updater。
-    // 之前把 api.reorderGroups 放在 updater 内,React StrictMode 会二次调用
-    // updater,导致请求被重复发出且时序难以保证。
-    // QUAL-10: 重排计算抽到 utils/reorder.ts(已单测)。无效 id 时返回原引用,据此判 no-op。
-    const gs = reorderGroups(ws.groups, oldId, newId);
-    if (gs === ws.groups) return;
-    setWorkspace((s) => ({ ...s, groups: gs }));
-    api
-      .reorderGroups(gs.map((g) => g.id))
-      .catch((e) => console.error("reorderGroups failed", e));
-  }, []);
-
-  const reorderIcon = useCallback((dragId: string, dropId: string) => {
-    const { isGuest: guest, workspace: ws } = latestRef.current;
-    if (guest) return;
-    // FE-5: 同上,纯函数式计算下一态后再触发 API,避免 updater 内副作用。
-    // QUAL-10: 同组内重排计算抽到 utils/reorder.ts(已单测);跨组/无效 id 返回 null -> 不处理。
-    const result = reorderIconsInGroup(ws.icons, dragId, dropId);
-    if (!result) return;
-    setWorkspace((s) => ({ ...s, icons: result.icons }));
-    api
-      .reorderIcons(result.groupId, result.order)
-      .catch((e) => console.error("reorderIcons failed", e));
-  }, []);
+  const reorderIcon = useCallback(
+    (dragId: string, dropId: string) => {
+      const { isGuest: guest, workspace: ws } = latestRef.current;
+      if (guest) return;
+      // FE-5: 同上,纯函数式计算下一态后再触发 API,避免 updater 内副作用。
+      // QUAL-10: 同组内重排计算抽到 utils/reorder.ts(已单测);跨组/无效 id 返回 null -> 不处理。
+      const result = reorderIconsInGroup(ws.icons, dragId, dropId);
+      if (!result) return;
+      const active = selectedScene(ws.preferences.tweaks);
+      if (active) {
+        const items = result.order.map((id) => ({
+          id,
+          type: "icon" as const,
+          x: null,
+          y: null,
+        }));
+        void updateTweaks({
+          [active.key]: {
+            ...active.scene,
+            layouts: { ...active.scene.layouts, [result.groupId]: items },
+          },
+        });
+        return;
+      }
+      setWorkspace((s) => ({ ...s, icons: result.icons }));
+      api
+        .reorderIcons(result.groupId, result.order)
+        .catch((e) => console.error("reorderIcons failed", e));
+    },
+    [updateTweaks],
+  );
 
   // Apply pending projections on top of each confirmed response. A slow response
   // for drag A must never put the icon back underneath a subsequent drag B.
@@ -395,48 +421,64 @@ export function WorkspaceProvider({
       saveLayout((ws) => ws, send, message),
     [saveLayout],
   );
-  const importStarter = useCallback(async (name: string) => {
-    await saves.current;
-    const { id } = await api.importStarter(name);
-    try {
-      const fresh = await api.workspace();
-      if (!alive.current) return;
-      // Only append the imported group. A full reset could resurrect pending
-      // deletions or roll back unsynced preferences in other groups.
-      const group = fresh.groups.find((g) => g.id === id);
-      if (!group) throw new Error("group unavailable");
-      setWorkspace((prev) =>
-        prev.groups.some((g) => g.id === id)
-          ? prev
-          : {
-              ...prev,
-              groups: [...prev.groups, group],
-              icons: [
-                ...prev.icons,
-                ...fresh.icons.filter((i) => i.groupId === id),
-              ],
-              widgets: [
-                ...prev.widgets,
-                ...fresh.widgets.filter((w) => w.groupId === id),
-              ],
-            },
-      );
-      setActiveGroup(id);
-    } catch {
-      toast.error("分类已添加，刷新后可查看");
-      latestRef.current.onReload?.();
-    }
-  }, []);
+  const importStarter = useCallback(
+    async (name: string) => {
+      await saves.current;
+      const { id } = await api.importStarter(name);
+      try {
+        const fresh = await api.workspace();
+        if (!alive.current) return;
+        // Only append the imported group. A full reset could resurrect pending
+        // deletions or roll back unsynced preferences in other groups.
+        const group = fresh.groups.find((g) => g.id === id);
+        if (!group) throw new Error("group unavailable");
+        setWorkspace((prev) =>
+          prev.groups.some((g) => g.id === id)
+            ? prev
+            : {
+                ...prev,
+                groups: [...prev.groups, group],
+                icons: [
+                  ...prev.icons,
+                  ...fresh.icons.filter((i) => i.groupId === id),
+                ],
+                widgets: [
+                  ...prev.widgets,
+                  ...fresh.widgets.filter((w) => w.groupId === id),
+                ],
+              },
+        );
+        appendToScene(id);
+        setActiveGroup(id);
+      } catch {
+        toast.error("分类已添加，刷新后可查看");
+        latestRef.current.onReload?.();
+      }
+    },
+    [appendToScene],
+  );
 
   const reorderGroupItems = useCallback(
     (groupId: string, items: LayoutOrder) => {
       if (!canEditGroup(groupId)) return;
+      const active = selectedScene(
+        latestRef.current.workspace.preferences.tweaks,
+      );
+      if (active) {
+        void updateTweaks({
+          [active.key]: {
+            ...active.scene,
+            layouts: { ...active.scene.layouts, [groupId]: items },
+          },
+        });
+        return;
+      }
       void saveLayout(
         (ws) => applyOrder(ws, groupId, items),
         () => api.reorderGroupItems(groupId, items),
       );
     },
-    [canEditGroup, saveLayout],
+    [canEditGroup, saveLayout, updateTweaks],
   );
 
   const dropItem = useCallback(
@@ -513,7 +555,9 @@ export function WorkspaceProvider({
   // 先从 UI 把图标摘掉并快照它,弹出带「撤销」的 toast,延迟若干秒后才真正落库。
   // 撤销则把快照还原回原位;不撤销则到点提交。期间卸载会 flushAll 兜底提交。
   const deleteIcon = useCallback(async (id: string) => {
-    const snapshot = latestRef.current.workspace.icons.find((i) => i.id === id);
+    const snapshot = latestRef.current.fullWorkspace.icons.find(
+      (i) => i.id === id,
+    );
     setWorkspace((s) => ({ ...s, icons: arrRemove(s.icons, id) }));
     if (!snapshot) return; // 不存在,无需处理
     const removed = snapshot;
@@ -642,7 +686,7 @@ export function WorkspaceProvider({
   // UX-11: 删除分类(连同其下所有图标/组件)是高危且不可逆的批量删除。
   // 同样走「乐观移除 + 撤销 + 延迟落库」,并把分组及其全部内容快照下来用于还原。
   const deleteGroup = useCallback(async (id: string) => {
-    const ws = latestRef.current.workspace;
+    const ws = latestRef.current.fullWorkspace;
     const groupSnap = ws.groups.find((g) => g.id === id);
     const iconsSnap = ws.icons.filter((i) => i.groupId === id);
     const widgetsSnap = ws.widgets.filter((w) => w.groupId === id);
@@ -704,16 +748,20 @@ export function WorkspaceProvider({
     });
   }, []);
 
-  const addGroup = useCallback(async (name: string, icon = "grid") => {
-    try {
-      const g = await api.createGroup({ name, icon });
-      setWorkspace((s) => ({ ...s, groups: [...s.groups, g] }));
-      setActiveGroup(g.id);
-    } catch (e) {
-      console.error("addGroup failed", e);
-      toast.error("添加分组失败");
-    }
-  }, []);
+  const addGroup = useCallback(
+    async (name: string, icon = "grid") => {
+      try {
+        const g = await api.createGroup({ name, icon });
+        setWorkspace((s) => ({ ...s, groups: [...s.groups, g] }));
+        appendToScene(g.id);
+        setActiveGroup(g.id);
+      } catch (e) {
+        console.error("addGroup failed", e);
+        toast.error("添加分组失败");
+      }
+    },
+    [appendToScene],
+  );
 
   const addCustomEngine = useCallback(
     async (input: {
@@ -810,6 +858,7 @@ export function WorkspaceProvider({
     () => ({
       setActiveGroup,
       updateTweaks,
+      syncPreferences,
       reorderGroup,
       reorderIcon,
       reorderGroupItems,
@@ -843,8 +892,8 @@ export function WorkspaceProvider({
   // PERF-1: 数据对象——只随真正变化的状态重建,触发数据消费者(Shell/SearchBar/…)重渲染,
   // 但完全不影响 actions context,故只用动作的消费者不会被牵连。
   const data = useMemo<WorkspaceDataContextProps>(
-    () => ({ me, isGuest, workspace, activeGroup }),
-    [me, isGuest, workspace, activeGroup],
+    () => ({ me, isGuest, workspace, fullWorkspace, activeGroup }),
+    [me, isGuest, workspace, fullWorkspace, activeGroup],
   );
 
   return (

@@ -9,11 +9,13 @@
 
 ## 一、按任务阅读
 
-开发预览 · [桌面和移动客户端](07-deployment/07-clients.md)
+v0.3.1 · [用 Codex 管理 NavHub](02-getting-started/05-api-keys.md) · [一键部署](07-deployment/06-install.md) · [桌面和移动客户端](07-deployment/07-clients.md) · [桌面场景](04-modules/04-frontend/07-scenes.md) · [浏览器扩展](04-modules/04-frontend/08-extension.md) · [运维大屏](04-modules/07-services/16-operations.md) · [自动化](04-modules/07-services/17-integrations.md) · [资产与搜索](04-modules/07-services/18-resources.md) · [验收](08-progress/02-v031.md)
+
 
 | 任务 | 入口 |
 |---|---|
 | 第一次使用 | **[图文教程 · 从桌面到第一台受监控的主机](02-getting-started/04-first-workspace.md)** · [服务中心访问名单](02-getting-started/04-first-workspace.md#三限制服务中心访问) |
+| 自动配置 | [个人 API Key、技能安装与示例](02-getting-started/05-api-keys.md) · [技能源码](../skills/navhub/SKILL.md) |
 | 试用 | [在线演示](https://xjfyt.github.io/NavHub/) · [构建与发布演示](07-deployment/05-pages.md) · [启动器和 Dock](04-modules/04-frontend/06-launchpad.md) |
 | 初次了解 | [项目介绍](01-overview/01-introduction.md) · [系统架构](01-overview/02-architecture.md) · [技术栈](01-overview/03-tech-stack.md) |
 | 本地开发 | [构建](02-getting-started/01-build.md) · [运行](02-getting-started/02-run-and-deploy.md) · [数据目录](02-getting-started/03-data-directory.md) |

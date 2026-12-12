@@ -28,6 +28,7 @@ impl BackgroundHandles {
     pub fn spawn_all(state: Arc<AppState>) -> Self {
         let shutdown = Arc::new(AtomicBool::new(false));
         let handles = vec![
+            tokio::spawn(crate::integrations::watch(state.clone(), shutdown.clone())),
             tokio::spawn(crate::handlers::portal::watch(
                 state.clone(),
                 shutdown.clone(),
@@ -36,6 +37,7 @@ impl BackgroundHandles {
                 state.clone(),
                 shutdown.clone(),
             )),
+            tokio::spawn(crate::resources::watch(state.clone(), shutdown.clone())),
             tokio::spawn(service_loop(state.clone(), shutdown.clone())),
             tokio::spawn(history_cleanup_loop(state.clone(), shutdown.clone())),
             tokio::spawn(audit_cleanup_loop(state.clone(), shutdown.clone())),

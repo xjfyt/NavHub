@@ -3,6 +3,7 @@ import type {
   AdminDashboardStats,
   AdminMessage,
   AdminUser,
+  ApiKeyInfo,
   AuditEntry,
   AuthStatus,
   CustomEngine,
@@ -234,6 +235,26 @@ export const api = {
   async me(): Promise<Me> {
     return request("/api/me");
   },
+  async apiKeys(ownerId: string): Promise<ApiKeyInfo[]> {
+    return request(`/api/me/api-keys?ownerId=${encodeURIComponent(ownerId)}`);
+  },
+  async createApiKey(input: {
+    ownerId: string;
+    name: string;
+    scope: ApiKeyInfo["scope"];
+    expiresInDays: number;
+  }): Promise<ApiKeyInfo & { key: string }> {
+    return request("/api/me/api-keys", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  async revokeApiKey(ownerId: string, id: string): Promise<void> {
+    return request(
+      `/api/me/api-keys/${encodeURIComponent(id)}?ownerId=${encodeURIComponent(ownerId)}`,
+      { method: "DELETE" },
+    );
+  },
   async patchMe(patch: {
     avatarUrl?: string | null;
     displayName?: string | null;
@@ -248,7 +269,12 @@ export const api = {
   async prefs(): Promise<PreferencesView> {
     return request("/api/me/preferences");
   },
-  async patchPrefs(patch: Partial<PreferencesView>): Promise<PreferencesView> {
+  async patchPrefs(
+    patch: Partial<PreferencesView> & {
+      tweakDelta?: PreferencesView["tweaks"];
+      removeTweaks?: string[];
+    },
+  ): Promise<PreferencesView> {
     return request("/api/me/preferences", {
       method: "PATCH",
       body: JSON.stringify(patch),

@@ -11,6 +11,7 @@ import { resolveEndpoint, validAddress } from "./network";
 export const views = [
   { id: "overview", label: "服务概览", icon: "grid" },
   { id: "monitor", label: "监控面板", icon: "activity", restricted: true },
+  { id: "integrations", label: "自动化", icon: "settings", restricted: true },
   { id: "insights", label: "巡检摘要", icon: "clock" },
   { id: "fleet", label: "设备与事件", icon: "cloud", restricted: true },
   { id: "portal", label: "拓扑与发布", icon: "link" },

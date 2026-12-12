@@ -25,7 +25,21 @@ export function readPlan(raw?: MonitorPlan): MonitorPlan {
     )
   )
     return defaults;
-  return { ...raw, direction: raw.direction === "out" ? "out" : "both" };
+  return {
+    ...raw,
+    provider:
+      typeof raw.provider === "string" ? raw.provider.slice(0, 64) : undefined,
+    region:
+      typeof raw.region === "string" ? raw.region.slice(0, 64) : undefined,
+    renewOn: typeof raw.renewOn === "string" ? raw.renewOn : undefined,
+    bandwidthMbps:
+      typeof raw.bandwidthMbps === "number" &&
+      Number.isFinite(raw.bandwidthMbps) &&
+      raw.bandwidthMbps > 0
+        ? raw.bandwidthMbps
+        : undefined,
+    direction: raw.direction === "out" ? "out" : "both",
+  };
 }
 export function bill(days: Day[], plan: MonitorPlan) {
   const rx = days.reduce((sum, d) => sum + d.rx, 0);
@@ -52,4 +66,13 @@ export function dayKeys(month: string) {
     { length: new Date(Date.UTC(y, m, 0)).getUTCDate() },
     (_, i) => month + "-" + String(i + 1).padStart(2, "0"),
   );
+}
+
+export function renewalDays(today: string, renewOn?: string) {
+  if (!renewOn || !/^\d{4}-\d{2}-\d{2}$/.test(renewOn)) return null;
+  const t = Date.parse(renewOn);
+  return Number.isFinite(t) &&
+    new Date(t).toISOString().slice(0, 10) === renewOn
+    ? (t - Date.parse(today)) / 86400000
+    : null;
 }

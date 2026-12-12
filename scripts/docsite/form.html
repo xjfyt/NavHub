@@ -1,0 +1,68 @@
+<h1>生成部署配置</h1>
+<p>
+  用于新安装。所有计算在当前浏览器完成。不会上传、记录或在此显示生成的密码。已有部署请先备份，保留原有密码和卷。
+</p>
+<form autocomplete="off">
+  <label
+    >浏览器访问地址<input
+      id="origin"
+      type="url"
+      required
+      value="http://127.0.0.1:8088"
+  /></label>
+  <label
+    >宿主机回环端口<input
+      id="port"
+      type="number"
+      min="1"
+      max="65535"
+      value="8088"
+      required
+  /></label>
+  <label
+    >对象存储地址（稍后也可编辑）<input
+      id="storage"
+      type="url"
+      placeholder="https://s3.example.com"
+  /></label>
+  <label
+    >存储桶<input
+      id="bucket"
+      value="navhub"
+      pattern="[a-z0-9][a-z0-9.\-]{1,61}[a-z0-9]"
+      required
+  /></label>
+  <label
+    ><input
+      type="checkbox"
+      id="admins"
+      checked
+    />仅管理员可以使用服务中心</label
+  >
+  <button disabled>生成一组新配置</button>
+</form>
+<p id="result" role="status"></p>
+<div hidden id="files">
+  <button id="env">下载环境配置</button
+  ><button id="toml">下载 config.toml</button>
+</div>
+<h2>使用方法</h2>
+<ol>
+  <li>
+    下载同一组的两个文件。将 navhub.env 改名为 .env，和 config.toml
+    一起放在新检出的项目根目录。勿提交到版本库。
+  </li>
+  <li>
+    在 config.toml 中填写对象存储的区域与密钥。确保应用用户 UID 10001
+    可读取此文件。容器内端口保持 8088。
+  </li>
+  <li>
+    运行下方命令。首次使用 superadmin 登录，初始密码在 config.toml 的
+    [superadmin] 中。完成后按提示修改密码。
+  </li>
+</ol>
+<pre>
+docker compose -f docker-compose.yaml -f docker-compose.config.yaml up -d --build --wait</pre>
+<a href="overview.html">查看部署和升级文档</a>
+<script src="template.js"></script>
+<script src="config.js?v=2"></script>

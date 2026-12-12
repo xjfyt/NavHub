@@ -6,7 +6,7 @@ from urllib.parse import unquote, urlsplit
 
 root = Path(__file__).resolve().parents[1]
 docs = root / "docs"
-files = [root / "README.md", docs / "README.md", docs / "00-doc-rules.md"]
+files = [root / "README.en.md", root / "README.md", docs / "README.md", docs / "00-doc-rules.md"]
 for section in sorted(docs.glob("[0-9][0-9]-*")):
     if section.is_dir():
         if section.name == "09-archive":

@@ -1,0 +1,40 @@
+.asset-head {
+  margin: 0 0 14px;
+  color: var(--mon-muted);
+}
+.asset-head button,
+.asset-info a {
+  border: 0;
+  background: none;
+  color: var(--mon-blue);
+  cursor: pointer;
+}
+.asset-info {
+  overflow-wrap: anywhere;
+  align-self: start;
+}
+.asset-info h3 {
+  margin: 0 0 10px;
+}
+.asset-info section {
+  border-top: 1px solid var(--mon-line);
+  padding: 12px 0;
+  margin-top: 10px;
+}
+.asset-info section span,
+.asset-info small {
+  color: var(--mon-muted);
+}
+.asset-info strong {
+  display: block;
+  margin: 5px 0;
+  line-height: 1.5;
+  font:
+    500 13px/1.5 ui-monospace,
+    monospace;
+}
+.asset-info summary {
+  color: var(--mon-blue);
+  cursor: pointer;
+  margin-top: 8px;
+}

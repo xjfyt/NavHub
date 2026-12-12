@@ -106,5 +106,8 @@ it.each([
     expect(html.includes("管理后台")).toBe(admin);
     expect(html.includes("SSO 接入")).toBe(sso);
     expect(html.includes("桌面整理")).toBe(role !== "guest");
+    expect(html).toContain("偏好设置");
+    expect(html).toContain("退出登录");
+    expect(html).not.toContain("未登录");
   },
 );
