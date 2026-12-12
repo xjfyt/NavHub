@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createTtlCache } from "../utils/ttlCache";
 
 interface Options {
@@ -52,9 +58,22 @@ export function useWidgetData<T>(
   // 下一次刷新前主动中止,杜绝卸载后 setState 与请求竞态。
   const abortRef = useRef<AbortController | null>(null);
 
+  // Fetchers are often inline. Only explicit input changes restart polling.
+  const currentFetcher = useRef(fetcher);
+  useLayoutEffect(() => {
+    currentFetcher.current = fetcher;
+  }, [fetcher]);
+  const [inputs, setInputs] = useState(deps);
+  if (
+    inputs.length !== deps.length ||
+    deps.some((dep, i) => !Object.is(dep, inputs[i]))
+  )
+    setInputs(deps);
+
   const run = useCallback(
     async (forceFresh = false) => {
       if (!enabled) return;
+      const fetcher = currentFetcher.current;
       // 取消上一次仍在途的请求(依赖变化或手动 refresh 触发的新一轮)。
       abortRef.current?.abort();
       const controller = new AbortController();
@@ -95,8 +114,7 @@ export function useWidgetData<T>(
         }
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [enabled, cacheKey, cacheTtlMs, refreshMs, ...deps],
+    [enabled, cacheKey, cacheTtlMs, refreshMs],
   );
 
   const refresh = useCallback(() => {
@@ -104,17 +122,21 @@ export function useWidgetData<T>(
   }, [run]);
 
   useEffect(() => {
-    run();
-    if (!refreshMs || !enabled) {
-      return () => abortRef.current?.abort();
-    }
-    const id = window.setInterval(() => run(true), refreshMs);
+    if (!enabled) return;
+    // Coalesce invalidations in the same turn, including StrictMode remounts.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void run();
+    });
+    const id = refreshMs
+      ? window.setInterval(() => run(true), refreshMs)
+      : undefined;
     return () => {
+      cancelled = true;
       window.clearInterval(id);
-      // 卸载 / 依赖变化时中止在途请求,避免 setState-after-unmount。
       abortRef.current?.abort();
     };
-  }, [run, refreshMs, enabled]);
+  }, [run, refreshMs, enabled, inputs]);
 
-  return { data, loading, error, refresh };
+  return { data, loading: enabled && loading, error, refresh };
 }

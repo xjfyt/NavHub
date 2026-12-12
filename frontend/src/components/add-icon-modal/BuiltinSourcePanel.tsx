@@ -17,7 +17,10 @@ export function BuiltinSourcePanel({
       style={{ gridTemplateColumns: "repeat(8, 1fr)", gap: 8 }}
     >
       {BUILTIN_ICON_OPTIONS.map((ic) => (
-        <div
+        <button
+          type="button"
+          aria-pressed={builtinIcon === ic}
+          aria-label={ic}
           key={ic}
           className={"builtin-opt " + (builtinIcon === ic ? "active" : "")}
           onClick={() => onSelectBuiltinIcon(ic)}
@@ -36,7 +39,7 @@ export function BuiltinSourcePanel({
             size={16}
             color={builtinIcon === ic ? "#1a1a1a" : "var(--text)"}
           />
-        </div>
+        </button>
       ))}
     </div>
   );

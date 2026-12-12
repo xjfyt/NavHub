@@ -1,3 +1,4 @@
+import { canUseServices } from "../services/access";
 import React, { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { GroupView, Me } from "../types";
@@ -11,12 +12,12 @@ export const Sidebar = ({
   setActiveGroup,
   user,
   onAvatar,
+  showLaunchpad,
+  showServices,
   sidebarMode,
   onContext,
-  onSideContext,
   onAddCategory,
   onReorderGroup,
-  onDropItemToGroup,
   dndActiveItemId = null,
 }: {
   groups: GroupView[];
@@ -24,16 +25,12 @@ export const Sidebar = ({
   setActiveGroup: (id: string) => void;
   user: Me | null;
   onAvatar: () => void;
+  showServices: () => void;
+  showLaunchpad: () => void;
   sidebarMode: "pinned" | "autohide" | "hidden";
   onContext?: (e: React.MouseEvent, id: string) => void;
-  onSideContext?: (e: React.MouseEvent) => void;
   onAddCategory: () => void;
   onReorderGroup: (old: string, to: string) => void;
-  onDropItemToGroup?: (
-    itemType: string,
-    itemId: string,
-    groupId: string,
-  ) => void;
   /**
    * UX-27：当前是否有图标/组件正被 @dnd-kit 拖拽(来自 Shell 的 useNavDnd)。
    * 非 null 时，分类按钮作为 @dnd-kit droppable 亮起，提示「可拖到这里移动到该分类」。
@@ -42,19 +39,14 @@ export const Sidebar = ({
 }) => {
   const { t } = useI18n();
   const [dragId, setDragId] = useState<string | null>(null);
-  const [hoverCategory, setHoverCategory] = useState<string | null>(null);
-  const hoverTimerRef = React.useRef<number | null>(null);
-
-  const clearHoverTimer = () => {
-    if (hoverTimerRef.current !== null) {
-      window.clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-  };
-
   if (sidebarMode === "hidden") return null;
   const cls =
-    "sidebar glass" + (sidebarMode === "autohide" ? " auto-hide" : "");
+    "sidebar glass" +
+    (dndActiveItemId
+      ? " nav-receiving"
+      : sidebarMode === "autohide"
+        ? " auto-hide"
+        : "");
 
   const isGuest = user === null;
   const label = isGuest
@@ -65,14 +57,7 @@ export const Sidebar = ({
     : (user!.displayName || user!.username).substring(0, 2).toUpperCase();
 
   return (
-    <aside
-      className={cls}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.target === e.currentTarget) onSideContext?.(e);
-      }}
-    >
+    <aside className={cls} aria-label="导航侧边栏">
       <div className="sidebar-top">
         {groups.map((g) => (
           <CategoryButton
@@ -80,61 +65,18 @@ export const Sidebar = ({
             group={g}
             active={activeGroup === g.id}
             isGuest={isGuest}
-            hover={hoverCategory === g.id}
             // 当前正被 @dnd-kit 拖拽的元素不在本分类时，本按钮才作为可投放目标亮起。
-            dndDropActive={dndActiveItemId !== null}
+            dndDropActive={dndActiveItemId !== null && !g.readOnly}
             onDragStart={() => {
               if (!isGuest) setDragId(g.id);
             }}
             onDragOver={(e) => {
-              e.preventDefault();
-              if (dragId) return; // Reordering group, no hover jump
-              if (hoverCategory !== g.id) {
-                setHoverCategory(g.id);
-                clearHoverTimer();
-                hoverTimerRef.current = window.setTimeout(() => {
-                  setActiveGroup(g.id);
-                  hoverTimerRef.current = null;
-                }, 500);
-              }
+              if (dragId) e.preventDefault();
             }}
-            onDragLeave={() => {
-              if (hoverCategory === g.id) {
-                setHoverCategory(null);
-                clearHoverTimer();
-              }
-            }}
-            onDrop={(e) => {
-              clearHoverTimer();
-              setHoverCategory(null);
-              if (dragId) {
-                if (!isGuest && dragId !== g.id) onReorderGroup(dragId, g.id);
-              } else {
-                try {
-                  const data = JSON.parse(
-                    e.dataTransfer.getData("application/x-navhub-item") || "{}",
-                  );
-                  if (
-                    data.id &&
-                    data.type &&
-                    onDropItemToGroup &&
-                    data.groupId !== g.id
-                  ) {
-                    onDropItemToGroup(data.type, data.id, g.id);
-                    // 用户可能在 500ms hover 自动切换前就松手，这里兜底切到目标分类
-                    if (activeGroup !== g.id) setActiveGroup(g.id);
-                    // 接收反馈
-                    e.currentTarget.classList.add("group-receive-pulse");
-                    window.setTimeout(
-                      () =>
-                        e.currentTarget?.classList.remove(
-                          "group-receive-pulse",
-                        ),
-                      520,
-                    );
-                  }
-                } catch {}
-              }
+            onDragEnd={() => setDragId(null)}
+            onDrop={() => {
+              if (dragId && !isGuest && dragId !== g.id)
+                onReorderGroup(dragId, g.id);
               setDragId(null);
             }}
             onClick={() => setActiveGroup(g.id)}
@@ -153,57 +95,77 @@ export const Sidebar = ({
         ) : null}
       </div>
       <div className="sidebar-bottom">
+        {(canUseServices(user) || import.meta.env.MODE === "demo") && (
+          <button
+            type="button"
+            className="side-btn sidebar-services"
+            title="服务中心"
+            aria-label="服务中心"
+            onClick={showServices}
+          >
+            <Icon name="activity" size={19} />
+          </button>
+        )}
         <button
-          className="side-btn avatar-btn"
-          onClick={onAvatar}
-          title={isGuest ? "点击登录" : label}
+          type="button"
+          className="side-btn sidebar-launchpad"
+          onClick={showLaunchpad}
+          aria-label="启动器"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Alt+L"
         >
-          {!isGuest && user!.avatarUrl ? (
-            <div className="side-avatar">
-              <img
-                src={user!.avatarUrl}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  borderRadius: "50%",
-                  objectFit: "cover",
-                }}
-                alt=""
-              />
-            </div>
-          ) : (
-            <div
-              className="side-avatar"
-              style={{
-                background: isGuest
-                  ? "linear-gradient(135deg,#6b7280,#374151)"
-                  : "linear-gradient(135deg,#ffd7a5,#c98a68)",
-                color: "#fff",
-              }}
-            >
-              {initials}
-            </div>
-          )}
-          <span className="side-tip">{label}</span>
+          <Icon name="grid" size={20} />
+          <span className="side-tip">启动器</span>
         </button>
+        {!(isGuest && import.meta.env.MODE === "demo") && (
+          <button
+            className="side-btn avatar-btn"
+            onClick={onAvatar}
+            title={isGuest ? "点击登录" : label}
+          >
+            {!isGuest && user!.avatarUrl ? (
+              <div className="side-avatar">
+                <img
+                  src={user!.avatarUrl}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                  }}
+                  alt=""
+                />
+              </div>
+            ) : (
+              <div
+                className="side-avatar"
+                style={{
+                  background: isGuest
+                    ? "linear-gradient(135deg,#6b7280,#374151)"
+                    : "linear-gradient(135deg,#ffd7a5,#c98a68)",
+                  color: "#fff",
+                }}
+              >
+                {initials}
+              </div>
+            )}
+            <span className="side-tip">{label}</span>
+          </button>
+        )}
       </div>
     </aside>
   );
 };
 
-// 单个分类按钮。同时承担：
-//   • 原有的「原生 HTML5 拖拽」——分类重排 + 文件夹内项目拖到分类(application/x-navhub-item)。
-//   • UX-27 新增的 @dnd-kit useDroppable —— 接住从网格拖来的图标/组件，松手即跨分类移动。
-// 两套拖拽机制互不冲突：原生 DnD 用 drag 事件，@dnd-kit 用 pointer 事件。
+// 分类自身原生重排，导航内容统一由 DndContext 协调。
 const CategoryButton = ({
   group,
   active,
   isGuest,
-  hover,
   dndDropActive,
   onDragStart,
   onDragOver,
-  onDragLeave,
+  onDragEnd,
   onDrop,
   onClick,
   onContextMenu,
@@ -211,11 +173,10 @@ const CategoryButton = ({
   group: GroupView;
   active: boolean;
   isGuest: boolean;
-  hover: boolean;
   dndDropActive: boolean;
   onDragStart: () => void;
   onDragOver: (e: React.DragEvent) => void;
-  onDragLeave: () => void;
+  onDragEnd: () => void;
   onDrop: (e: React.DragEvent) => void;
   onClick: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
@@ -223,6 +184,8 @@ const CategoryButton = ({
   // @dnd-kit droppable —— id 用 "group:<id>" 命名空间(见 utils/dragTarget)。
   const { setNodeRef, isOver } = useDroppable({
     id: groupDroppableId(group.id),
+    data: { name: group.name },
+    disabled: group.readOnly || isGuest,
   });
   const showDndTarget = dndDropActive && !active;
   return (
@@ -232,14 +195,13 @@ const CategoryButton = ({
       className={
         "side-btn cat " +
         (active ? "active" : "") +
-        (hover ? " hover-target" : "") +
         (showDndTarget ? " dnd-drop-zone" : "") +
         (showDndTarget && isOver ? " dnd-drop-over" : "")
       }
       draggable={!isGuest}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
+      onDragEnd={onDragEnd}
       onDrop={onDrop}
       onClick={onClick}
       onContextMenu={onContextMenu}

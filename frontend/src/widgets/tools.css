@@ -1,0 +1,181 @@
+.toolkit > div {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+  padding: var(--pad);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--paint) 13%, var(--surface)),
+    var(--surface)
+  );
+}
+.toolkit > div.studio {
+  --ink: white;
+  color: white;
+  background:
+    radial-gradient(ellipse at 110% 0%, #ffffff70, transparent 62%),
+    linear-gradient(
+      155deg,
+      var(--paint),
+      color-mix(in srgb, var(--paint) 76%, #101530)
+    );
+}
+.toolkit > div:before,
+.toolkit > div:after {
+  position: absolute;
+  content: "";
+  z-index: -1;
+  bottom: -50%;
+  right: -38%;
+  width: 102%;
+  height: 94%;
+  border: 1px solid #ffffff4d;
+  border-radius: 41%;
+  transform: rotate(30deg);
+  background: linear-gradient(150deg, #ffffff1c, transparent);
+}
+.toolkit > div:after {
+  transform: rotate(46deg);
+  bottom: -55%;
+}
+.toolkit strong {
+  font-size: clamp(14px, 5cqw, 20px);
+  display: block;
+  letter-spacing: 0.015em;
+}
+.toolkit strong + span {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(11px, 4.5cqw, 14px);
+  opacity: 0.82;
+}
+.toolkit > div > svg {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.tool-logo {
+  width: min(23cqw, 66cqh);
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 30%;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--paint), white 40%),
+    var(--paint) 80%
+  );
+  box-shadow:
+    inset 0 2px 2px #ffffff66,
+    0 5px 14px color-mix(in srgb, var(--paint) 26%, transparent);
+  transform: rotate(-7deg);
+}
+.studio .tool-logo {
+  color: var(--paint);
+  background: linear-gradient(145deg, #fff, #ffffffa0);
+}
+@container desk (min-height:142px) and (aspect-ratio < 1.45) {
+  .toolkit > div {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 11cqw;
+    gap: 7cqw;
+  }
+  .toolkit strong {
+    font-size: clamp(15px, 9cqw, 28px);
+  }
+  .toolkit strong + span {
+    font-size: clamp(12px, 6cqw, 17px);
+  }
+  .tool-logo {
+    width: min(29cqw, 26cqh);
+  }
+}
+@container desk (width<235px) and (height<142px) {
+  .toolkit > div > svg,
+  .toolkit strong + span {
+    display: none;
+  }
+}
+.tool-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 14px;
+  padding: 3px;
+  line-height: 1.6;
+}
+.tool-panel :is(p, h4) {
+  margin: 0;
+  color: var(--text-soft);
+}
+.tool-panel :is(input, textarea, select, output) {
+  display: block;
+  border: 1px solid var(--glass-border-soft);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  padding: 11px 14px;
+  border-radius: 12px;
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.tool-panel textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 100px;
+}
+.tool-panel :is(video, canvas, svg:not(a svg)) {
+  max-width: 100%;
+  max-height: 32vh;
+  align-self: center;
+  border-radius: 12px;
+}
+.tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
+.tool-row label {
+  max-width: 100%;
+}
+.tool-panel :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 10px;
+  border: 0;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  padding: 8px 14px;
+}
+.tool-panel :is(button, a):hover {
+  background: #336ce4;
+  color: white;
+}
+.tool-panel :disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tool-panel .tool-primary {
+  background: #275dd4;
+  color: white;
+}
+.tool-services {
+  padding-top: 14px;
+  border-top: 1px solid var(--glass-border-soft);
+}
+.tool-services h4 {
+  font-size: 12px;
+  margin-bottom: 8px;
+}

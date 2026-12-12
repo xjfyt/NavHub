@@ -32,7 +32,9 @@ export function UploadSourcePanel({
           e.currentTarget.value = "";
         }}
       />
-      <div
+      <button
+        type="button"
+        disabled={uploading}
         className={"upload-zone" + (dragOver ? " over" : "")}
         onClick={() => fileRef.current?.click()}
         onDragOver={(e) => {
@@ -42,12 +44,16 @@ export function UploadSourcePanel({
         onDragLeave={() => onSetDragOver(false)}
         onDrop={(e) => {
           e.preventDefault();
+          onSetDragOver(false);
+          if (uploading) return;
           void onUploadFile(e.dataTransfer.files?.[0] || null);
         }}
         style={{
           background: "var(--panel-bg)",
           borderColor: "var(--border-color)",
           padding: "24px 0",
+          width: "100%",
+          color: "inherit",
         }}
       >
         <Icon
@@ -62,7 +68,7 @@ export function UploadSourcePanel({
               ? "已上传，点击替换"
               : "点击或拖拽上传"}
         </div>
-      </div>
+      </button>
       {uploadedImageUrl && (
         <div
           style={{

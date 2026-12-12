@@ -54,23 +54,21 @@ fn bump_last_seen(state: Arc<AppState>, uid: Uuid) {
     });
 }
 
-
 fn unauthorized_cleared(state: &Arc<AppState>) -> Response {
     let mut resp = AppError::Unauthorized.into_response();
-    append_session_cookie(&mut resp, &session::clear_cookie(session::is_https_public(state)));
+    append_session_cookie(
+        &mut resp,
+        &session::clear_cookie(session::is_https_public(state)),
+    );
     resp
 }
 
-async fn db_user_role(
-    state: &Arc<AppState>,
-    uid: Uuid,
-) -> AppResult<Option<(String, bool)>> {
-    let row: Option<(String, bool)> = sqlx::query_as(
-        "SELECT role, must_change_password FROM users WHERE id = $1",
-    )
-    .bind(uid)
-    .fetch_optional(&state.pg)
-    .await?;
+async fn db_user_role(state: &Arc<AppState>, uid: Uuid) -> AppResult<Option<(String, bool, bool)>> {
+    let row: Option<(String, bool, bool)> =
+        sqlx::query_as("SELECT role, must_change_password, NULLIF(btrim(casdoor_id), '') IS NOT NULL FROM users WHERE id = $1")
+            .bind(uid)
+            .fetch_optional(&state.pg)
+            .await?;
     Ok(row)
 }
 
@@ -85,7 +83,7 @@ pub async fn require_login(
         None => return Ok(unauthorized_cleared(&state)),
     };
     let db = db_user_role(&state, data.user_id).await?;
-    let Some((db_role, db_must_change)) = db else {
+    let Some((db_role, db_must_change, has_sso)) = db else {
         let _ = session::destroy_session(&state, &sid).await;
         return Ok(unauthorized_cleared(&state));
     };
@@ -101,6 +99,8 @@ pub async fn require_login(
         email: data.email.clone(),
     };
     let uid = user.id;
+    req.extensions_mut()
+        .insert(state.cfg.services.access(uid, role, has_sso));
     req.extensions_mut().insert(user);
 
     bump_last_seen(state.clone(), uid);
@@ -128,28 +128,26 @@ pub async fn optional_login(
     let mut stale_cookie = false;
     let maybe_user: Option<SessionUser> = match sid_opt.as_deref() {
         Some(sid) => match session::get_session(&state, sid).await? {
-            Some(data) => {
-                match db_user_role(&state, data.user_id).await? {
-                    None => {
-                        let _ = session::destroy_session(&state, sid).await;
-                        stale_cookie = true;
-                        None
-                    }
-                    Some((db_role, db_must_change)) => {
-                        if db_must_change && !is_must_change_password_allowed(req.uri().path()) {
-                            return Err(AppError::Forbidden("must_change_password"));
-                        }
-                        let user = SessionUser {
-                            id: data.user_id,
-                            role: Role::from_str(&db_role).unwrap_or(Role::Guest),
-                            username: data.username,
-                            email: data.email,
-                        };
-                        bump_last_seen(state.clone(), user.id);
-                        Some(user)
-                    }
+            Some(data) => match db_user_role(&state, data.user_id).await? {
+                None => {
+                    let _ = session::destroy_session(&state, sid).await;
+                    stale_cookie = true;
+                    None
                 }
-            }
+                Some((db_role, db_must_change, _)) => {
+                    if db_must_change && !is_must_change_password_allowed(req.uri().path()) {
+                        return Err(AppError::Forbidden("must_change_password"));
+                    }
+                    let user = SessionUser {
+                        id: data.user_id,
+                        role: Role::from_str(&db_role).unwrap_or(Role::Guest),
+                        username: data.username,
+                        email: data.email,
+                    };
+                    bump_last_seen(state.clone(), user.id);
+                    Some(user)
+                }
+            },
             None => {
                 stale_cookie = true;
                 None

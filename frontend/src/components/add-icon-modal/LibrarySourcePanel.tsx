@@ -1,28 +1,113 @@
-import type { LibraryIconView } from "../../types";
+import { useEffect, useState } from "react";
+import { api } from "../../api";
+import { useWorkspaceData } from "../../hooks/useWorkspace";
+import starterGroups from "../../constants/starterGroups.json";
 import { Icon } from "../Icon";
 
-interface LibrarySourcePanelProps {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  libraries: any[];
-  activeLibraryId: string;
-  onLibClick: (id: string) => void;
-  searchQuery: string;
-  onSearchQueryChange: (value: string) => void;
-  libraryIcons: LibraryIconView[];
-  librarySelectedUrl: string | null;
-  onSelectLibraryIcon: (url: string) => void;
+type LibraryTab = { id: string; name: string };
+type LibraryIcon = { id: string; name: string; url: string };
+
+const brands = starterGroups.flatMap((group) =>
+  group.sites.map((site) => ({
+    id: site.id,
+    name: site.name,
+    url: `/brands/${site.id}.svg`,
+    keywords: [site.id, site.name, site.url, ...site.aliases]
+      .join(" ")
+      .toLowerCase(),
+  })),
+);
+
+async function queryLibrary(
+  id: string,
+  search: string,
+): Promise<LibraryIcon[]> {
+  if (id === "user_uploads") return api.admin.getUserUploads(search);
+  const { items } = await api.admin.remoteIconAssets({
+    sourceId: id,
+    limit: 1000,
+    search: search || undefined,
+  });
+  return items.map((r) => ({
+    id: r.id,
+    name: r.title || "图标",
+    url: r.storageKey ? `/uploads/${r.storageKey}` : r.originalUrl,
+  }));
 }
 
 export function LibrarySourcePanel({
-  libraries,
-  activeLibraryId,
-  onLibClick,
-  searchQuery,
-  onSearchQueryChange,
-  libraryIcons,
   librarySelectedUrl,
   onSelectLibraryIcon,
-}: LibrarySourcePanelProps) {
+}: {
+  librarySelectedUrl: string | null;
+  onSelectLibraryIcon: (url: string) => void;
+}) {
+  const { me } = useWorkspaceData();
+  const admin = me?.role === "admin" || me?.role === "superadmin";
+  const [libraries, setLibraries] = useState<LibraryTab[]>([]);
+  const [activeLibraryId, onLibClick] = useState("brands");
+  const [searchQuery, onSearchQueryChange] = useState("");
+  const [remote, setRemote] = useState<{
+    id: string;
+    query: string;
+    icons: LibraryIcon[];
+    failed?: boolean;
+  } | null>(null);
+  const query = searchQuery.trim();
+
+  // 普通用户可以浏览本地品牌和上传图库。远程源清单只允许管理员访问。
+  useEffect(() => {
+    if (!admin) return;
+    let cancelled = false;
+    api.admin
+      .iconAssetSources()
+      .then((sources) => {
+        if (!cancelled) setLibraries(sources);
+      })
+      .catch(() => {
+        /* 本地品牌与上传图库仍可用 */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [admin]);
+  useEffect(() => {
+    if (activeLibraryId === "brands") return;
+    let cancelled = false;
+    const timer = window.setTimeout(
+      () => {
+        const key = { id: activeLibraryId, query };
+        queryLibrary(activeLibraryId, query)
+          .then((icons) => {
+            if (!cancelled) setRemote({ ...key, icons });
+          })
+          .catch(() => {
+            if (!cancelled) setRemote({ ...key, icons: [], failed: true });
+          });
+      },
+      query ? 300 : 0,
+    );
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeLibraryId, query]);
+
+  const local = activeLibraryId === "brands";
+  const current =
+    remote?.id === activeLibraryId && remote.query === query ? remote : null;
+  const libraryIcons = local
+    ? brands.filter((b) => b.keywords.includes(query.toLowerCase()))
+    : (current?.icons ?? []);
+  const emptyText =
+    !local && !current
+      ? "正在加载…"
+      : !local && current?.failed
+        ? "图库暂时不可用"
+        : query
+          ? "没有匹配的图标"
+          : "暂无图标";
+
   return (
     <div>
       <div
@@ -35,6 +120,13 @@ export function LibrarySourcePanel({
           padding: 4,
         }}
       >
+        <button
+          type="button"
+          className={"tab " + (local ? "active" : "")}
+          onClick={() => onLibClick("brands")}
+        >
+          品牌图标
+        </button>
         <button
           type="button"
           className={
@@ -96,7 +188,9 @@ export function LibrarySourcePanel({
         }}
       >
         {libraryIcons.map((icon) => (
-          <div
+          <button
+            type="button"
+            aria-pressed={librarySelectedUrl === icon.url}
             key={icon.id}
             className={
               "builtin-opt " + (librarySelectedUrl === icon.url ? "active" : "")
@@ -118,6 +212,7 @@ export function LibrarySourcePanel({
             }}
           >
             <img
+              loading="lazy"
               src={icon.url}
               alt={icon.name || "图标"}
               style={{
@@ -126,7 +221,7 @@ export function LibrarySourcePanel({
                 objectFit: "contain",
               }}
             />
-          </div>
+          </button>
         ))}
         {libraryIcons.length === 0 && (
           <div
@@ -138,7 +233,7 @@ export function LibrarySourcePanel({
               padding: "20px 0",
             }}
           >
-            该图库暂无可选图标
+            {emptyText}
           </div>
         )}
       </div>

@@ -1,135 +1,69 @@
 import type { AdminRemoteIconAsset, LibraryIconView } from "../../../types";
 import { remoteIconSrc } from "./helpers";
 
-const cardStyle: React.CSSProperties = {
-  background: "var(--admin-border-soft)",
-  borderRadius: 10,
-  overflow: "hidden",
-  position: "relative",
-  border: "1px solid var(--admin-border-str)",
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: "16px 8px 8px",
-};
-
-const imgStyle: React.CSSProperties = {
-  width: 48,
-  height: 48,
-  objectFit: "contain",
-  display: "block",
-};
-
-const nameStyle: React.CSSProperties = {
-  fontSize: 12,
-  fontWeight: 500,
-  marginTop: 12,
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-  width: "100%",
-  textAlign: "center",
-};
-
-interface UserUploadCardProps {
-  icon: LibraryIconView;
-  onRename: (icon: { id: string; name: string }) => void;
+interface CardProps {
+  id: string;
+  name: string;
+  src: string;
+  onRename?: (icon: { id: string; name: string }) => void;
   onDelete: (id: string) => void;
 }
 
-export const UserUploadCard = ({
-  icon: w,
-  onRename,
+function Card({ id, name, src, onRename, onDelete }: CardProps) {
+  const label = name || "未命名";
+  return (
+    <article className="al-icon-card">
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        width="48"
+        height="48"
+      />
+      <strong title={label}>{label}</strong>
+      <div className="al-buttons">
+        {onRename && (
+          <button
+            type="button"
+            className="pill-btn"
+            aria-label={"重命名 " + label}
+            onClick={() => onRename({ id, name })}
+          >
+            重命名
+          </button>
+        )}
+        <button
+          type="button"
+          className="pill-btn danger"
+          aria-label={"删除 " + label}
+          onClick={() => onDelete(id)}
+        >
+          删除
+        </button>
+      </div>
+    </article>
+  );
+}
+
+export function UserUploadCard({
+  icon,
+  ...actions
+}: { icon: LibraryIconView } & Pick<CardProps, "onRename" | "onDelete">) {
+  return (
+    <Card id={icon.id} name={icon.name ?? ""} src={icon.url} {...actions} />
+  );
+}
+export function RemoteIconCard({
+  icon,
   onDelete,
-}: UserUploadCardProps) => (
-  <div style={cardStyle}>
-    <img
-      src={w.url}
-      alt={w.name ?? "图标"}
-      // PERF-4: 图标网格按需懒加载、异步解码,屏外图标不阻塞首屏。
-      loading="lazy"
-      decoding="async"
-      style={imgStyle}
+}: { icon: AdminRemoteIconAsset } & Pick<CardProps, "onDelete">) {
+  return (
+    <Card
+      id={icon.id}
+      name={icon.title ?? ""}
+      src={remoteIconSrc(icon)}
+      onDelete={onDelete}
     />
-    <div style={nameStyle} title={w.name ?? undefined}>
-      {w.name ?? "未命名"}
-    </div>
-    <div
-      style={{
-        display: "flex",
-        gap: 4,
-        width: "100%",
-        marginTop: 8,
-      }}
-    >
-      <button
-        onClick={() => onRename({ id: w.id, name: w.name || "" })}
-        style={{
-          flex: 1,
-          padding: "2px 8px",
-          fontSize: 11,
-          cursor: "pointer",
-          background: "rgba(100,100,255,0.1)",
-          border: "none",
-          borderRadius: 4,
-          color: "#6464ff",
-        }}
-      >
-        重命名
-      </button>
-      <button
-        onClick={() => onDelete(w.id)}
-        style={{
-          flex: 1,
-          padding: "2px 8px",
-          fontSize: 11,
-          cursor: "pointer",
-          background: "rgba(255,90,90,0.1)",
-          border: "none",
-          borderRadius: 4,
-          color: "#ff6b6b",
-        }}
-      >
-        删除
-      </button>
-    </div>
-  </div>
-);
-
-interface RemoteIconCardProps {
-  icon: AdminRemoteIconAsset;
-  onDelete: (id: string) => void;
+  );
 }
-
-export const RemoteIconCard = ({ icon: w, onDelete }: RemoteIconCardProps) => (
-  <div style={cardStyle}>
-    <img
-      src={remoteIconSrc(w)}
-      alt={w.title ?? "图标"}
-      // PERF-4: 图标网格按需懒加载、异步解码,屏外图标不阻塞首屏。
-      loading="lazy"
-      decoding="async"
-      style={imgStyle}
-    />
-    <div style={nameStyle} title={w.title ?? undefined}>
-      {w.title ?? "未命名"}
-    </div>
-    <button
-      onClick={() => onDelete(w.id)}
-      style={{
-        marginTop: 8,
-        padding: "2px 8px",
-        fontSize: 11,
-        cursor: "pointer",
-        background: "rgba(255,90,90,0.1)",
-        border: "none",
-        borderRadius: 4,
-        color: "#ff6b6b",
-        alignSelf: "stretch",
-      }}
-    >
-      删除
-    </button>
-  </div>
-);

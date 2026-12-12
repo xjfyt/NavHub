@@ -1,0 +1,125 @@
+.mon-controls > div {
+  max-width: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.mon-root .mon-controls > div button[type] {
+  padding: 0 clamp(10px, 1.08cqi, 15px);
+  flex: none;
+}
+.ops-panel > .mon-row {
+  flex-wrap: wrap;
+}
+.ops-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.mon-root .ops-filters button,
+.mon-root .ops-action {
+  background: var(--mon-slab);
+  color: var(--mon-blue);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.ops-filters button b {
+  margin-left: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.mon-root .ops-filters button[aria-pressed="true"],
+.mon-root .ops-action:hover:enabled {
+  background: #326ddb;
+  color: white;
+}
+.ops-action:disabled {
+  opacity: 0.5;
+}
+.ops-entry {
+  border-top: 1px solid var(--mon-line);
+  display: grid;
+  gap: 14px;
+  align-items: center;
+  padding: 15px 4px;
+  grid-template-columns:
+    minmax(0, 1.25fr) minmax(0, 1.3fr) minmax(155px, 1fr)
+    84px 78px;
+}
+.ops-entry b,
+.ops-entry small {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.ops-entry b {
+  font-weight: 580;
+}
+.ops-entry small {
+  margin-top: 4px;
+}
+.ops-entry > * {
+  min-width: 0;
+}
+.ops-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+}
+.ops-name img.project-mark {
+  margin: 0;
+}
+.ops-name > svg {
+  flex: none;
+  color: var(--mon-blue);
+}
+.ops-name > span {
+  min-width: 0;
+}
+.ops-name:hover b {
+  color: var(--mon-blue);
+}
+.ops-window {
+  max-width: 190px;
+}
+.ops-window b {
+  color: var(--tone);
+}
+.ops-window > div {
+  margin-top: 7px;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--mon-track);
+}
+.ops-window i {
+  display: block;
+  background: var(--tone);
+  height: 100%;
+  border-radius: inherit;
+}
+.ops-incident .mon-pill {
+  justify-self: start;
+  color: var(--tone);
+}
+.ops-placeholder {
+  text-align: center;
+  padding: 35px 0;
+  color: var(--mon-muted);
+}
+@container workbench (max-width:850px) {
+  .ops-entry {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .ops-entry > * {
+    grid-column: auto;
+  }
+}
+@container workbench (max-width:580px) {
+  .ops-entry {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

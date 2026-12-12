@@ -25,11 +25,11 @@ export const SearchWidget = ({ w }: WidgetProps<SearchWidgetConfig> = {}) => {
   const [switchHint, setSwitchHint] = useState(false);
   const hintTimer = useRef<number | null>(null);
 
-  const customEngines = Array.isArray(workspace.preferences.customEngines)
-    ? (workspace.preferences.customEngines as CustomEngine[])
-    : [];
-
   const allEngines = useMemo(() => {
+    const customEngines = Array.isArray(workspace.preferences.customEngines)
+      ? (workspace.preferences.customEngines as CustomEngine[])
+      : [];
+
     const map = { ...BUILTIN_ENGINES };
     customEngines.forEach((e) => {
       map[e.id] = {
@@ -41,7 +41,7 @@ export const SearchWidget = ({ w }: WidgetProps<SearchWidgetConfig> = {}) => {
       };
     });
     return map;
-  }, [customEngines]);
+  }, [workspace.preferences.customEngines]);
 
   const engines = useMemo(() => Object.values(allEngines), [allEngines]);
   const engineKey = tweaks.searchEngine || "google";
@@ -155,14 +155,13 @@ export const SearchWidget = ({ w }: WidgetProps<SearchWidgetConfig> = {}) => {
 
         {pickerOpen && (
           <>
-            <div
+            <button
+              type="button"
+              aria-label="关闭搜索引擎选择"
               className="engine-backdrop"
               onClick={() => setPickerOpen(false)}
             />
-            <div
-              className="engine-grid-pop"
-              onClick={(e) => e.stopPropagation()}
-            >
+            <div className="engine-grid-pop">
               <div
                 className="engine-grid"
                 ref={gridRef}
@@ -179,7 +178,8 @@ export const SearchWidget = ({ w }: WidgetProps<SearchWidgetConfig> = {}) => {
                     className={
                       "engine-tile " + (v.id === engineKey ? "active" : "")
                     }
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       updateTweaks({ searchEngine: v.id });
                       setPickerOpen(false);
                     }}

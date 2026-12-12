@@ -129,9 +129,16 @@ export const GeneralSection = ({
       <div className="tw-section">
         <div className="tw-section-title">控制栏</div>
         <div className="tw-section-card">
+          <Row label="底部快捷栏 (Dock)">
+            <Toggle
+              label="底部快捷栏 (Dock)"
+              on={s.dockEnabled !== false}
+              onChange={(v) => set("dockEnabled", v)}
+            />
+          </Row>
           <Row label="侧边栏">
             <Dropdown
-              value={(s.sidebar as string) || "autohide"}
+              value={(s.sidebar as string) || "pinned"}
               options={sidebarOpts}
               onChange={(v) => set("sidebar", v)}
             />

@@ -4,7 +4,7 @@ export const SCRAPER_CONFIGS: Record<string, ScraperConfig> = {
   iconify: {
     label: "Iconify",
     defaultUrl: "https://icon-sets.iconify.design/logos/",
-    defaultBatch: 5000,
+    defaultBatch: 50,
   },
 };
 

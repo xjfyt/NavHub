@@ -1,5 +1,18 @@
-import { lazy, Suspense, useState, useEffect } from "react";
+import { canUseServices } from "../services/access";
+import {
+  lazy,
+  Suspense,
+  useState,
+  useEffect,
+  useMemo,
+  useEffectEvent,
+} from "react";
+import {
+  BUILTIN_MOTION_PRESETS,
+  buildWallpaperTweaks,
+} from "../constants/wallpapers";
 import { useWorkspace } from "../hooks/useWorkspace";
+import { previewUrl } from "../utils/wallpaperLoad";
 import { useWallpaperShuffle } from "../hooks/useWallpaperShuffle";
 import { usePinnedWallpaper } from "../hooks/usePinnedWallpaper";
 import { useColorMode } from "../hooks/useColorMode";
@@ -7,10 +20,10 @@ import { DndContext } from "@dnd-kit/core";
 import { Background } from "./Background";
 import { Sidebar } from "./Sidebar";
 import { NavView } from "./NavView";
+import { childAsIcon } from "../utils/layoutUpdate";
 import { useNavDnd } from "../hooks/useNavDnd";
 import { UserMenu } from "./UserMenu";
 import { ContextMenu, CtxItem, CtxMenuState } from "./ContextMenu";
-import { Icon } from "./Icon";
 import { GroupView, IconView, WidgetView } from "../types";
 import { WIDGET_REGISTRY } from "../widgets";
 import { WidgetSetupProvider } from "../widgets/widgetSetup";
@@ -21,7 +34,7 @@ import {
   otherSurfaces,
   type WorkspaceSurface,
 } from "../utils/exclusiveSurface";
-import { useI18n } from "../i18n";
+
 import { toast } from "sonner";
 import {
   buildBlankCtx,
@@ -31,8 +44,23 @@ import {
   type ShellMenuCtx,
 } from "./Shell.menus";
 
+import { createDockActivity, RecordDockVisit } from "../utils/dockActivity";
+import { launchItems } from "../utils/launchpad";
+import { Dock, collectPins } from "./ShortcutDock";
+
 // Heavy / rarely-used surfaces are split out so they don't block first paint.
 // Each one is only fetched when the user actually opens it.
+
+import type { Destination } from "../services/Commands";
+const Commands = lazy(() => import("../services/Commands"));
+const DemoServices =
+  import.meta.env.MODE === "demo"
+    ? lazy(() => import("../demo/Services"))
+    : null;
+const ServiceCenter = lazy(() => import("../services/ServiceCenter"));
+const Launchpad = lazy(() => import("./Launchpad"));
+const DesktopTools = lazy(() => import("./DesktopTools"));
+
 const TweaksPanel = lazy(() =>
   import("./TweaksPanel").then((m) => ({ default: m.TweaksPanel })),
 );
@@ -84,7 +112,6 @@ export const Shell = ({
   onLogout: () => void | Promise<void>;
   onRequestLogin: () => void;
 }) => {
-  const { t } = useI18n();
   const {
     me,
     isGuest,
@@ -93,8 +120,8 @@ export const Shell = ({
     setActiveGroup,
     reorderGroup,
     reorderGroupItems,
-    mergeIcon,
-    extractFolderItem,
+    dropItem,
+    changeFolderItem,
     reorderFolderItems,
     updateIcon,
     deleteIcon,
@@ -110,6 +137,40 @@ export const Shell = ({
   } = useWorkspace();
   const tweaks = workspace.preferences.tweaks || {};
 
+  const [tools, setTools] = useState<{
+    mode: "batch" | "starter" | "history";
+    id?: string;
+  } | null>(null);
+  const [commands, setCommands] = useState(false);
+  const [serviceView, setServiceView] = useState<
+    (Destination & { source?: IconView }) | null
+  >(null);
+  const [launchpadOpen, setLaunchpadOpen] = useState(false);
+  const dockEnabled = tweaks.dockEnabled !== false;
+  const activity = useMemo(() => createDockActivity(me?.id), [me?.id]);
+  const sites = useMemo(
+    () =>
+      launchItems(workspace.groups, workspace.icons).map((item) => item.icon),
+    [workspace.groups, workspace.icons],
+  );
+  const pins = useMemo(
+    () => collectPins(sites, tweaks.dockIds),
+    [sites, tweaks.dockIds],
+  );
+  const pinned = pins.map((i) => i.id);
+  const pin = (id: string) => {
+    if (!pinned.includes(id) && pinned.length >= 10) {
+      toast.error("快捷栏最多固定 10 个网站");
+      return;
+    }
+    if (pinned.includes(id)) activity.hide(id);
+    updateTweaks({
+      ...(!pinned.includes(id) && { dockEnabled: true }),
+      dockIds: pinned.includes(id)
+        ? pinned.filter((i) => i !== id)
+        : [...pinned, id],
+    });
+  };
   const [tweaksOpen, setTweaksOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -135,8 +196,12 @@ export const Shell = ({
   // 窄屏(≤768px)下侧边栏收起为抽屉,由汉堡按钮开合。桌面端该状态不影响布局。
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  // Moved openedFolder state up to prevent hook mismatch when adminOpen is true
-  const [openedFolder, setOpenedFolder] = useState<IconView | null>(null);
+  const [folderSelection, setOpenedFolder] = useState<IconView | null>(null);
+  const savedFolder = folderSelection
+    ? (workspace.icons.find((i) => i.id === folderSelection.id && i.isFolder) ??
+      null)
+    : null;
+  const [editingParent, setEditingParent] = useState<string | null>(null);
 
   const closeOthers = (keep: WorkspaceSurface) => {
     for (const s of otherSurfaces(keep)) {
@@ -155,6 +220,15 @@ export const Shell = ({
           break;
         case "tweaks":
           setTweaksOpen(false);
+          break;
+        case "commands":
+          setCommands(false);
+          break;
+        case "services":
+          setServiceView(null);
+          break;
+        case "launchpad":
+          setLaunchpadOpen(false);
           break;
         case "iconSearch":
           setIconSearchOpen(false);
@@ -181,20 +255,75 @@ export const Shell = ({
     }
   };
 
-  const { shufflePreset, shuffleEnabled, shuffleActive, nextPreset } =
-    useWallpaperShuffle(tweaks);
+  const showCommands = () => {
+    closeOthers("commands");
+    setMobileNavOpen(false);
+    setCommands(true);
+  };
+  const showServices = (source?: IconView) => {
+    if (import.meta.env.MODE !== "demo" && !canUseServices(me)) return;
+    closeOthers("services");
+    setMobileNavOpen(false);
+    setServiceView({ source });
+  };
+
+  const showLaunchpad = () => {
+    closeOthers("launchpad");
+    setMobileNavOpen(false);
+    setLaunchpadOpen(true);
+  };
+
+  const {
+    shufflePreset,
+    shuffleEnabled,
+    shuffleActive,
+    nextPreset,
+    onReady,
+    onFailed,
+  } = useWallpaperShuffle(tweaks, me?.id);
   const resolvedPinnedWallpaper = usePinnedWallpaper(tweaks);
   useColorMode(tweaks.mode);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "f") return;
-      const target = e.target as HTMLElement | null;
-      if (target?.closest("input, textarea, [contenteditable='true']")) return;
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.isComposing || e.repeat || document.querySelector("[role=dialog]"))
+      return;
+    if (
+      me &&
+      !isGuest &&
+      e.code === "KeyK" &&
+      !e.shiftKey &&
+      (e.altKey || e.ctrlKey || e.metaKey) &&
+      !(e.target as HTMLElement | null)?.closest(
+        "input,textarea,[contenteditable='true']",
+      )
+    ) {
       e.preventDefault();
-      closeOthers("iconSearch");
-      setIconSearchOpen(true);
-    };
+      showCommands();
+      return;
+    }
+    if (adminOpen) return;
+    if (
+      e.code === "KeyL" &&
+      e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      !(e.target as HTMLElement | null)?.closest(
+        "input, textarea, [contenteditable='true']",
+      )
+    ) {
+      e.preventDefault();
+      showLaunchpad();
+      return;
+    }
+    if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "f") return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("input, textarea, [contenteditable='true']")) return;
+    e.preventDefault();
+    closeOthers("iconSearch");
+    setIconSearchOpen(true);
+  });
+  useEffect(() => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -202,8 +331,7 @@ export const Shell = ({
   const theme = tweaks.theme || "dawn";
   const configuredWallpaperUrl = tweaks.wallpaperUrl as string | undefined;
   const configuredWallpaperPosterUrl = tweaks.wallpaperPosterUrl as
-    | string
-    | undefined;
+    string | undefined;
 
   useEffect(() => {
     if (!resolvedPinnedWallpaper) return;
@@ -251,90 +379,20 @@ export const Shell = ({
   const sidebarGap = Math.max(2, Math.min(18, Number(tweaks.sidebarGap) || 6));
   const sidebarBgMode = wallpaperUrl ? "wallpaper" : "theme";
 
-  // UX-27: 跨分类移动元素到目标分类顶部，并把目标分类其余元素的 sortOrder 重排。
-  // 抽成具名函数交给 useNavDnd —— 它在松手命中分类 droppable 时调用本函数。
-  const moveGroupItemToTop = async (
-    itemType: "icon" | "widget",
-    itemId: string,
-    targetGroupId: string,
-  ) => {
-    if (itemType === "icon") {
-      await updateIcon(itemId, { groupId: targetGroupId });
-    } else if (itemType === "widget") {
-      await updateWidget(itemId, { groupId: targetGroupId });
-    }
-    const tWidgets = workspace.widgets.filter(
-      (w) => w.groupId === targetGroupId && w.id !== itemId,
-    );
-    const tIcons = workspace.icons.filter(
-      (i) => i.groupId === targetGroupId && i.id !== itemId,
-    );
-    const combined = [
-      ...tWidgets.map((w) => ({
-        type: "widget" as const,
-        id: w.id,
-        sortOrder: w.sortOrder,
-        gridX: w.gridX,
-        gridY: w.gridY,
-      })),
-      ...tIcons.map((i) => ({
-        type: "icon" as const,
-        id: i.id,
-        sortOrder: i.sortOrder,
-        gridX: i.gridX,
-        gridY: i.gridY,
-      })),
-    ].sort((a, b) => a.sortOrder - b.sortOrder);
-    combined.unshift({
-      type: itemType,
-      id: itemId,
-      sortOrder: 0,
-      gridX: null,
-      gridY: null,
-    });
-    reorderGroupItems(
-      targetGroupId,
-      combined.map((x) => ({ id: x.id, type: x.type, x: x.gridX, y: x.gridY })),
-    );
-  };
-
-  // 统一的拖拽协调(分类内排序 / 文件夹合并 / 跨分类移动)——与侧边栏共处同一 <DndContext>。
   const navDnd = useNavDnd({
     activeGroup,
+    setActiveGroup,
+    canEditGroup,
+    openedFolder: savedFolder,
+    setOpenedFolder,
     icons: workspace.icons,
     widgets: workspace.widgets,
     onReorderGroupItems: reorderGroupItems,
-    onMergeIcon: mergeIcon,
-    onMoveGroupItem: async (itemType, itemId, targetGroupId) => {
-      // 落地后切到目标分类(与原行为一致：图标移动后视图跟到目标分类)。
-      setActiveGroup(targetGroupId);
-      await moveGroupItemToTop(itemType, itemId, targetGroupId);
-    },
-    groupName: (gid) => workspace.groups.find((g) => g.id === gid)?.name,
+    onReorderFolderItems: reorderFolderItems,
+    onDropItem: dropItem,
   });
 
-  if (adminOpen) {
-    // Admin shell is the largest split chunk; show a minimal full-screen
-    // placeholder while it loads instead of a layout flash.
-    return (
-      <Suspense
-        fallback={
-          <div className="nh-boot">
-            <div className="nh-boot-spinner" />
-            <div className="nh-boot-text">正在加载管理后台 …</div>
-          </div>
-        }
-      >
-        <AdminShell
-          onClose={() => {
-            setAdminOpen(false);
-            setAdminInitialTab(undefined);
-          }}
-          initialTab={adminInitialTab}
-        />
-      </Suspense>
-    );
-  }
+  const { openedFolder } = navDnd;
 
   const onAvatarClick = () => {
     if (isGuest) onRequestLogin();
@@ -350,13 +408,23 @@ export const Shell = ({
   };
 
   const randomWallpaper = async () => {
+    if (import.meta.env.MODE === "demo" && isGuest) {
+      const current = shuffleActive ? shufflePreset?.id : tweaks.wallpaperId;
+      const index = BUILTIN_MOTION_PRESETS.findIndex(
+        (preset) => preset.id === current,
+      );
+      const next =
+        BUILTIN_MOTION_PRESETS[(index + 1) % BUILTIN_MOTION_PRESETS.length];
+      updateTweaks({ ...buildWallpaperTweaks(next), wallpaperShuffle: false });
+      return;
+    }
     if (isChangingWallpaper) return;
     setIsChangingWallpaper(true);
     try {
       if (shuffleEnabled) {
         const ok = await nextPreset();
-        if (ok) toast.success("已切换到新壁纸", { id: "wallpaper-switch" });
-        else toast.error("下一张壁纸还没准备好", { id: "wallpaper-switch" });
+        if (!ok)
+          toast.error("下一张壁纸还没准备好", { id: "wallpaper-switch" });
       } else {
         await updateTweaks({
           wallpaperShuffle: true,
@@ -375,6 +443,7 @@ export const Shell = ({
       setOpenedFolder(ic);
       return;
     }
+    if (safeHttpUrl(ic.url)) activity.record(ic.id);
     if (ic.iframePreview && ic.url && ic.url !== "#") {
       closeOthers("iframe");
       setIframePreviewIcon(ic);
@@ -386,10 +455,80 @@ export const Shell = ({
     }
   };
 
+  const openShortcut = (ic: IconView) => {
+    if (tweaks.iconOpen === "current" && !ic.iframePreview) {
+      const safe = safeHttpUrl(ic.url);
+      if (safe) {
+        activity.record(ic.id);
+        window.location.assign(safe);
+      }
+      return;
+    }
+    openIcon(ic);
+  };
+
   // Context-menu builders live in Shell.menus.tsx; this bag is the only thing
   // they need from Shell. Keeping the dep list explicit here makes it obvious
   // when a menu starts depending on new state.
+  const palette = commands && me && !isGuest && (
+    <ModalSuspense>
+      <Commands
+        close={() => setCommands(false)}
+        visit={(icon) => {
+          setAdminOpen(false);
+          openShortcut(icon);
+        }}
+        center={(dest) => {
+          setAdminOpen(false);
+          setServiceView(dest);
+        }}
+        launch={() => {
+          setAdminOpen(false);
+          showLaunchpad();
+        }}
+        preferences={() => {
+          setAdminOpen(false);
+          setTweaksOpen(true);
+        }}
+        admin={() => setAdminOpen(true)}
+      />
+    </ModalSuspense>
+  );
+
+  if (adminOpen) {
+    // Admin shell is the largest split chunk; show a minimal full-screen
+    // placeholder while it loads instead of a layout flash.
+    return (
+      <Suspense
+        fallback={
+          <div className="nh-boot">
+            <div className="nh-boot-spinner" />
+            <div className="nh-boot-text">正在加载管理后台 …</div>
+          </div>
+        }
+      >
+        {palette}
+        <AdminShell
+          onClose={() => {
+            setAdminOpen(false);
+            setAdminInitialTab(undefined);
+          }}
+          initialTab={adminInitialTab}
+        />
+      </Suspense>
+    );
+  }
+
   const menuCtx: ShellMenuCtx = {
+    tools: (mode, id) => setTools({ mode, id }),
+    pinned,
+    recordVisit: activity.record,
+    dockEnabled,
+    showLaunchpad,
+    showServices,
+    servicesAllowed: canUseServices(me),
+    showCommands,
+    pin,
     isGuest,
     activeGroup,
     groups: workspace.groups,
@@ -422,6 +561,7 @@ export const Shell = ({
       if (v) closeOthers("addCat");
       setAddCatOpen(v);
     },
+    dropItem,
     updateIcon,
     deleteIcon,
     updateWidget,
@@ -435,7 +575,6 @@ export const Shell = ({
     buildTileCtx(menuCtx, e, item);
   const groupCtx = (e: React.MouseEvent, groupId: string) =>
     buildGroupCtx(menuCtx, e, groupId);
-  const sideCtx = (e: React.MouseEvent) => buildSideCtx(menuCtx, e);
 
   return (
     <WidgetSetupProvider
@@ -448,11 +587,19 @@ export const Shell = ({
         setAddIconOpen(true);
       }}
     >
+      <DesktopContextMenu ctx={menuCtx} />
       <Background
         theme={theme}
         wallpaperUrl={wallpaperUrl}
         wallpaperMediaType={wallpaperMediaType}
-        wallpaperPosterUrl={wallpaperPosterUrl}
+        wallpaperPosterUrl={previewUrl(
+          shuffleActive ? shufflePreset?.id : tweaks.wallpaperId,
+          wallpaperUrl,
+          wallpaperPosterUrl,
+          wallpaperMediaType,
+        )}
+        onReady={shuffleActive ? onReady : undefined}
+        onFailed={shuffleActive ? onFailed : undefined}
         showWallpaper={!!wallpaperUrl}
       />
 
@@ -490,35 +637,29 @@ export const Shell = ({
         )}
       </button>
 
-      <div
-        className={`app sb-${sidebarMode} sbpos-${tweaks.sidebarPos || "left"} bgmode-${sidebarBgMode}${tweaks.hideIconName ? " hide-icon-name" : ""}${mobileNavOpen ? " mobile-nav-open" : ""}`}
-        style={{
-          fontFamily: tweaks.useSystemFont ? "system-ui" : "var(--font-main)",
-          ["--sidebar-width" as string]: `${sidebarWidth}px`,
-          ["--sidebar-gap" as string]: `${sidebarGap}px`,
-        }}
-        onContextMenu={(e) => {
-          const t = e.target as HTMLElement;
-          if (t.closest("input, textarea, [contenteditable='true']")) return;
-          e.preventDefault();
-          blankCtx(e);
-        }}
+      <DndContext
+        accessibility={navDnd.accessibility}
+        autoScroll={false}
+        sensors={navDnd.sensors}
+        collisionDetection={navDnd.collisionDetection}
+        onDragStart={navDnd.onDragStart}
+        onDragMove={navDnd.onDragMove}
+        onDragEnd={navDnd.onDragEnd}
+        onDragCancel={navDnd.onDragCancel}
       >
         <div
-          className="mobile-nav-backdrop"
-          onClick={() => setMobileNavOpen(false)}
-          aria-hidden="true"
-        />
-        {/* UX-27: 单一 <DndContext> 同时覆盖侧边栏与网格 —— 分类内排序、文件夹合并、
-            跨分类移动都在此完成。侧边栏分类按钮是真正的 @dnd-kit droppable。 */}
-        <DndContext
-          sensors={navDnd.sensors}
-          collisionDetection={navDnd.collisionDetection}
-          onDragStart={navDnd.onDragStart}
-          onDragMove={navDnd.onDragMove}
-          onDragEnd={navDnd.onDragEnd}
-          onDragCancel={navDnd.onDragCancel}
+          className={`app sb-${sidebarMode} sbpos-${tweaks.sidebarPos || "left"} bgmode-${sidebarBgMode}${tweaks.hideIconName ? " hide-icon-name" : ""}${mobileNavOpen ? " mobile-nav-open" : ""}`}
+          style={{
+            fontFamily: tweaks.useSystemFont ? "system-ui" : "var(--font-main)",
+            ["--sidebar-width" as string]: `${sidebarWidth}px`,
+            ["--sidebar-gap" as string]: `${sidebarGap}px`,
+          }}
         >
+          <div
+            className="mobile-nav-backdrop"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
           <Sidebar
             groups={workspace.groups}
             activeGroup={activeGroup}
@@ -529,202 +670,204 @@ export const Shell = ({
             }}
             user={me}
             onAvatar={onAvatarClick}
+            showLaunchpad={showLaunchpad}
+            showServices={() => showServices()}
             sidebarMode={sidebarMode}
             onContext={groupCtx}
-            onSideContext={sideCtx}
             onAddCategory={() => {
               closeOthers("addCat");
               setAddCatOpen(true);
             }}
             onReorderGroup={reorderGroup}
-            onDropItemToGroup={(itemType, itemId, groupId) => {
-              if (itemType === "icon") {
-                updateIcon(itemId, { groupId });
-              } else if (itemType === "widget") {
-                updateWidget(itemId, { groupId });
-              }
-              setActiveGroup(groupId);
-            }}
             dndActiveItemId={navDnd.activeId}
           />
 
-          <main className="main">
-            {isGuest && (
-              <div className="guest-banner" role="status">
-                <Icon name="key" size={16} />
-                <span className="guest-banner-text">{t("guest.banner")}</span>
-                <button
-                  type="button"
-                  className="guest-banner-btn"
-                  onClick={onRequestLogin}
-                >
-                  {t("common.login")}
-                </button>
-              </div>
+          <main className={dockEnabled ? "main with-shortcuts" : "main"}>
+            {dockEnabled && (
+              <Dock
+                showLaunchpad={showLaunchpad}
+                pins={pins}
+                open={openShortcut}
+                sites={sites}
+                activity={activity}
+                pin={pin}
+                changePins={(ids) => updateTweaks({ dockIds: ids })}
+                hideDock={() => updateTweaks({ dockEnabled: false })}
+                openCtx={openCtx}
+              />
             )}
-            <NavView
-              activeGroup={activeGroup}
-              groups={workspace.groups}
-              icons={workspace.icons}
-              widgets={workspace.widgets}
-              tweaks={{
-                ...tweaks,
-                hideAddIcon:
-                  tweaks.hideAddIcon || isGuest || !canEditGroup(activeGroup),
-              }}
-              setActiveGroup={setActiveGroup}
-              onOpenIcon={(_e, ic) => openIcon(ic)}
-              onCtxTile={tileCtx}
-              onAddClick={(e) => {
-                if (isGuest || !canEditGroup(activeGroup)) return;
-                const x = e.clientX;
-                const y = e.clientY;
-                openCtx(x, y, [
-                  {
-                    icon: "grid",
-                    label: "添加小组件...",
-                    onClick: () => {
-                      closeOthers("catalog");
-                      setCatalogOpen(true);
+            <RecordDockVisit value={activity.record}>
+              <NavView
+                activeGroup={activeGroup}
+                groups={workspace.groups}
+                icons={workspace.icons}
+                widgets={workspace.widgets}
+                tweaks={{
+                  ...tweaks,
+                  hideAddIcon:
+                    tweaks.hideAddIcon || isGuest || !canEditGroup(activeGroup),
+                }}
+                setActiveGroup={setActiveGroup}
+                onOpenIcon={(_e, ic) => openIcon(ic)}
+                onCtxTile={tileCtx}
+                onAddClick={(e) => {
+                  if (isGuest || !canEditGroup(activeGroup)) return;
+                  const x = e.clientX;
+                  const y = e.clientY;
+                  openCtx(x, y, [
+                    {
+                      icon: "grid",
+                      label: "添加小组件...",
+                      onClick: () => {
+                        closeOthers("catalog");
+                        setCatalogOpen(true);
+                      },
                     },
-                  },
-                  {
-                    icon: "plus",
-                    label: "添加图标",
-                    onClick: () => {
-                      closeOthers("addIcon");
-                      setAddIconOpen(true);
+                    {
+                      icon: "plus",
+                      label: "添加图标",
+                      onClick: () => {
+                        closeOthers("addIcon");
+                        setAddIconOpen(true);
+                      },
                     },
-                  },
-                ]);
-              }}
-              onExpandWidget={(w) => {
-                closeOthers("widgetDetail");
-                setDetailWidgetId(w.id);
-              }}
-              onExtractFolderItem={extractFolderItem}
-              editable={!isGuest && canEditGroup(activeGroup)}
-              onAddCategory={() => {
-                closeOthers("addCat");
-                setAddCatOpen(true);
-              }}
-              onAddIcon={() => {
-                closeOthers("addIcon");
-                setAddIconOpen(true);
-              }}
-              dnd={navDnd}
-            />
+                  ]);
+                }}
+                onExpandWidget={(w) => {
+                  closeOthers("widgetDetail");
+                  setDetailWidgetId(w.id);
+                }}
+                editable={!isGuest && canEditGroup(activeGroup)}
+                onAddCategory={() => {
+                  closeOthers("addCat");
+                  setAddCatOpen(true);
+                }}
+                onAddIcon={() => {
+                  closeOthers("addIcon");
+                  setAddIconOpen(true);
+                }}
+                dnd={navDnd}
+              />
+            </RecordDockVisit>
           </main>
-        </DndContext>
-      </div>
+        </div>
 
-      {catalogOpen && (
-        <ModalSuspense>
-          <WidgetCatalogModal
-            groups={workspace.groups}
-            defaultGroupId={activeGroup}
-            onClose={() => setCatalogOpen(false)}
-            onAdd={(groupId, widgetId, span) => {
-              void addWidget(groupId, widgetId, span);
-              setCatalogOpen(false);
-            }}
-          />
-        </ModalSuspense>
-      )}
+        {catalogOpen && (
+          <ModalSuspense>
+            <WidgetCatalogModal
+              groups={workspace.groups}
+              defaultGroupId={activeGroup}
+              onClose={() => setCatalogOpen(false)}
+              onAdd={(groupId, widgetId, span) => {
+                void addWidget(groupId, widgetId, span);
+                setCatalogOpen(false);
+              }}
+            />
+          </ModalSuspense>
+        )}
 
-      {openedFolder && (
-        <ModalSuspense>
-          <FolderOverlay
-            folder={openedFolder}
-            onClose={() => setOpenedFolder(null)}
-            onExtract={(itemId) => {
-              extractFolderItem(openedFolder.id, itemId);
-            }}
-            onRename={
-              canEditGroup(openedFolder.groupId)
-                ? (newName) => {
-                    if (
-                      newName.trim() &&
-                      newName.trim() !== openedFolder.name
-                    ) {
-                      updateIcon(openedFolder.id, { name: newName.trim() });
-                      setOpenedFolder({
-                        ...openedFolder,
-                        name: newName.trim(),
-                      });
-                    }
+        {openedFolder && (
+          <ModalSuspense>
+            <RecordDockVisit value={activity.record}>
+              <FolderOverlay
+                folder={openedFolder}
+                onClose={() => setOpenedFolder(null)}
+                dnd={navDnd}
+                onRename={
+                  canEditGroup(openedFolder.groupId)
+                    ? (newName) => {
+                        if (
+                          newName.trim() &&
+                          newName.trim() !== openedFolder.name
+                        ) {
+                          updateIcon(openedFolder.id, { name: newName.trim() });
+                          setOpenedFolder({
+                            ...openedFolder,
+                            name: newName.trim(),
+                          });
+                        }
+                      }
+                    : undefined
+                }
+                onItemContext={(e, item) => {
+                  const x = e.clientX;
+                  const y = e.clientY;
+                  const editable = canEditGroup(openedFolder.groupId);
+                  const items: CtxItem[] = [];
+                  if (item.url && item.url !== "#") {
+                    items.push({
+                      icon: "arrow-right",
+                      label: "当前页面打开",
+                      onClick: () => {
+                        const safe = safeHttpUrl(item.url);
+                        if (safe) {
+                          activity.record(item.id);
+                          window.location.href = safe;
+                        }
+                      },
+                    });
+                    items.push({
+                      icon: "external",
+                      label: "新标签页打开",
+                      onClick: () => {
+                        const safe = safeHttpUrl(item.url);
+                        if (safe) {
+                          activity.record(item.id);
+                          window.open(safe, "_blank", "noopener,noreferrer");
+                        }
+                      },
+                    });
                   }
-                : undefined
-            }
-            onReorder={
-              canEditGroup(openedFolder.groupId)
-                ? (order) => {
-                    void reorderFolderItems(openedFolder.id, order);
+                  if (editable) {
+                    if (items.length > 0) items.push({ divider: true });
+                    items.push({
+                      icon: "edit",
+                      label: "编辑图标",
+                      onClick: () => {
+                        closeOthers("addIcon");
+                        setEditingParent(openedFolder.id);
+                        setAddIconOpen(childAsIcon(item, openedFolder.groupId));
+                      },
+                    });
+                    items.push({
+                      icon: "trash",
+                      label: "删除图标",
+                      danger: true,
+                      onClick: async () => {
+                        if (
+                          await confirmDialog(
+                            `删除"${item.name}"?`,
+                            undefined,
+                            {
+                              danger: true,
+                            },
+                          )
+                        )
+                          void changeFolderItem(openedFolder.id, item.id);
+                      },
+                    });
+                    items.push({ divider: true });
+                    items.push({
+                      icon: "move",
+                      label: "从文件夹取出",
+                      onClick: () => {
+                        dropItem({
+                          kind: "folder-item",
+                          id: item.id,
+                          sourceFolderId: openedFolder.id,
+                          sourceGroupId: openedFolder.groupId,
+                          targetGroupId: openedFolder.groupId,
+                        });
+                      },
+                    });
                   }
-                : undefined
-            }
-            onItemContext={(e, item) => {
-              const x = e.clientX;
-              const y = e.clientY;
-              const editable = canEditGroup(openedFolder.groupId);
-              const items: CtxItem[] = [];
-              if (item.url && item.url !== "#") {
-                items.push({
-                  icon: "arrow-right",
-                  label: "当前页面打开",
-                  onClick: () => {
-                    const safe = safeHttpUrl(item.url);
-                    if (safe) window.location.href = safe;
-                  },
-                });
-                items.push({
-                  icon: "external",
-                  label: "新标签页打开",
-                  onClick: () => {
-                    const safe = safeHttpUrl(item.url);
-                    if (safe)
-                      window.open(safe, "_blank", "noopener,noreferrer");
-                  },
-                });
-              }
-              if (editable) {
-                if (items.length > 0) items.push({ divider: true });
-                items.push({
-                  icon: "edit",
-                  label: "编辑图标",
-                  onClick: () => {
-                    closeOthers("addIcon");
-                    setAddIconOpen(item as IconView);
-                  },
-                });
-                items.push({
-                  icon: "trash",
-                  label: "删除图标",
-                  danger: true,
-                  onClick: async () => {
-                    if (
-                      await confirmDialog(`删除"${item.name}"?`, undefined, {
-                        danger: true,
-                      })
-                    )
-                      void deleteIcon(item.id);
-                  },
-                });
-                items.push({ divider: true });
-                items.push({
-                  icon: "move",
-                  label: "从文件夹取出",
-                  onClick: () => {
-                    extractFolderItem(openedFolder.id, item.id);
-                  },
-                });
-              }
-              if (items.length > 0) openCtx(x, y, items);
-            }}
-          />
-        </ModalSuspense>
-      )}
-
+                  if (items.length > 0) openCtx(x, y, items);
+                }}
+              />
+            </RecordDockVisit>
+          </ModalSuspense>
+        )}
+      </DndContext>
       {editingWidget && (
         <ModalSuspense>
           <WidgetEditModal
@@ -773,6 +916,38 @@ export const Shell = ({
         </ModalSuspense>
       )}
 
+      {palette}
+      {serviceView && DemoServices && (
+        <ModalSuspense>
+          <DemoServices onClose={() => setServiceView(null)} />
+        </ModalSuspense>
+      )}
+      {serviceView && me && !isGuest && canUseServices(me) && (
+        <ModalSuspense>
+          <ServiceCenter
+            key={me.id}
+            {...serviceView}
+            onCommands={showCommands}
+            onClose={() => setServiceView(null)}
+          />
+        </ModalSuspense>
+      )}
+      {launchpadOpen && (
+        <ModalSuspense>
+          <Launchpad
+            icons={workspace.icons}
+            groups={workspace.groups}
+            tweaks={tweaks}
+            updateTweaks={updateTweaks}
+            onClose={() => setLaunchpadOpen(false)}
+            onOpen={openShortcut}
+            pinned={pinned}
+            onPin={pin}
+            onLocate={setActiveGroup}
+          />
+        </ModalSuspense>
+      )}
+
       {iconSearchOpen && (
         <ModalSuspense>
           <IconSearchOverlay
@@ -796,6 +971,10 @@ export const Shell = ({
 
       {userMenuOpen && me && (
         <UserMenu
+          onOrganize={() => {
+            setUserMenuOpen(false);
+            setTools({ mode: canEditGroup(activeGroup) ? "batch" : "starter" });
+          }}
           user={me}
           onClose={() => setUserMenuOpen(false)}
           onContextMenu={blankCtx}
@@ -823,6 +1002,11 @@ export const Shell = ({
         />
       )}
 
+      {tools && (
+        <Suspense fallback={null}>
+          <DesktopTools {...tools} onClose={() => setTools(null)} />
+        </Suspense>
+      )}
       {ctxMenu && (
         <ContextMenu
           x={ctxMenu.x}
@@ -856,13 +1040,40 @@ export const Shell = ({
           <AddIconModal
             groups={workspace.groups}
             defaultGroupId={activeGroup}
-            onClose={() => setAddIconOpen(false)}
+            folderItem={!!editingParent}
+            onClose={() => {
+              setEditingParent(null);
+              setAddIconOpen(false);
+            }}
             initialIcon={
               typeof addIconOpen === "object" ? addIconOpen : undefined
             }
             onSave={async (body) => {
               if (typeof addIconOpen === "object" && addIconOpen.id) {
-                await updateIcon(addIconOpen.id, body);
+                if (editingParent) {
+                  const {
+                    name,
+                    url,
+                    letter,
+                    color,
+                    imageUrl,
+                    imageStyle,
+                    imageRadius,
+                  } = body;
+                  if (
+                    !(await changeFolderItem(editingParent, addIconOpen.id, {
+                      name,
+                      url,
+                      letter,
+                      color,
+                      imageUrl,
+                      imageStyle,
+                      imageRadius,
+                    }))
+                  )
+                    return;
+                  setEditingParent(null);
+                } else await updateIcon(addIconOpen.id, body);
                 setAddIconOpen(false);
               } else {
                 const created = await addIcon(body);
@@ -877,3 +1088,36 @@ export const Shell = ({
     </WidgetSetupProvider>
   );
 };
+
+// Desktop and sidebar menus are fallbacks for unhandled contextmenu events.
+// Native controls and child menus keep priority, including Shift+F10.
+function DesktopContextMenu({ ctx }: { ctx: ShellMenuCtx }) {
+  const onMenu = useEffectEvent((event: MouseEvent) => {
+    const target = event.target;
+    if (
+      event.defaultPrevented ||
+      !(target instanceof Element) ||
+      !target.closest(".app") ||
+      target.closest("input, textarea, [contenteditable='true']")
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (target.closest(".sidebar-launchpad")) {
+      ctx.openCtx(event.clientX, event.clientY, [
+        {
+          label: "打开启动器",
+          icon: "grid",
+          onClick: ctx.showLaunchpad,
+          shortcut: "Alt L",
+        },
+      ]);
+    } else if (target.closest(".sidebar")) buildSideCtx(ctx, event);
+    else buildBlankCtx(ctx, event);
+  });
+  useEffect(() => {
+    document.addEventListener("contextmenu", onMenu);
+    return () => document.removeEventListener("contextmenu", onMenu);
+  }, []);
+  return null;
+}

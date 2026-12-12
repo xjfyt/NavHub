@@ -1,3 +1,4 @@
+import { friendlyUiError } from "../widgets/widgetErrors";
 import React from "react";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
@@ -30,8 +31,8 @@ export const ProfileModal = ({ onClose }: { onClose: () => void }) => {
       const url = new URL(res.url, window.location.origin).toString();
       await updateMe({ avatarUrl: url });
       toast.success("头像更新成功");
-    } catch (err: any) {
-      toast.error("头像上传失败：" + err.message);
+    } catch (err) {
+      toast.error(friendlyUiError(err, "头像上传失败"));
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -40,7 +41,10 @@ export const ProfileModal = ({ onClose }: { onClose: () => void }) => {
 
   return (
     <>
-      <div
+      <button
+        type="button"
+        aria-label="关闭个人资料"
+        tabIndex={-1}
         className="tweaks-backdrop"
         onClick={onClose}
         style={{ zIndex: 10000 }}

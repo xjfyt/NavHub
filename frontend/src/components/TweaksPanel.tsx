@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useWorkspace } from "../hooks/useWorkspace";
 import { DocumentModal, TermsContent, PrivacyContent } from "./DocumentModal";
+import { Modal, ModalClose } from "./Modal";
 import { api } from "../api";
 import type {
   UserMessage,
@@ -15,7 +16,13 @@ import { NotifySection } from "./tweaks/NotifySection";
 import { AboutSection } from "./tweaks/AboutSection";
 import { SearchSection } from "./tweaks/SearchSection";
 
-export const TweaksPanel = ({ onClose, onOpenWallpaperLibrary }: { onClose: () => void; onOpenWallpaperLibrary?: () => void }) => {
+export const TweaksPanel = ({
+  onClose,
+  onOpenWallpaperLibrary,
+}: {
+  onClose: () => void;
+  onOpenWallpaperLibrary?: () => void;
+}) => {
   const {
     me,
     workspace,
@@ -50,18 +57,18 @@ export const TweaksPanel = ({ onClose, onOpenWallpaperLibrary }: { onClose: () =
   const [detailWallpaper, setDetailWallpaper] =
     useState<RemoteWallpaperItem | null>(null);
 
-  const set = (k: string, v: any) => {
+  const set = (k: string, v: unknown) => {
     updateTweaks({ [k]: v });
-    if (k === "glass")
+    if (k === "glass" && typeof v === "number")
       document.documentElement.style.setProperty("--glass-blur", v + "px");
   };
 
   useEffect(() => {
-    if (activeNav !== "wallpaper") return;
+    if (activeNav !== "wallpaper" || import.meta.env.MODE === "demo") return;
     let alive = true;
-    setRemoteWallpapersLoading(true);
     const delay = wallpaperSearch ? 300 : 0;
     const timer = setTimeout(() => {
+      setRemoteWallpapersLoading(true);
       api
         .wallpapers({
           limit: 24,
@@ -97,7 +104,7 @@ export const TweaksPanel = ({ onClose, onOpenWallpaperLibrary }: { onClose: () =
   ]);
 
   useEffect(() => {
-    if (activeNav !== "wallpaper") return;
+    if (activeNav !== "wallpaper" || import.meta.env.MODE === "demo") return;
     let alive = true;
     api
       .wallpaperSourcesPublic()
@@ -115,7 +122,6 @@ export const TweaksPanel = ({ onClose, onOpenWallpaperLibrary }: { onClose: () =
   useEffect(() => {
     if (activeNav !== "notify" || !me) return;
     let alive = true;
-    setMessagesLoading(true);
     api
       .messages()
       .then((rows) => {
@@ -131,14 +137,6 @@ export const TweaksPanel = ({ onClose, onOpenWallpaperLibrary }: { onClose: () =
       alive = false;
     };
   }, [activeNav, me]);
-
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [onClose]);
 
   let content = null;
   if (activeNav === "general")
@@ -202,8 +200,15 @@ export const TweaksPanel = ({ onClose, onOpenWallpaperLibrary }: { onClose: () =
   const userName = me?.displayName || me?.username || "访客";
 
   return (
-    <div className="tw-overlay" onClick={onClose}>
-      <div className="tw-modal" onClick={(e) => e.stopPropagation()}>
+    <>
+      <Modal
+        overlayClassName="tw-overlay"
+        className="tw-modal"
+        title="设置"
+        onClose={onClose}
+        closeOnEsc={!docModal && !detailWallpaper}
+        trapFocus={!docModal && !detailWallpaper}
+      >
         {/* Left nav */}
         <aside className="tw-nav">
           <div className="tw-nav-user">
@@ -240,6 +245,8 @@ export const TweaksPanel = ({ onClose, onOpenWallpaperLibrary }: { onClose: () =
                   "tw-nav-item" + (activeNav === it.id ? " active" : "")
                 }
                 onClick={() => {
+                  if (it.id === "notify" && activeNav !== it.id && me)
+                    setMessagesLoading(true);
                   setActiveNav(it.id);
                   setSub(null);
                 }}
@@ -274,7 +281,7 @@ export const TweaksPanel = ({ onClose, onOpenWallpaperLibrary }: { onClose: () =
         </aside>
         {/* Right content */}
         <main className="tw-main">
-          <button className="tw-close" onClick={onClose} aria-label="关闭">
+          <ModalClose className="tw-close" aria-label="关闭">
             <svg width="14" height="14" viewBox="0 0 14 14">
               <path
                 d="M3 3L11 11M11 3L3 11"
@@ -283,10 +290,10 @@ export const TweaksPanel = ({ onClose, onOpenWallpaperLibrary }: { onClose: () =
                 strokeLinecap="round"
               />
             </svg>
-          </button>
+          </ModalClose>
           {content}
         </main>
-      </div>
+      </Modal>
 
       {docModal === "terms" && (
         <DocumentModal
@@ -302,6 +309,6 @@ export const TweaksPanel = ({ onClose, onOpenWallpaperLibrary }: { onClose: () =
           onClose={() => setDocModal(null)}
         />
       )}
-    </div>
+    </>
   );
 };

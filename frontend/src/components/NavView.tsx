@@ -1,44 +1,20 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { DragOverlay } from "@dnd-kit/core";
-import {
-  SortableContext,
-  rectSortingStrategy,
-  useSortable,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import React, { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { DragOverlay, useDraggable } from "@dnd-kit/core";
+import { createPortal } from "react-dom";
+import { useGridMotion, prefersStill } from "../hooks/useGridMotion";
+import "./navMotion.css";
+import { useDesktopMotion } from "../hooks/useDesktopMotion";
 import { GroupView, IconView, Tweaks, WidgetView } from "../types";
 import { IconTile } from "./IconTile";
 import { Icon } from "./Icon";
 import { pickEmptyState } from "../utils/emptyState";
 import { shouldUseContentVisibility } from "../utils/navVirtualization";
-import {
-  shouldShowDragHint,
-  readDragHintDismissed,
-  persistDragHintDismissed,
-} from "../utils/dragHint";
 import { WIDGET_REGISTRY } from "../widgets";
 import { useI18n } from "../i18n";
 import type { NavGridItem, UseNavDndResult } from "../hooks/useNavDnd";
 
-// =================================================================
-// NavView：分类下的 icon / widget 网格（展示层）。
-//
-// 设计原则：
-//  • 使用原生 CSS Grid (auto-flow: row dense)；每个元素只通过 sortOrder 决定顺序，
-//    位置由浏览器自动计算，不再保存 gridX/gridY。
-//  • 搜索条等 floatingBar 小组件单独渲染在网格之上，不参与排序、不可拖。
-//  • 拖拽用 @dnd-kit/sortable；松手只更新 sortOrder。
-//  • UX-27：跨分类移动、分类内排序、文件夹合并统一在一个 <DndContext> 内完成。
-//    DndContext 提升到 Shell 层(同时覆盖侧边栏)，拖拽协调逻辑见 hooks/useNavDnd。
-//    NavView 只负责渲染 SortableContext / 网格 / DragOverlay。
-// =================================================================
-
+// The grid is always in its projected DOM order. The motion layer only
+// animates the visual difference and never changes the hit geometry.
 export const NavView = ({
   activeGroup,
   groups,
@@ -50,7 +26,6 @@ export const NavView = ({
   onCtxTile,
   onAddClick,
   onExpandWidget,
-  onExtractFolderItem,
   editable = false,
   onAddCategory,
   onAddIcon,
@@ -69,7 +44,6 @@ export const NavView = ({
   onCtxTile: (e: React.MouseEvent, item: IconView | WidgetView) => void;
   onAddClick: (e: React.MouseEvent) => void;
   onExpandWidget?: (w: WidgetView) => void;
-  onExtractFolderItem?: (folderId: string, itemId: string) => void;
   /** 当前用户能否在当前分类做写操作(非访客 + 分类可编辑)。决定空状态是否给「添加」入口。 */
   editable?: boolean;
   /** 打开「新建分类」弹窗(空工作区时引导)。 */
@@ -81,35 +55,12 @@ export const NavView = ({
 }) => {
   const { t } = useI18n();
   const { gridItems, activeItem } = dnd;
-  const [slideDir, setSlideDir] = useState(0);
-  const [newIconIds, setNewIconIds] = useState<Set<string>>(new Set());
-  // UX-19: 拖拽手势首次引导是否已被用户关闭(持久化在 localStorage)。初值从 localStorage 读。
-  const [dragHintDismissed, setDragHintDismissed] = useState(() =>
-    readDragHintDismissed(),
+  const gridRef = useGridMotion(
+    dnd.desktop,
+    gridItems,
+    activeGroup,
+    dnd.activeId,
   );
-  const dismissDragHint = () => {
-    setDragHintDismissed(true);
-    persistDragHintDismissed();
-  };
-  const contentRef = useRef<HTMLDivElement>(null);
-  const prevActiveGroupRef = useRef<string | null>(null);
-  const slideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const prevIconIdsRef = useRef<Set<string>>(new Set());
-
-  // ----- 切换分类的滑入动画 -----
-  useEffect(() => {
-    const prevId = prevActiveGroupRef.current;
-    prevActiveGroupRef.current = activeGroup;
-    if (prevId === null || prevId === activeGroup) return;
-    const prevIdx = groups.findIndex((g) => g.id === prevId);
-    const nextIdx = groups.findIndex((g) => g.id === activeGroup);
-    if (prevIdx === -1 || nextIdx === -1) return;
-    const dir = nextIdx > prevIdx ? 1 : -1;
-    if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
-    setSlideDir(dir);
-    slideTimerRef.current = setTimeout(() => setSlideDir(0), 380);
-  }, [activeGroup, groups]);
-
   // ----- 滚轮翻页 -----
   const wheelLockRef = useRef(0);
   const wheelAccumRef = useRef(0);
@@ -117,7 +68,7 @@ export const NavView = ({
   // 触控板惯性滑动在到达边缘的瞬间仍会持续发事件，没有冷却就会立刻跨页。
   const lastNativeScrollRef = useRef(0);
   const onWheel = (e: React.WheelEvent) => {
-    if (tweaks.wheelPage === false) return;
+    if (dnd.isDragging || tweaks.wheelPage === false) return;
     const ay = Math.abs(e.deltaY),
       ax = Math.abs(e.deltaX);
     if (ay < ax) return;
@@ -171,20 +122,12 @@ export const NavView = ({
     [widgets, activeGroup],
   );
 
-  // 新增图标的 pop-in 动画
-  useEffect(() => {
-    const currentIds = new Set(currentIcons.map((i) => i.id));
-    const added: string[] = [];
-    currentIds.forEach((id) => {
-      if (!prevIconIdsRef.current.has(id)) added.push(id);
-    });
-    prevIconIdsRef.current = currentIds;
-    if (added.length === 0) return;
-    setNewIconIds(new Set(added));
-    const t = setTimeout(() => setNewIconIds(new Set()), 400);
-    return () => clearTimeout(t);
-  }, [currentIcons]);
-
+  const areaRef = useDesktopMotion(
+    activeGroup,
+    groups,
+    currentIcons,
+    dnd.isDragging,
+  );
   // 拆分悬浮条小组件（独立渲染于顶部）和参与排序的网格元素。
   const floatingBars = useMemo(
     () =>
@@ -202,16 +145,14 @@ export const NavView = ({
     editable,
   });
 
-  // UX-19: 拖拽手势首次引导。只在「可编辑 + 当前分类有内容 + 用户未关闭」时显示一条可关闭的提示行。
-  const showDragHint = shouldShowDragHint({
-    editable,
-    hasContent: gridItems.length > 0,
-    dismissed: dragHintDismissed,
-  });
-
-  // PERF-7: 大分类(单元格很多)时给网格加 content-visibility 优化类，让浏览器跳过
-  // 离屏单元格的渲染/布局/绘制。DOM 元素仍在 → dnd-kit 注册、碰撞检测、合并几何、
-  // 键盘焦点顺序全部不受影响。小网格不加(切换成本无谓)。判定见 navVirtualization.ts。
+  // 大网格的离屏节点无需参与逐帧几何检测。
+  const starterGrid =
+    !editable &&
+    gridItems.length === 8 &&
+    currentIcons.length === 8 &&
+    currentIcons.every(
+      (i) => i.size === "sq" && i.imageUrl?.startsWith("/brands/"),
+    );
   const useContentVisibility = shouldUseContentVisibility(gridItems.length);
 
   // PERF-2: 把来自 Shell 的回调(onOpenIcon/onCtxTile/onExpandWidget,均为内联箭头、
@@ -219,7 +160,9 @@ export const NavView = ({
   // 这样传给每个磁贴/单元格的 handler 引用永不变,React.memo 的浅比较才真正生效——
   // 拖拽/编辑某一项时,其余项的 props 全等不变,不再重渲染。
   const handlersRef = useRef({ onOpenIcon, onCtxTile, onExpandWidget });
-  handlersRef.current = { onOpenIcon, onCtxTile, onExpandWidget };
+  useLayoutEffect(() => {
+    handlersRef.current = { onOpenIcon, onCtxTile, onExpandWidget };
+  });
   const handleOpenIcon = useCallback(
     (e: React.MouseEvent, x: IconView) =>
       handlersRef.current.onOpenIcon(e as React.MouseEvent, x),
@@ -243,7 +186,6 @@ export const NavView = ({
     <NavCellContent
       item={item}
       newTab={newTab}
-      isNew={item.kind === "icon" && newIconIds.has(item.id)}
       widgetsExpandable={widgetsExpandable}
       onOpenIcon={handleOpenIcon}
       onCtxTile={handleCtxTile}
@@ -254,43 +196,12 @@ export const NavView = ({
   return (
     <div
       className="content nav-content"
-      ref={contentRef}
       onWheel={onWheel}
-      onDragOver={(e) => {
-        if (
-          e.dataTransfer.types.includes("application/x-navhub-item") ||
-          e.dataTransfer.types.includes("application/x-folder-item")
-        ) {
-          e.preventDefault();
-        }
-      }}
-      onDrop={(e) => {
-        try {
-          const dataStr = e.dataTransfer.getData("application/x-navhub-item");
-          if (!dataStr) return;
-          const data = JSON.parse(dataStr);
-          if (
-            data.type === "folder-item" &&
-            data.folderId &&
-            onExtractFolderItem
-          ) {
-            e.preventDefault();
-            onExtractFolderItem(data.folderId, data.id);
-          }
-        } catch (err) {
-          console.error("Drop extraction error:", err);
-        }
-      }}
+      data-dragging={dnd.isDragging || undefined}
     >
       <div
-        className={
-          "nav-area" +
-          (slideDir === 1
-            ? " slide-in-up"
-            : slideDir === -1
-              ? " slide-in-down"
-              : "")
-        }
+        ref={areaRef}
+        className={"nav-area" + (starterGrid ? " starter-area" : "")}
         style={{
           maxWidth:
             tweaks.iconAreaWidth === 0 || tweaks.iconAreaWidth === undefined
@@ -312,6 +223,7 @@ export const NavView = ({
               <div
                 key={fb.id}
                 className="floating-bar-slot"
+                role="presentation"
                 data-nav-item-id={fb.id}
                 data-nav-item-type="widget"
                 onContextMenu={(e) => {
@@ -325,153 +237,150 @@ export const NavView = ({
             );
           })}
         </div>
-        {showDragHint ? (
-          <div className="nav-drag-hint" role="note">
-            <span className="nav-drag-hint-icon" aria-hidden="true">
-              <Icon name="sparkle" size={16} />
-            </span>
-            <span className="nav-drag-hint-text">
-              <span className="nav-drag-hint-tip">
-                <Icon name="grid" size={13} />
-                拖动图标可重新排序
-              </span>
-              <span className="nav-drag-hint-tip">
-                <Icon name="folder" size={13} />
-                拖到另一枚图标上停留即可合并为文件夹
-              </span>
-              <span className="nav-drag-hint-tip">
-                <Icon name="arrow-right" size={13} />
-                拖到左侧分类可移动到其他分类
-              </span>
-              <span className="nav-drag-hint-tip nav-drag-hint-touch">
-                <Icon name="info" size={13} />
-                触摸屏长按图标再拖动
-              </span>
-            </span>
-            <button
-              type="button"
-              className="nav-drag-hint-close"
-              onClick={dismissDragHint}
-              aria-label="不再提示"
-              title="不再提示"
-            >
-              <Icon name="close" size={14} />
-            </button>
-          </div>
-        ) : null}
-        <SortableContext
-          items={gridItems.map((it) => it.id)}
-          strategy={rectSortingStrategy}
-        >
-          {emptyState ? (
-            <div className="nav-empty">
-              <div className="nav-empty-glyph">
-                <Icon
-                  name={emptyState === "no-groups" ? "grid" : "plus"}
-                  size={30}
-                />
-              </div>
-              {emptyState === "no-groups" ? (
-                <>
-                  <div className="nav-empty-title">
-                    {t("nav.empty.noGroupsTitle")}
-                  </div>
-                  <div className="nav-empty-desc">
-                    {editable
-                      ? t("nav.empty.noGroupsDescEditable")
-                      : t("nav.empty.noGroupsDescReadonly")}
-                  </div>
-                  {editable && onAddCategory ? (
-                    <div className="nav-empty-actions">
-                      <button
-                        type="button"
-                        className="nav-empty-btn primary"
-                        onClick={onAddCategory}
-                      >
-                        <Icon name="plus" size={16} />
-                        {t("nav.empty.addFirstGroup")}
-                      </button>
-                    </div>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  <div className="nav-empty-title">
-                    {t("nav.empty.noItemsTitle")}
-                  </div>
-                  <div className="nav-empty-desc">
-                    {editable
-                      ? t("nav.empty.noItemsDescEditable")
-                      : t("nav.empty.noItemsDescReadonly")}
-                  </div>
-                  {editable && onAddIcon ? (
-                    <div className="nav-empty-actions">
-                      <button
-                        type="button"
-                        className="nav-empty-btn primary"
-                        onClick={onAddIcon}
-                      >
-                        <Icon name="plus" size={16} />
-                        {t("nav.empty.addFirstIcon")}
-                      </button>
-                    </div>
-                  ) : null}
-                </>
-              )}
-            </div>
-          ) : null}
-          <div
-            className={
-              "nav-grid" + (useContentVisibility ? " nav-grid-cv" : "")
-            }
-          >
-            {gridItems.map((item) => (
-              <NavGridCell
-                key={item.id}
-                item={item}
-                newTab={newTab}
-                isNew={item.kind === "icon" && newIconIds.has(item.id)}
-                widgetsExpandable={widgetsExpandable}
-                onOpenIcon={handleOpenIcon}
-                onCtxTile={handleCtxTile}
-                onExpandWidget={handleExpandWidget}
+        {emptyState && !dnd.isDragging ? (
+          <div className="nav-empty">
+            <div className="nav-empty-glyph">
+              <Icon
+                name={emptyState === "no-groups" ? "grid" : "plus"}
+                size={30}
               />
-            ))}
-            {!tweaks.hideAddIcon && (
-              <button
-                type="button"
-                className="nav-cell w-1 h-1 nav-add-cell"
-                onClick={(e) => onAddClick(e)}
-              >
-                <span className="nav-add-square">
-                  <Icon name="plus" size={28} />
-                </span>
-                <span className="nav-add-label">{t("nav.add")}</span>
-              </button>
+            </div>
+            {emptyState === "no-groups" ? (
+              <>
+                <div className="nav-empty-title">
+                  {t("nav.empty.noGroupsTitle")}
+                </div>
+                <div className="nav-empty-desc">
+                  {editable
+                    ? t("nav.empty.noGroupsDescEditable")
+                    : t("nav.empty.noGroupsDescReadonly")}
+                </div>
+                {editable && onAddCategory ? (
+                  <div className="nav-empty-actions">
+                    <button
+                      type="button"
+                      className="nav-empty-btn primary"
+                      onClick={onAddCategory}
+                    >
+                      <Icon name="plus" size={16} />
+                      {t("nav.empty.addFirstGroup")}
+                    </button>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <div className="nav-empty-title">
+                  {t("nav.empty.noItemsTitle")}
+                </div>
+                <div className="nav-empty-desc">
+                  {editable
+                    ? t("nav.empty.noItemsDescEditable")
+                    : t("nav.empty.noItemsDescReadonly")}
+                </div>
+                {editable && onAddIcon ? (
+                  <div className="nav-empty-actions">
+                    <button
+                      type="button"
+                      className="nav-empty-btn primary"
+                      onClick={onAddIcon}
+                    >
+                      <Icon name="plus" size={16} />
+                      {t("nav.empty.addFirstIcon")}
+                    </button>
+                  </div>
+                ) : null}
+              </>
             )}
           </div>
-        </SortableContext>
-        <DragOverlay>
-          {activeItem ? (
-            <div
-              className={`nav-cell w-${activeItem.span.w} h-${activeItem.span.h} nav-drag-preview nav-drag-ghost`}
+        ) : null}
+        <div
+          ref={gridRef}
+          className={"nav-grid" + (useContentVisibility ? " nav-grid-cv" : "")}
+        >
+          {gridItems.map((item) => (
+            <NavGridCell
+              key={item.id}
+              item={item}
+              disabled={
+                !editable ||
+                (item.kind === "icon"
+                  ? item.icon.readOnly
+                  : item.widget.readOnly)
+              }
+              merge={
+                item.id === dnd.mergeId
+                  ? dnd.armed
+                    ? "armed"
+                    : "pending"
+                  : undefined
+              }
+              dropLabel={
+                item.id !== dnd.mergeId || item.kind !== "icon"
+                  ? undefined
+                  : item.icon.isFolder
+                    ? activeItem?.kind === "icon" && activeItem.icon.isFolder
+                      ? "合并文件夹"
+                      : "放入文件夹"
+                    : "新建文件夹"
+              }
+              newTab={newTab}
+              widgetsExpandable={widgetsExpandable}
+              onOpenIcon={handleOpenIcon}
+              onCtxTile={handleCtxTile}
+              onExpandWidget={handleExpandWidget}
+            />
+          ))}
+          {!tweaks.hideAddIcon && (
+            <button
+              type="button"
+              className="nav-cell w-1 h-1 nav-add-cell"
+              onClick={(e) => onAddClick(e)}
             >
-              {renderItemContent(activeItem)}
-            </div>
-          ) : null}
-        </DragOverlay>
+              <span className="nav-add-square">
+                <Icon name="plus" size={28} />
+              </span>
+              <span className="nav-add-label">{t("nav.add")}</span>
+            </button>
+          )}
+        </div>
+        {createPortal(
+          <DragOverlay
+            zIndex={100001}
+            className="nav-motion-overlay"
+            style={{ pointerEvents: "none" }}
+            dropAnimation={
+              dnd.armed || prefersStill()
+                ? null
+                : {
+                    duration: 155,
+                    easing: "cubic-bezier(.2,.78,.22,1)",
+                  }
+            }
+          >
+            {activeItem ? (
+              <div
+                className={`nav-cell w-${activeItem.span.w} h-${activeItem.span.h} nav-motion-tile`}
+                data-armed={dnd.armed || undefined}
+                aria-hidden="true"
+              >
+                {renderItemContent(activeItem)}
+              </div>
+            ) : null}
+          </DragOverlay>,
+          document.body,
+        )}
       </div>
     </div>
   );
 };
 
 // PERF-2: 单元格内容(widget 槽 / 图标磁贴)。所有交互回调由父级以恒稳引用传入,
-// item 来自 gridItems memo 逐项稳定,newTab/isNew 为基元 —— 故可安全 React.memo,
+// item 来自 gridItems memo 逐项稳定,newTab 为基元 —— 故可安全 React.memo,
 // 拖拽/编辑某一项时其余单元格 props 全等不变,跳过重渲染。
 const NavCellContentImpl = ({
   item,
   newTab,
-  isNew,
   widgetsExpandable,
   onOpenIcon,
   onCtxTile,
@@ -479,7 +388,6 @@ const NavCellContentImpl = ({
 }: {
   item: NavGridItem;
   newTab: boolean;
-  isNew: boolean;
   widgetsExpandable: boolean;
   onOpenIcon: (e: React.MouseEvent, icon: IconView) => void;
   onCtxTile: (e: React.MouseEvent, item: IconView | WidgetView) => void;
@@ -502,6 +410,7 @@ const NavCellContentImpl = ({
     const canExpand = !!r.renderDetail && widgetsExpandable;
     return (
       <div
+        role="presentation"
         className={"widget-slot" + (canExpand ? " expandable" : "")}
         data-nav-item-id={w.id}
         data-nav-item-type="widget"
@@ -513,6 +422,7 @@ const NavCellContentImpl = ({
       >
         <div
           className="widget-content"
+          role="presentation"
           onClick={
             canExpand
               ? (e) => {
@@ -527,6 +437,15 @@ const NavCellContentImpl = ({
               : undefined
           }
         >
+          {canExpand && (
+            <button
+              type="button"
+              className="sr-only"
+              onClick={() => onExpandWidget(w)}
+            >
+              展开{r.name}
+            </button>
+          )}
           {r.render(w)}
         </div>
       </div>
@@ -535,7 +454,7 @@ const NavCellContentImpl = ({
   const ic = item.icon;
   return (
     <div
-      className={"icon-cell-inner" + (isNew ? " icon-pop" : "")}
+      className="icon-cell-inner"
       data-nav-item-id={ic.id}
       data-nav-item-type="icon"
       data-nav-item-folder={ic.isFolder ? "true" : undefined}
@@ -551,60 +470,50 @@ const NavCellContentImpl = ({
 };
 const NavCellContent = React.memo(NavCellContentImpl);
 
-// PERF-2: 排序单元格(原 SortableCell)。useSortable 的 transform/transition/isDragging
-// 只在「本格正被拖拽或正给被拖项让位」时变化,其余格的这些值不变 —— 配合 memo,
-// 拖动一项不再触发全网格重渲染。content 交给同样 memo 的 NavCellContent。
-const NavGridCellImpl = ({
-  item,
-  newTab,
-  isNew,
-  widgetsExpandable,
-  onOpenIcon,
-  onCtxTile,
-  onExpandWidget,
-}: {
-  item: NavGridItem;
-  newTab: boolean;
-  isNew: boolean;
-  widgetsExpandable: boolean;
-  onOpenIcon: (e: React.MouseEvent, icon: IconView) => void;
-  onCtxTile: (e: React.MouseEvent, item: IconView | WidgetView) => void;
-  onExpandWidget: (w: WidgetView) => void;
-}) => {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: item.id });
-  const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0 : 1,
-  };
+// Draggable only. Registering hundreds of droppables here would request
+// their layout and trigger sortable context updates on every pointer move.
+const NavGridCell = React.memo(function Cell({
+  disabled,
+  merge,
+  dropLabel,
+  ...content
+}: React.ComponentProps<typeof NavCellContent> & {
+  disabled: boolean;
+  merge?: "armed" | "pending";
+  dropLabel?: string;
+}) {
+  const { item } = content;
+  const { listeners, setNodeRef, isDragging } = useDraggable({
+    id: item.id,
+    disabled,
+  });
+
+  const canStart = (target: EventTarget) =>
+    item.kind !== "widget" ||
+    !(
+      target instanceof Element &&
+      target.closest(
+        "a, button, input, textarea, select, [contenteditable=true], [data-nobubble]",
+      )
+    );
   return (
     <div
       ref={setNodeRef}
-      style={style}
+      data-drop={merge}
+      data-drop-label={dropLabel}
       className={
         `nav-cell w-${item.span.w} h-${item.span.h}` +
         (isDragging ? " is-dragging" : "")
       }
-      {...attributes}
-      {...listeners}
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.button === 0 && canStart(e.target)) listeners?.onMouseDown(e);
+      }}
+      onTouchStart={(e) => {
+        if (canStart(e.target)) listeners?.onTouchStart(e);
+      }}
     >
-      <NavCellContent
-        item={item}
-        newTab={newTab}
-        isNew={isNew}
-        widgetsExpandable={widgetsExpandable}
-        onOpenIcon={onOpenIcon}
-        onCtxTile={onCtxTile}
-        onExpandWidget={onExpandWidget}
-      />
+      <NavCellContent {...content} />
     </div>
   );
-};
-const NavGridCell = React.memo(NavGridCellImpl);
+});

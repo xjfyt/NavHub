@@ -226,9 +226,7 @@ pub async fn sso_login_limit(
     // 回到首页，由前端提示稍后再试。Redis 故障仍按原错误返回，避免被误当成限流。
     match bump_and_check(&state, &key, window, max).await {
         Ok(()) => Ok(next.run(req).await),
-        Err(AppError::BadRequest(_)) => {
-            Ok(Redirect::temporary("/?nh_sso=rate").into_response())
-        }
+        Err(AppError::BadRequest(_)) => Ok(Redirect::temporary("/?nh_sso=rate").into_response()),
         Err(e) => Err(e),
     }
 }

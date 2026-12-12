@@ -34,7 +34,10 @@ export function LoginScreen(props: {
   const onSsoLogin = () => {
     markSsoHint();
     const loginPath = api.loginUrl({
-      returnTo: window.location.pathname + window.location.search + window.location.hash,
+      returnTo:
+        window.location.pathname +
+        window.location.search +
+        window.location.hash,
     });
     const canon = canonicalOidcOrigin(
       window.location.origin,
@@ -85,7 +88,8 @@ export function LoginScreen(props: {
   return (
     <div
       className="nh-login-overlay"
-      onClick={
+      role="presentation"
+      onMouseDown={
         onClose
           ? (e) => {
               if (e.target === e.currentTarget) onClose();
@@ -189,7 +193,8 @@ export function LoginScreen(props: {
                 </button>
               </div>
             ) : null}
-            <label className="nh-login-field">
+            <label className="nh-login-field" htmlFor="LoginScreen0">
+              <span className="sr-only">账号</span>
               <svg
                 className="nh-login-field-icon"
                 width="16"
@@ -205,6 +210,7 @@ export function LoginScreen(props: {
                 <circle cx="12" cy="7" r="4" />
               </svg>
               <input
+                id="LoginScreen0"
                 className="nh-login-input"
                 placeholder={t("login.usernamePlaceholder")}
                 value={username}
@@ -212,7 +218,8 @@ export function LoginScreen(props: {
                 autoComplete="username"
               />
             </label>
-            <label className="nh-login-field">
+            <label className="nh-login-field" htmlFor="LoginScreen1">
+              <span className="sr-only">密码</span>
               <svg
                 className="nh-login-field-icon"
                 width="16"
@@ -228,6 +235,7 @@ export function LoginScreen(props: {
                 <path d="M7 11V7a5 5 0 0110 0v4" />
               </svg>
               <input
+                id="LoginScreen1"
                 className="nh-login-input"
                 placeholder={t("login.passwordPlaceholder")}
                 type="password"

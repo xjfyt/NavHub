@@ -1,6 +1,8 @@
+import { RecordDockVisit } from "../utils/dockActivity";
 import React, { useRef } from "react";
 import { IconView, FolderItemView } from "../types";
 import { Icon } from "./Icon";
+import { SiteImage } from "./SiteImage";
 import {
   parseBuiltinIconUrl,
   resolveSiteLink,
@@ -10,7 +12,13 @@ import { safeIconColor } from "../utils/iconColor";
 
 type TileRenderable = Pick<
   IconView | FolderItemView,
-  "imageUrl" | "imageStyle" | "imageRadius" | "letter" | "name"
+  | "imageUrl"
+  | "imageStyle"
+  | "imageRadius"
+  | "letter"
+  | "name"
+  | "url"
+  | "color"
 >;
 
 // PERF-2: 用 React.memo 包裹,避免拖拽/编辑某一个磁贴时其余磁贴跟着重渲染。
@@ -18,21 +26,19 @@ type TileRenderable = Pick<
 //   • icon:来自 useNavDnd 的 gridItems memo,逐项引用稳定;
 //   • onClick / onContext:NavView 用 useCallback + ref 提供的恒稳回调;
 //   • newTab:布尔基元;
-//   • dragProps:NavView 路径下恒为 undefined(拖拽 listeners 挂在外层 SortableCell)。
 const IconTileImpl = ({
   icon,
   onClick,
   onContext,
-  dragProps,
   newTab = true,
 }: {
   icon: IconView;
   onClick?: (e: React.MouseEvent, icon: IconView) => void;
   onContext?: (e: React.MouseEvent, icon: IconView) => void;
-  dragProps?: any;
   /** A11Y-1: 站点磁贴是否新标签页打开(对应 iconOpen 偏好,默认沿用「新标签页」)。 */
   newTab?: boolean;
 }) => {
+  const recordVisit = React.useContext(RecordDockVisit);
   const color = safeIconColor(icon.color);
   const ctx = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -46,7 +52,7 @@ const IconTileImpl = ({
   //   • 非 iframe 预览(预览走 onClick 打开模态框,不是真正跳转);
   //   • 有可点击回调(onClick 存在 —— 排除 AddIconModal 里的静态预览磁贴);
   //   • safeHttpUrl 过滤后是安全的 http/https(SEC-9)。
-  // 上述任一不满足 → 退化为非跳转的 <div>(保持原视觉),绝不输出不安全 href。
+  // 非导航交互用 button，静态预览用 div，绝不输出不安全 href。
   const siteLink =
     !icon.isFolder && !icon.iframePreview && onClick
       ? resolveSiteLink(icon.url, { newTab })
@@ -59,7 +65,7 @@ const IconTileImpl = ({
   // preventDefault 取消这次原生跳转;普通点击(几乎无位移)正常跳转。
   const downPosRef = useRef<{ x: number; y: number } | null>(null);
 
-  // 站点磁贴可点击表面:<a href>(导航)或退化的 <div>(预览/不安全/文件夹/iframe)。
+  // 站点磁贴可点击表面:<a href>(导航)或 button/div。
   // 统一在此决定元素类型,保证所有尺寸分支视觉一致(同 className、text-decoration:none、
   // color:inherit 由样式表里的 .tile 规则继承)。
   // 注意:这是一个返回 JSX 的普通函数,不是嵌套定义的组件 —— 后者会在每次父级重渲染时
@@ -73,7 +79,6 @@ const IconTileImpl = ({
           {...(siteLink.target ? { target: siteLink.target } : {})}
           {...(siteLink.rel ? { rel: siteLink.rel } : {})}
           draggable={false}
-          {...(dragProps || {})}
           onPointerDown={(e) => {
             downPosRef.current = { x: e.clientX, y: e.clientY };
           }}
@@ -88,7 +93,7 @@ const IconTileImpl = ({
               !e.altKey
             ) {
               const start = downPosRef.current;
-              if (start) {
+              if (start && e.detail !== 0) {
                 const moved =
                   Math.abs(e.clientX - start.x) > 4 ||
                   Math.abs(e.clientY - start.y) > 4;
@@ -99,6 +104,10 @@ const IconTileImpl = ({
               }
             }
             downPosRef.current = null;
+            if (!e.defaultPrevented) recordVisit(icon.id);
+          }}
+          onAuxClick={(e) => {
+            if (e.button === 1 && !e.defaultPrevented) recordVisit(icon.id);
           }}
           onContextMenu={ctx}
         >
@@ -106,15 +115,16 @@ const IconTileImpl = ({
         </a>
       );
     }
+    if (!onClick) return <div className={className}>{children}</div>;
     return (
-      <div
+      <button
+        type="button"
         className={className}
-        {...(dragProps || {})}
-        onClick={onClick ? (e) => onClick(e, icon) : undefined}
+        onClick={(e) => onClick(e, icon)}
         onContextMenu={ctx}
       >
         {children}
-      </div>
+      </button>
     );
   };
 
@@ -147,13 +157,12 @@ const IconTileImpl = ({
     }
     if (item.imageUrl) {
       return (
-        <img
+        <SiteImage
+          key={item.imageUrl}
+          item={item}
           className={
             "tile-image " + shapeClass + (plain ? " plain" : " framed")
           }
-          src={item.imageUrl}
-          alt={item.name || ""}
-          draggable={false}
         />
       );
     }
@@ -171,13 +180,15 @@ const IconTileImpl = ({
       const maxItems = isLg4 ? 4 : 9;
       const displayItems = items.slice(0, maxItems);
       return (
-        <div
-          className={`tile folder-grid lg ${isLg9 ? "grid-9" : "grid-4"}`}
-          onClick={(e) => onClick?.(e, icon)}
-          onContextMenu={ctx}
-          {...(dragProps || {})}
-        >
-          <div className="folder-grid-square">
+        <div className={`tile folder-grid lg ${isLg9 ? "grid-9" : "grid-4"}`}>
+          <button
+            type="button"
+            aria-label={`打开文件夹 ${icon.name}`}
+            style={{ position: "absolute", inset: 0, borderRadius: "inherit" }}
+            onClick={(e) => onClick?.(e, icon)}
+            onContextMenu={ctx}
+          />
+          <div className="folder-grid-square" style={{ pointerEvents: "none" }}>
             <div className="folder-grid-bg" />
             <div className="folder-grid-items">
               {Array.from({ length: maxItems }).map((_, i) => {
@@ -192,29 +203,11 @@ const IconTileImpl = ({
                   );
 
                   if (overflowItems.length === 0) {
-                    return (
-                      <div
-                        key={"e" + i}
-                        className="fg-item empty"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onClick?.(e, icon);
-                        }}
-                        onContextMenu={ctx}
-                      />
-                    );
+                    return <div key={"e" + i} className="fg-item empty" />;
                   }
 
                   return (
-                    <div
-                      key="expand"
-                      className="fg-item expander"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onClick?.(e, icon);
-                      }}
-                      onContextMenu={ctx}
-                    >
+                    <div key="expand" className="fg-item expander">
                       <div
                         className="folder-overflow-grid"
                         style={{
@@ -266,17 +259,7 @@ const IconTileImpl = ({
                 }
 
                 if (!it) {
-                  return (
-                    <div
-                      key={"e" + i}
-                      className="fg-item empty"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onClick?.(e, icon);
-                      }}
-                      onContextMenu={ctx}
-                    />
-                  );
+                  return <div key={"e" + i} className="fg-item empty" />;
                 }
 
                 const c = safeIconColor(it.color);
@@ -302,11 +285,16 @@ const IconTileImpl = ({
                 );
 
                 return (
-                  <div
+                  <button
+                    type="button"
+                    aria-label={it.name}
                     key={it.id}
                     className="fg-item direct-link"
                     style={
-                      { WebkitUserDrag: "none" } as React.CSSProperties & {
+                      {
+                        pointerEvents: "auto",
+                        WebkitUserDrag: "none",
+                      } as React.CSSProperties & {
                         WebkitUserDrag?: string;
                       }
                     }
@@ -314,19 +302,23 @@ const IconTileImpl = ({
                       e.stopPropagation();
                       if (isLink) {
                         const safe = safeHttpUrl(it.url);
-                        if (safe)
+                        if (safe) {
+                          recordVisit(it.id);
                           window.open(safe, "_blank", "noopener,noreferrer");
+                        }
                       } else onClick?.(e, icon);
                     }}
                     onContextMenu={ctx}
                   >
                     {Inner}
-                  </div>
+                  </button>
                 );
               })}
             </div>
           </div>
-          <div className={labelClass}>{icon.name}</div>
+          <div style={{ pointerEvents: "none" }} className={labelClass}>
+            {icon.name}
+          </div>
         </div>
       );
     }
@@ -338,7 +330,6 @@ const IconTileImpl = ({
       <button
         type="button"
         className={"tile folder sq"}
-        {...(dragProps || {})}
         onClick={(e) => onClick?.(e, icon)}
         onContextMenu={ctx}
       >

@@ -12,13 +12,32 @@ export function parseBuiltinIconUrl(value?: string | null): string | null {
 export function normalizeSiteUrl(value: string): string | null {
   const raw = value.trim();
   if (!raw) return null;
-  const withScheme = raw.includes("://") ? raw : `https://${raw}`;
+  // host:port 应按站点地址处理。未知协议、带凭据的地址不参与自动抓取。
+  const hasScheme =
+    /^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[^/:?#]+:\d+(?:[/?#]|$)/.test(raw);
+  if (hasScheme && !/^https?:\/\//i.test(raw)) return null;
+  const withScheme = hasScheme ? raw : `https://${raw.replace(/^\/\//, "")}`;
   try {
     const parsed = new URL(withScheme);
-    return parsed.hostname ? parsed.toString() : null;
+    return parsed.hostname && !parsed.username && !parsed.password
+      ? parsed.toString()
+      : null;
   } catch {
     return null;
   }
+}
+
+export function siteOrigin(value: string): string | null {
+  const normalized = normalizeSiteUrl(value);
+  return normalized ? new URL(normalized).origin : null;
+}
+
+export function verifiedFavicon(url: string): boolean {
+  if (!url.startsWith("/api/favicon?")) return false;
+  const params = new URLSearchParams(url.slice(url.indexOf("?") + 1));
+  return (
+    !!params.get("url") && /^[a-f0-9]{64}$/.test(params.get("asset") || "")
+  );
 }
 
 /**
@@ -87,7 +106,14 @@ export function mergeFaviconCandidates(
   const out: FaviconCandidate[] = [];
   for (const candidate of remote) {
     const url = candidate.url?.trim();
-    if (!url || seen.has(url) || url.startsWith("/api/favicon")) continue;
+    if (!url || seen.has(url)) continue;
+    // 新版代理带已验证的图片摘要。兼容旧服务端返回的远程图片，忽略首字母占位。
+    if (
+      !verifiedFavicon(url) &&
+      !/^https?:\/\//i.test(url) &&
+      !/^\/brands\/[a-z0-9_-]+\.svg$/i.test(url)
+    )
+      continue;
     seen.add(url);
     out.push({ url, source: candidate.source || "站点图标" });
   }
@@ -96,8 +122,13 @@ export function mergeFaviconCandidates(
 
 export function pickPreferredFavicon(
   candidates: FaviconCandidate[],
+  selected?: string | null,
 ): string | null {
-  return candidates[0]?.url ?? null;
+  return (
+    candidates.find((candidate) => candidate.url === selected)?.url ??
+    candidates[0]?.url ??
+    null
+  );
 }
 
 export function inferNameFromUrl(value: string): string {

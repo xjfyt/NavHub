@@ -58,7 +58,9 @@ export const IframePreviewModal = ({
             marginRight: 4,
           }}
         >
-          <div
+          <button
+            type="button"
+            aria-label="关闭预览"
             onClick={onClose}
             style={{
               width: 13,
@@ -81,9 +83,11 @@ export const IframePreviewModal = ({
               opacity: 0.5,
             }}
           />
-          <div
+          <button
+            type="button"
+            aria-label="在新标签页打开"
             onClick={() => {
-              if (url) window.open(url, "_blank");
+              if (url) window.open(url, "_blank", "noopener,noreferrer");
             }}
             style={{
               width: 13,
@@ -153,7 +157,7 @@ export const IframePreviewModal = ({
           </button>
           <button
             onClick={() => {
-              if (url) window.open(url, "_blank");
+              if (url) window.open(url, "_blank", "noopener,noreferrer");
             }}
             style={{
               background: "none",
@@ -242,7 +246,7 @@ export const IframePreviewModal = ({
             </div>
             <button
               onClick={() => {
-                if (url) window.open(url, "_blank");
+                if (url) window.open(url, "_blank", "noopener,noreferrer");
                 onClose();
               }}
               style={{
@@ -266,8 +270,8 @@ export const IframePreviewModal = ({
           ref={iframeRef}
           src={url}
           title={icon.name}
-          onLoad={() => setLoading(false)}
-          onError={() => {
+          onLoadCapture={() => setLoading(false)}
+          onErrorCapture={() => {
             setLoading(false);
             setLoadError(true);
           }}

@@ -30,36 +30,27 @@ if ! command -v cargo-watch >/dev/null 2>&1; then
   warn "未检测到 cargo-watch,建议执行: cargo install cargo-watch"
 fi
 
-PKG_MGR="npm"
 command -v npm >/dev/null 2>&1 || { err "未找到 npm"; exit 1; }
 
-# --- Port Cleanup ---
-log "检查端口占用 (8088, 5173)..."
-for port in 8088 5173; do
-  if command -v lsof >/dev/null 2>&1; then
-    PIDS_TO_KILL=$(lsof -ti tcp:"$port" 2>/dev/null || true)
-    if [[ -n "$PIDS_TO_KILL" ]]; then
-      warn "发现端口 $port 存在冲突，正在尝试优雅关闭..."
-      echo "$PIDS_TO_KILL" | xargs kill 2>/dev/null || true
-      sleep 3
-      PIDS_ALIVE=$(lsof -ti tcp:"$port" 2>/dev/null || true)
-      if [[ -n "$PIDS_ALIVE" ]]; then
-        warn "端口 $port 依然被占用，强制终止..."
-        echo "$PIDS_ALIVE" | xargs kill -9 2>/dev/null || true
-      fi
+# Check listeners only. Existing services may belong to another project.
+if command -v lsof >/dev/null 2>&1; then
+  for port in 8088 5173; do
+    if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+      err "端口 $port 正在使用中，请先检查该服务。"
+      exit 1
     fi
-  fi
-done
+  done
+fi
 
 # --- Frontend deps & build ---
-if [[ ! -d "frontend/node_modules" ]]; then
-  log "安装前端依赖 ($PKG_MGR)"
-  (cd frontend && $PKG_MGR install)
+installed_lock="frontend/node_modules/.package-lock.json"
+if [[ ! -f "$installed_lock" || frontend/package-lock.json -nt "$installed_lock" || frontend/package.json -nt "$installed_lock" ]]; then
+  log "按锁文件安装前端依赖 (npm ci)"
+  (cd frontend && npm ci)
 fi
 
 log "重新构建最新前端代码 (build)..."
-rm -rf frontend/dist
-(cd frontend && $PKG_MGR run build)
+(cd frontend && npm run build)
 
 # --- Cleanup ---
 PIDS=()
@@ -75,15 +66,15 @@ trap cleanup EXIT INT TERM
 # --- Backend ---
 log "启动后端 (axum @ :8088)"
 if command -v cargo-watch >/dev/null 2>&1; then
-  (cd backend && cargo watch -q -c -w src -w migrations -w ../config.toml -x "run") &
+  (cd backend && cargo watch -q -c -w src -w migrations -w ../config.toml -x "run --locked") &
 else
-  (cd backend && cargo run -q) &
+  (cd backend && cargo run --locked -q) &
 fi
 PIDS+=($!)
 
 # --- Frontend ---
 log "启动前端开发服务器 (vite @ :5173)"
-(cd frontend && $PKG_MGR run dev) &
+(cd frontend && npm run dev) &
 PIDS+=($!)
 
 log "============================================="

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { isPreview } from "./types";
+import { useWidgetData } from "../hooks/useWidgetData";
 import { useWidgetConfig } from "../hooks/useWidgetConfig";
 import type { WidgetProps } from "./types";
 
@@ -17,37 +18,39 @@ interface HitokotoResp {
   from_who?: string;
 }
 
+function useHitokoto(type: HitokotoConfig["type"], enabled = true) {
+  const { data, loading, error, refresh } = useWidgetData(
+    async (signal) => {
+      const url = new URL("https://v1.hitokoto.cn/");
+      url.searchParams.set("encode", "json");
+      if (type) url.searchParams.set("c", type);
+      const response = await fetch(url, { signal });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const quote = (await response.json()) as HitokotoResp;
+      if (!quote?.hitokoto) throw new Error("一言内容为空");
+      return quote;
+    },
+    [type],
+    { enabled },
+  );
+  return {
+    data: !enabled
+      ? { hitokoto: "行到水穷处，坐看云起时。", from: "王维" }
+      : error
+        ? { hitokoto: "生活明朗，万物可爱。", from: "NavHub" }
+        : data,
+    loading,
+    load: refresh,
+    error: error ? "一言加载失败，已显示离线文案" : null,
+  };
+}
+
 export const HitokotoWidget = ({ w }: WidgetProps<HitokotoConfig> = {}) => {
   const { config } = useWidgetConfig<HitokotoConfig>(w, DEFAULTS);
-  const [data, setData] = useState<HitokotoResp | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const url = config.type
-        ? `https://v1.hitokoto.cn/?c=${encodeURIComponent(config.type)}&encode=json`
-        : `https://v1.hitokoto.cn/?encode=json`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setData((await res.json()) as HitokotoResp);
-    } catch (e) {
-      // UX-18: 不再把失败伪装成成功。仍给一句兜底文案保证有内容,
-      // 但同时标记 error,让 UI 明确显示「加载失败」而非假装拉取成功。
-      console.error("Hitokoto load failed", e);
-      setData({ hitokoto: "生活明朗，万物可爱。", from: "NavHub" });
-      setError("一言加载失败，已显示离线文案");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.type]);
+  const { data, loading, error, load } = useHitokoto(
+    config.type,
+    !isPreview(w),
+  );
 
   return (
     <div className="widget w-hitokoto">
@@ -125,31 +128,7 @@ export const HitokotoWidget = ({ w }: WidgetProps<HitokotoConfig> = {}) => {
 
 export const HitokotoDetail = ({ w }: WidgetProps<HitokotoConfig> = {}) => {
   const { config } = useWidgetConfig<HitokotoConfig>(w, DEFAULTS);
-  const [data, setData] = useState<HitokotoResp | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const load = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const url = config.type
-        ? `https://v1.hitokoto.cn/?c=${encodeURIComponent(config.type)}&encode=json`
-        : `https://v1.hitokoto.cn/?encode=json`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setData((await res.json()) as HitokotoResp);
-    } catch (e) {
-      // UX-18: 同上,失败不伪装成功——保留兜底文案但标记 error。
-      console.error("Hitokoto load failed", e);
-      setData({ hitokoto: "生活明朗，万物可爱。", from: "NavHub" });
-      setError("一言加载失败，已显示离线文案");
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    load();
-  }, [config.type]);
+  const { data, loading, error, load } = useHitokoto(config.type);
   return (
     <div style={{ display: "grid", gap: 20, padding: "20px 0" }}>
       {data ? (

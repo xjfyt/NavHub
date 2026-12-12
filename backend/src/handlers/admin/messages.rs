@@ -25,7 +25,8 @@ pub struct CreateMessage {
     pub target_role: Option<String>,
     pub target_user_id: Option<Uuid>,
     pub link_url: Option<String>,
-    pub expires_at: Option<chrono::DateTime<chrono::Utc>>,
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    pub expires_at: Option<time::OffsetDateTime>,
 }
 
 pub async fn list(

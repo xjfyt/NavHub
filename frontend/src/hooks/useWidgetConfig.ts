@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { WidgetView } from "../types";
 import { api } from "../api";
 import { PREVIEW_WIDGET_ID } from "../widgets/types";
 import { useWorkspace } from "./useWorkspace";
+import { createConfigQueue } from "../widgets/configQueue";
+
+export const widgetConfigWrites = createConfigQueue((id, config) =>
+  api.updateWidget(id, { config }),
+);
 
 interface Options {
   debounceMs?: number;
@@ -28,103 +33,84 @@ export function useWidgetConfig<T extends object>(
   const { isGuest, updateWidgetLocal } = useWorkspace();
   const readOnly = !w || w.readOnly || w.id === PREVIEW_WIDGET_ID;
 
-  const [config, setConfig] = useState<T>(() => ({
-    ...defaults,
-    ...((w?.config as Partial<T>) ?? {}),
-  }));
+  const id = w?.id;
+  const canSave = !readOnly && !isGuest;
+  const source = w?.config;
+  const initial = useMemo(
+    () => ({
+      ...defaults,
+      ...((id && canSave ? widgetConfigWrites.draft(id) : undefined) ??
+        source ??
+        {}),
+    }),
+    [id, source, canSave, defaults],
+  );
+  const [local, setLocal] = useState<{ initial: T; value: T }>();
+  const config = local?.initial === initial ? local.value : initial;
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [saveError, setSaveError] = useState(false);
 
-  const timerRef = useRef<number | null>(null);
   const latestRef = useRef<T>(config);
-  const inFlightRef = useRef(false);
-  // 防止失败 toast 刷屏:同一次故障期间只提示一次,保存成功后复位。
   const errorNotifiedRef = useRef(false);
 
   useEffect(() => {
-    if (!w) return;
-    const next = { ...defaults, ...((w.config as Partial<T>) ?? {}) };
-    latestRef.current = next;
-    setConfig(next);
-    // Only re-sync when the server-side config object identity changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [w?.id, w?.config]);
+    latestRef.current = config;
+  }, [config]);
 
-  const pendingRef = useRef(false);
-
-  const flush = useCallback(async () => {
-    if (!w) return;
-    if (inFlightRef.current) {
-      pendingRef.current = true; // wait for current to finish
-      return;
-    }
-    const snapshot = latestRef.current;
-    inFlightRef.current = true;
-    setSaving(true);
-    try {
-      await api.updateWidget(w.id, {
-        config: snapshot as unknown as Record<string, unknown>,
-      });
-      updateWidgetLocal(w.id, snapshot as unknown as Record<string, unknown>);
-      setSavedAt(Date.now());
-      // UX-16: 保存成功,清除失败态并允许下次故障再次提示。
-      setSaveError(false);
-      errorNotifiedRef.current = false;
-    } catch (e) {
-      console.error("useWidgetConfig save failed", e);
-      // UX-16: 自动保存失败不再静默——置失败态并(每段故障)提示一次。
+  const saved = useCallback(
+    (error: unknown, snapshot?: Record<string, unknown>) => {
+      setSaving(false);
+      if (!error && snapshot && id) {
+        updateWidgetLocal(id, snapshot);
+        setSavedAt(Date.now());
+        setSaveError(false);
+        errorNotifiedRef.current = false;
+        return;
+      }
+      console.error("useWidgetConfig save failed", error);
       setSaveError(true);
       if (!errorNotifiedRef.current) {
         errorNotifiedRef.current = true;
-        toast.error("自动保存失败，修改可能未生效");
+        toast.error("自动保存失败，修改可能未生效", {
+          id: "widget-save-" + id,
+        });
       }
-    } finally {
-      inFlightRef.current = false;
-      if (pendingRef.current) {
-        pendingRef.current = false;
-        flush();
-      } else {
-        setSaving(false);
-      }
-    }
-  }, [updateWidgetLocal, w]);
-
-  const schedule = useCallback(() => {
-    if (readOnly || isGuest || !w) return;
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null;
-      flush();
-    }, debounceMs);
-  }, [debounceMs, flush, isGuest, readOnly, w]);
-
-  const update = useCallback(
-    (patch: Partial<T>) => {
-      setConfig((prev) => {
-        const next = { ...prev, ...patch };
-        latestRef.current = next;
-        return next;
-      });
-      schedule();
     },
-    [schedule],
+    [id, updateWidgetLocal],
   );
 
   const replace = useCallback(
     (next: T) => {
-      setConfig(next);
+      setLocal({ initial, value: next });
       latestRef.current = next;
-      schedule();
+      if (!canSave || !id) return;
+      setSaving(true);
+      const snapshot = next as Record<string, unknown>;
+      widgetConfigWrites.schedule(id, snapshot, debounceMs, saved);
     },
-    [schedule],
+    [initial, canSave, id, debounceMs, saved],
+  );
+
+  const update = useCallback(
+    (patch: Partial<T>) => {
+      const draft = id && canSave ? widgetConfigWrites.draft(id) : undefined;
+      replace(Object.assign({}, latestRef.current, draft ?? {}, patch));
+    },
+    [canSave, id, replace],
   );
 
   useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    if (!id || !canSave) return;
+    const flush = () => {
+      void widgetConfigWrites.flush(id);
     };
-  }, []);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [id, canSave]);
 
   return { config, update, replace, saving, savedAt, saveError };
 }

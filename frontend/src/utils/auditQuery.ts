@@ -3,6 +3,9 @@
 
 /** 审计日志的对象类型(kind)。与后端 util::audit 写入的取值一一对应。 */
 export const AUDIT_KINDS: { id: string; label: string }[] = [
+  { id: "layout", label: "桌面整理" },
+  { id: "fleet", label: "设备与事件" },
+  { id: "service", label: "服务中心" },
   { id: "group", label: "分组" },
   { id: "icon", label: "图标" },
   { id: "user", label: "用户" },
@@ -63,9 +66,29 @@ export function buildAuditParams(state: AuditFilterState): AuditParams {
 
 /** 审计行为码 -> 中文。未知码去掉下划线后原样展示,避免 password_login 这类生词。 */
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  "fleet.create": "登记设备",
+  "fleet.mute": "调整设备静默",
+  "fleet.rotate": "轮换设备令牌",
+  "fleet.delete": "移除设备",
+  "space.create": "新建空间",
+  "space.update": "更新空间",
+  "space.restore": "恢复空间模板",
+  "space.delete": "删除空间",
+  "portal.publish": "发布状态页",
+  "portal.revoke": "撤销状态页",
+  "service.create": "添加服务",
+  "service.update": "编辑服务",
+  "service.delete": "删除服务",
+  "service.check": "请求检查服务",
   password_login: "密码登录",
   sso_login: "SSO 登录",
   first_sso_bind: "首次绑定 SSO",
+  layout_drop: "拖动整理",
+  layout_batch: "批量整理",
+  layout_undo: "撤销整理",
+  update_folder_item: "编辑文件夹内图标",
+  delete_folder_item: "移除文件夹内图标",
+  import_starter: "添加精选导航",
   create_icon: "添加图标",
   update_icon: "更新图标",
   delete_icon: "删除图标",

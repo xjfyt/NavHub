@@ -28,7 +28,18 @@ impl BackgroundHandles {
     pub fn spawn_all(state: Arc<AppState>) -> Self {
         let shutdown = Arc::new(AtomicBool::new(false));
         let handles = vec![
+            tokio::spawn(crate::handlers::portal::watch(
+                state.clone(),
+                shutdown.clone(),
+            )),
+            tokio::spawn(crate::handlers::fleet::watch(
+                state.clone(),
+                shutdown.clone(),
+            )),
+            tokio::spawn(service_loop(state.clone(), shutdown.clone())),
+            tokio::spawn(history_cleanup_loop(state.clone(), shutdown.clone())),
             tokio::spawn(audit_cleanup_loop(state.clone(), shutdown.clone())),
+            tokio::spawn(preview_loop(state.clone(), shutdown.clone())),
             tokio::spawn(wallpaper_loop(state.clone(), shutdown.clone())),
             tokio::spawn(icon_loop(state.clone(), shutdown.clone())),
             tokio::spawn(system_message_cleanup_loop(state.clone(), shutdown.clone())),
@@ -57,7 +68,7 @@ impl BackgroundHandles {
 
 /// Sleep up to `dur`, returning early if a shutdown was requested. Returns true
 /// if the loop should continue running, false if it should exit.
-async fn sleep_or_shutdown(dur: Duration, shutdown: &AtomicBool) -> bool {
+pub(crate) async fn sleep_or_shutdown(dur: Duration, shutdown: &AtomicBool) -> bool {
     let mut remaining = dur;
     let step = Duration::from_secs(1);
     while remaining > Duration::ZERO {
@@ -69,6 +80,36 @@ async fn sleep_or_shutdown(dur: Duration, shutdown: &AtomicBool) -> bool {
         remaining = remaining.saturating_sub(chunk);
     }
     !shutdown.load(Ordering::Relaxed)
+}
+
+async fn service_loop(state: Arc<AppState>, shutdown: Arc<AtomicBool>) {
+    let targets = crate::service_probe::targets(&state.cfg);
+    let mut cleanup = tokio::time::Instant::now();
+    loop {
+        if tokio::time::Instant::now() >= cleanup {
+            if let Err(error) = crate::handlers::services::prune(&state.pg).await {
+                tracing::warn!(%error, "service sample cleanup failed");
+            }
+            cleanup = tokio::time::Instant::now() + Duration::from_secs(300);
+        }
+        if !targets.is_empty() {
+            if let Err(error) = crate::handlers::services::poll(&state, &targets).await {
+                tracing::warn!(%error, "service scheduling failed");
+            }
+        }
+        let delay = if targets.is_empty() { 300 } else { 2 };
+        if !sleep_or_shutdown(Duration::from_secs(delay), &shutdown).await {
+            break;
+        }
+    }
+}
+
+async fn preview_loop(state: Arc<AppState>, shutdown: Arc<AtomicBool>) {
+    while sleep_or_shutdown(Duration::from_secs(15), &shutdown).await {
+        if let Err(error) = crate::handlers::wallpapers::warm_batch(&state).await {
+            tracing::warn!(%error, "wallpaper preview warmup failed");
+        }
+    }
 }
 
 /// Trim audit rows older than `audit_retention_days` in 5k-row batches so we
@@ -128,6 +169,20 @@ fn clamp_cleanup_batch(requested: i64) -> i64 {
 /// DATA-2: 过期 system_messages 此前从不清理 → 表无界增长,且 message_reads 留下
 /// 孤儿行。新增每日一次的后台清理:分 5000 行小批删除已过期消息(expires_at < now()),
 /// message_reads 因 ON DELETE CASCADE 随之清理;删空即停,支持优雅关停。
+async fn history_cleanup_loop(state: Arc<AppState>, shutdown: Arc<AtomicBool>) {
+    loop {
+        if let Err(e) = sqlx::query("DELETE FROM layout_undo WHERE expires_at<=now()")
+            .execute(&state.pg)
+            .await
+        {
+            tracing::warn!("expired layout cleanup failed: {e}");
+        }
+        if !sleep_or_shutdown(Duration::from_secs(300), &shutdown).await {
+            break;
+        }
+    }
+}
+
 async fn system_message_cleanup_loop(state: Arc<AppState>, shutdown: Arc<AtomicBool>) {
     let day = Duration::from_secs(86_400);
     while sleep_or_shutdown(day, &shutdown).await {

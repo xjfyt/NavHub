@@ -1,4 +1,10 @@
-import { Component, useState, type ReactNode, type CSSProperties } from "react";
+import {
+  Component,
+  useState,
+  type ErrorInfo,
+  type ReactNode,
+  type CSSProperties,
+} from "react";
 import { ROLES } from "../../constants/design";
 import type {
   AdminMessage,
@@ -56,7 +62,7 @@ export const AdminUserAvatar = ({
       <img
         src={avatarUrl}
         alt={name}
-        onError={() => setBroken(true)}
+        onErrorCapture={() => setBroken(true)}
         style={{
           width: 32,
           height: 32,
@@ -90,24 +96,28 @@ export const AdminUserAvatar = ({
 
 export class ErrorBoundary extends Component<
   { children: ReactNode },
-  { hasError: boolean; error: any }
+  { hasError: boolean; error: unknown }
 > {
-  constructor(props: any) {
+  constructor(props: { children: ReactNode }) {
     super(props);
     this.state = { hasError: false, error: null };
   }
-  static getDerivedStateFromError(error: any) {
+  static getDerivedStateFromError(error: unknown) {
     return { hasError: true, error };
   }
-  componentDidCatch(error: any, errorInfo: any) {
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("ErrorBoundary caught:", error, errorInfo);
   }
   render() {
     if (this.state.hasError) {
       return (
         <div style={{ padding: 20, color: "red", background: "#fee" }}>
-          <h3>Admin Panel Crash</h3>
-          <pre>{String(this.state.error?.stack || this.state.error)}</pre>
+          <h3>管理页面加载出错</h3>
+          <pre>
+            {this.state.error instanceof Error
+              ? this.state.error.message
+              : "请重新打开管理页面"}
+          </pre>
         </div>
       );
     }

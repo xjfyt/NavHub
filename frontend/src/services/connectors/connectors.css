@@ -1,0 +1,297 @@
+.svc-connectors {
+  --co-ink: #e5edff;
+  --co-muted: #b0c3de;
+  --co-accent: #97bfff;
+  --co-card: #19263d;
+  --co-line: #354a67;
+  --co-soft: #223754;
+  --co-danger: #ff9ba8;
+  color-scheme: dark;
+  container: connectors/inline-size;
+  display: grid;
+  gap: 15px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--co-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+html[data-mode="light"] .svc-connectors {
+  --co-ink: #182d50;
+  --co-muted: #556b8a;
+  --co-accent: #235ccc;
+  --co-card: #fcfdff;
+  --co-line: #d5e3f6;
+  --co-soft: #eaf2ff;
+  --co-danger: #af2442;
+  color-scheme: light;
+}
+.svc-connectors h3,
+.svc-connectors p {
+  margin: 0;
+}
+.svc-connectors p {
+  margin-top: 5px;
+}
+.svc-connectors h3,
+.svc-connectors b {
+  font-weight: 630;
+  color: var(--co-ink);
+}
+.svc-connectors h3 {
+  font-size: 16px;
+}
+.svc-connectors small {
+  font-size: 12px;
+  display: block;
+  margin-top: 3px;
+}
+.svc-connectors code {
+  font-size: 12px;
+  color: var(--co-accent);
+  display: block;
+  margin-top: 8px;
+}
+.svc-connectors :is(summary, button, input[type="checkbox"]) {
+  cursor: pointer;
+}
+.svc-connectors :is(button, summary, input):focus-visible {
+  outline: 2px solid var(--co-accent);
+  outline-offset: 2px;
+}
+.svc-connectors button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.svc-connectors button,
+.svc-connectors input[type="search"] {
+  min-height: 35px;
+  padding: 7px 11px;
+  background: var(--co-card);
+  color: var(--co-ink);
+  border: 1px solid var(--co-line);
+  font: inherit;
+  border-radius: 11px;
+  max-width: 100%;
+}
+.svc-connectors button.conn-main {
+  color: #fff;
+  background: #2565ce;
+  border-color: #2565ce;
+}
+.svc-connectors button:not(:disabled):hover {
+  border-color: var(--co-accent);
+  box-shadow: 0 4px 8px #2f69c51a;
+}
+.svc-connectors [role="alert"] {
+  color: var(--co-danger);
+}
+.svc-connectors [role="status"] {
+  color: var(--co-accent);
+}
+.svc-connectors label,
+.svc-connectors button,
+.conn-intro,
+.conn-row,
+.conn-actions,
+.conn-icon,
+.conn-grid summary {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.conn-row,
+.conn-actions {
+  flex-wrap: wrap;
+}
+.conn-row {
+  justify-content: space-between;
+}
+.conn-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  justify-content: center;
+  border-radius: 13px;
+  color: var(--co-accent);
+  background: var(--co-soft);
+}
+.conn-source,
+.conn-grid details {
+  border: 1px solid var(--co-line);
+  border-radius: 17px;
+  background: var(--co-card);
+  box-shadow: 0 5px 15px #23416e09;
+}
+.conn-source {
+  padding: 18px;
+  background: linear-gradient(
+    110deg,
+    var(--co-card) 40%,
+    color-mix(in srgb, var(--co-soft) 66%, var(--co-card))
+  );
+}
+.conn-source details {
+  margin-top: 12px;
+}
+.conn-source summary {
+  color: var(--co-accent);
+  font-size: 12px;
+}
+.conn-summary {
+  border-top: 1px solid var(--co-line);
+  margin: 12px 0 8px;
+  padding-top: 11px;
+}
+.conn-summary span {
+  margin-right: auto;
+}
+.conn-list {
+  max-height: min(36vh, 320px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.conn-list label {
+  border-top: 1px solid var(--co-line);
+  padding: 9px 3px;
+  cursor: pointer;
+}
+.conn-list label:hover {
+  background: var(--co-soft);
+}
+.conn-list span:last-child {
+  margin-left: auto;
+  flex: none;
+  font-size: 12px;
+}
+.svc-connectors input[type="checkbox"] {
+  margin: 0;
+  flex: none;
+  accent-color: #2565ce;
+  width: 15px;
+  height: 15px;
+}
+.conn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: 11px;
+  align-items: start;
+}
+.conn-grid details[open] {
+  border-color: var(--co-accent);
+}
+.conn-grid summary {
+  padding: 16px;
+  list-style: none;
+  border-radius: 16px;
+}
+.conn-grid summary::-webkit-details-marker {
+  display: none;
+}
+.conn-grid summary:hover {
+  background: var(--co-soft);
+}
+.conn-grid summary > svg {
+  margin-left: auto;
+  flex: none;
+}
+.conn-grid details[open] summary > svg {
+  transform: rotate(180deg);
+}
+.conn-meta {
+  padding: 0 16px 16px;
+}
+.conn-meta code {
+  margin-top: 0;
+}
+.conn-template {
+  padding: 10px;
+  color: var(--co-ink);
+  background: var(--co-soft);
+  border-radius: 9px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .conn-grid summary > svg,
+  .conn-grid summary,
+  .svc-connectors button {
+    transition:
+      transform 0.2s,
+      background-color 0.18s,
+      box-shadow 0.18s;
+  }
+  .conn-meta,
+  .conn-source details[open] p {
+    animation: conn-reveal 0.22s ease-out;
+  }
+  @keyframes conn-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+}
+@container connectors (max-width:480px) {
+  .conn-source {
+    padding: 12px;
+  }
+  .conn-intro .conn-icon {
+    display: none;
+  }
+  .conn-actions,
+  .conn-summary {
+    gap: 6px;
+  }
+  .svc-connectors button {
+    padding: 7px 8px;
+    gap: 4px;
+  }
+}
+.conn-grid details[data-kind] .conn-icon {
+  color: white;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--conn-tone, #4476e8) 70%, white),
+    var(--conn-tone, #4476e8)
+  );
+}
+.conn-grid [data-kind="proxmox"],
+.conn-grid [data-kind="prometheus"] {
+  --conn-tone: #db7837;
+}
+.conn-grid [data-kind="kuma"],
+.conn-grid [data-kind="rustfs"],
+.conn-grid [data-kind="headscale"],
+.conn-grid [data-kind="glances"] {
+  --conn-tone: #099f9a;
+}
+.conn-grid [data-kind="jellyfin"],
+.conn-grid [data-kind="casdoor"] {
+  --conn-tone: #8c60db;
+}
+.conn-grid [data-kind="minio"],
+.conn-grid [data-kind="redis"],
+.conn-grid [data-kind="immich"] {
+  --conn-tone: #dc6395;
+}
+.conn-configured {
+  font-size: 11px;
+  color: var(--co-accent);
+  background: var(--co-soft);
+  padding: 3px 6px;
+  margin-left: 8px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+@container connectors (min-width:900px) {
+  .conn-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .conn-grid summary {
+    padding: 22px 18px;
+  }
+}

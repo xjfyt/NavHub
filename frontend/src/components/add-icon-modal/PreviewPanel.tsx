@@ -1,3 +1,4 @@
+import { FieldGroup } from "../FieldGroup";
 import type { IconSize, IconView } from "../../types";
 import { DEFAULT_ICON_COLORS } from "../../constants/design";
 import { IconTile } from "../IconTile";
@@ -6,7 +7,7 @@ import { SIZE_OPTIONS } from "./constants";
 interface PreviewPanelProps {
   preview: IconView;
   size: IconSize;
-  onSizeChange: (size: IconSize) => void;
+  onSizeChange?: (size: IconSize) => void;
   color: number;
   onColorChange: (color: number) => void;
   letter: string;
@@ -48,70 +49,71 @@ export function PreviewPanel({
             width: "100%",
           }}
         >
-          {SIZE_OPTIONS.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => onSizeChange(o.id)}
-              style={{
-                flex: 1,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                padding: "10px 4px",
-                background: size === o.id ? "var(--panel-bg)" : "transparent",
-                border:
-                  "1px solid " +
-                  (size === o.id ? "var(--glass-border)" : "transparent"),
-                borderRadius: "12px",
-                color: size === o.id ? "var(--text)" : "var(--text-soft)",
-                cursor: "pointer",
-                transition: "all 0.2s",
-              }}
-            >
-              <div
+          {onSizeChange &&
+            SIZE_OPTIONS.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => onSizeChange(o.id)}
                 style={{
+                  flex: 1,
                   display: "flex",
+                  flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  height: 24,
+                  gap: "8px",
+                  padding: "10px 4px",
+                  background: size === o.id ? "var(--panel-bg)" : "transparent",
+                  border:
+                    "1px solid " +
+                    (size === o.id ? "var(--glass-border)" : "transparent"),
+                  borderRadius: "12px",
+                  color: size === o.id ? "var(--text)" : "var(--text-soft)",
+                  cursor: "pointer",
+                  transition: "all 0.2s",
                 }}
               >
                 <div
                   style={{
-                    width: o.id === "lg" ? 20 : o.id === "pill-size" ? 24 : 16,
-                    height: o.id === "lg" ? 20 : 16,
-                    borderRadius:
-                      o.id === "circle-size"
-                        ? "50%"
-                        : o.id === "pill-size"
-                          ? "8px"
-                          : "4px",
-                    background:
-                      size === o.id ? "var(--text)" : "var(--text-mute)",
-                    opacity: size === o.id ? 0.8 : 0.5,
-                    transition: "all 0.2s",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    height: 24,
                   }}
-                />
-              </div>
-              <span
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 600,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {o.name}
-              </span>
-            </button>
-          ))}
+                >
+                  <div
+                    style={{
+                      width:
+                        o.id === "lg" ? 20 : o.id === "pill-size" ? 24 : 16,
+                      height: o.id === "lg" ? 20 : 16,
+                      borderRadius:
+                        o.id === "circle-size"
+                          ? "50%"
+                          : o.id === "pill-size"
+                            ? "8px"
+                            : "4px",
+                      background:
+                        size === o.id ? "var(--text)" : "var(--text-mute)",
+                      opacity: size === o.id ? 0.8 : 0.5,
+                      transition: "all 0.2s",
+                    }}
+                  />
+                </div>
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {o.name}
+                </span>
+              </button>
+            ))}
         </div>
       </div>
 
-      <div className="field" style={{ marginBottom: 0 }}>
-        <label>主题色 Color</label>
+      <FieldGroup title="主题色 Color">
         <div
           className="color-picker"
           style={{
@@ -121,7 +123,10 @@ export function PreviewPanel({
           }}
         >
           {DEFAULT_ICON_COLORS.map((c, i) => (
-            <div
+            <button
+              type="button"
+              aria-pressed={color === i}
+              aria-label={c.name}
               key={i}
               className={"color-swatch " + (color === i ? "active" : "")}
               style={{
@@ -141,7 +146,7 @@ export function PreviewPanel({
             />
           ))}
         </div>
-      </div>
+      </FieldGroup>
 
       <div className="field">
         <label htmlFor="ai-letter">回退字符 Letter</label>

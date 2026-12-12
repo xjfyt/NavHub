@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { isPreview } from "./types";
+import { useState, type ReactNode } from "react";
 import { Icon } from "../components/Icon";
 import type { WidgetProps } from "./types";
 import { useWidgetConfig } from "../hooks/useWidgetConfig";
@@ -18,7 +19,7 @@ export const IframeWidget = ({ w }: WidgetProps<IframeConfig> = {}) => {
   const { workspace } = useWorkspace();
   // WIDGET-10: 与其它组件一致,统一经 useWidgetConfig 读取配置(原先直接读 w?.config)。
   const { config } = useWidgetConfig<IframeConfig>(w, DEFAULTS);
-  const rawUrl = config.url?.trim();
+  const rawUrl = isPreview(w) ? undefined : config.url?.trim();
   // SEC-9: 仅允许 http/https,挡掉 javascript:/data: 等伪协议。
   const url = rawUrl ? (safeHttpUrl(rawUrl) ?? undefined) : undefined;
   const title = config.title || rawUrl;
@@ -26,13 +27,6 @@ export const IframeWidget = ({ w }: WidgetProps<IframeConfig> = {}) => {
   // SEC-7: 默认拒绝白名单,精确域名或子域匹配(逻辑已抽到 iframeWhitelist 并单测)。
   const whitelist = workspace?.iframeWhitelist ?? [];
   const isAllowed = isUrlAllowed(url, whitelist);
-
-  // WIDGET-10: iframe 加载失败回退(被远端 X-Frame-Options/CSP 拒绝、网络错误等)。
-  const [loadFailed, setLoadFailed] = useState(false);
-  // 切换 url / 白名单状态后复位失败态,允许重新尝试加载。
-  useEffect(() => {
-    setLoadFailed(false);
-  }, [url, isAllowed]);
 
   const renderFallback = (icon: string, message: string) => (
     <div
@@ -93,30 +87,57 @@ export const IframeWidget = ({ w }: WidgetProps<IframeConfig> = {}) => {
       <div className="iframe-placeholder">
         {url ? (
           isAllowed ? (
-            loadFailed ? (
-              renderFallback(
+            <EmbeddedFrame
+              key={url}
+              url={url}
+              title={title || "嵌入网页"}
+              fallback={renderFallback(
                 "info",
-                "该网页无法被嵌入(可能被站点的 X-Frame-Options / CSP 拒绝)。",
-              )
-            ) : (
-              <iframe
-                src={url}
-                title={title || "iframe"}
-                sandbox="allow-scripts allow-forms allow-popups"
-                allow=""
-                referrerPolicy="no-referrer"
-                loading="lazy"
-                onError={() => setLoadFailed(true)}
-                style={{ width: "100%", height: "100%", border: 0 }}
-              />
-            )
+                "该网页无法被嵌入，可能被网站的安全策略拒绝。",
+              )}
+            />
           ) : (
             renderFallback("shield", "该域名未在 Iframe 白名单中，已拦截。")
           )
         ) : (
-          <WidgetEmpty title="未设置网址" hint="嵌入一个允许的网页" cta="设置网址" widgetId={w?.id} />
+          <WidgetEmpty
+            title="未设置网址"
+            hint="嵌入一个允许的网页"
+            cta="设置网址"
+            widgetId={w?.id}
+          />
         )}
       </div>
     </div>
   );
 };
+
+function EmbeddedFrame({
+  url,
+  title,
+  fallback,
+}: {
+  url: string;
+  title: string;
+  fallback: ReactNode;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return fallback;
+  return (
+    <iframe
+      src={url}
+      title={title}
+      sandbox="allow-scripts allow-forms allow-popups"
+      allow=""
+      referrerPolicy="no-referrer"
+      loading="lazy"
+      ref={(frame) => {
+        if (!frame) return;
+        const fail = () => setFailed(true);
+        frame.addEventListener("error", fail);
+        return () => frame.removeEventListener("error", fail);
+      }}
+      style={{ width: "100%", height: "100%", border: 0 }}
+    />
+  );
+}

@@ -46,6 +46,10 @@ pub struct IconExportData {
     pub folder_items: Vec<FolderItemData>,
 }
 
+fn default_size() -> String {
+    "sq".into()
+}
+
 fn default_font_size() -> String {
     "md".into()
 }
@@ -67,6 +71,17 @@ pub struct FolderItemData {
     pub image_style: String,
     pub image_radius: String,
     pub sort_order: i32,
+    pub sub: Option<String>,
+    pub title: Option<String>,
+    pub cta: Option<String>,
+    #[serde(default = "default_size")]
+    pub size: String,
+    #[serde(default = "default_font_size")]
+    pub font_size: String,
+    #[serde(default = "default_text_align")]
+    pub text_align: String,
+    #[serde(default)]
+    pub iframe_preview: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -104,6 +119,33 @@ pub struct UserDataExport {
     pub preferences: ExportedPreferences,
     pub groups: Vec<ExportedUserGroup>,
     pub message_reads: Vec<ExportedMessageRead>,
+    #[serde(default)]
+    pub services: Vec<ExportedService>,
+    #[serde(default)]
+    pub service_spaces: Vec<ExportedSpace>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportedSpace {
+    pub name: String,
+    pub service_ids: Vec<String>,
+}
+
+/// Personal links and display settings only. Do not export operator-managed
+/// target IDs, probe data or credentials.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportedService {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub category: String,
+    pub public_url: String,
+    pub local_url: String,
+    pub shared: bool,
+    pub share_local: bool,
+    pub maintenance: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

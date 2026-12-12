@@ -1,6 +1,11 @@
 import {
+  createContext,
+  useContext,
+  type ButtonHTMLAttributes,
+  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
@@ -19,20 +24,28 @@ import {
 // 设计取舍:不接管各弹窗的视觉。各弹窗保留自己的遮罩 / 容器 class 与内联样式,
 // Modal 只负责渲染这两层骨架并挂上无障碍属性与行为,内容原样放进 children。
 
-let openModalCount = 0;
+const DismissContext = createContext<(() => void) | undefined>(undefined);
+export function ModalClose(
+  props: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick">,
+) {
+  const dismiss = useContext(DismissContext);
+  return <button type="button" {...props} onClick={dismiss} />;
+}
+
+const dialogs: HTMLDivElement[] = [];
 let savedBodyOverflow: string | null = null;
 
-function lockBodyScroll() {
-  if (openModalCount === 0) {
+function lockBodyScroll(dialog: HTMLDivElement) {
+  if (dialogs.length === 0) {
     savedBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
   }
-  openModalCount += 1;
+  dialogs.push(dialog);
 }
 
-function unlockBodyScroll() {
-  openModalCount = Math.max(0, openModalCount - 1);
-  if (openModalCount === 0) {
+function unlockBodyScroll(dialog: HTMLDivElement) {
+  dialogs.splice(dialogs.indexOf(dialog), 1);
+  if (dialogs.length === 0) {
     document.body.style.overflow = savedBodyOverflow ?? "";
     savedBodyOverflow = null;
   }
@@ -51,7 +64,7 @@ export interface ModalProps {
   closeOnEsc?: boolean;
   /** 是否启用焦点陷阱,默认 true。 */
   trapFocus?: boolean;
-  /** 打开时自动聚焦容器内首个可聚焦元素,默认 true(各弹窗常用 autoFocus,本项作兜底)。 */
+  /** 打开时自动聚焦容器内首个可聚焦元素,默认 true(优先选择 data-initial-focus)。 */
   autoFocus?: boolean;
   /** 遮罩层 class(沿用各弹窗既有的 backdrop 类名以保留样式)。 */
   overlayClassName?: string;
@@ -87,7 +100,9 @@ export function Modal({
   const contentRef = useRef<HTMLDivElement | null>(null);
   // 用 ref 持有最新的 onClose,避免它变化时反复重挂键盘监听。
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
   const generatedTitleId = useId();
   const titleId = labelledById ?? (title ? generatedTitleId : undefined);
 
@@ -104,11 +119,13 @@ export function Modal({
 
   // body 滚动锁定。
   useEffect(() => {
-    lockBodyScroll();
-    return () => unlockBodyScroll();
+    const dialog = contentRef.current;
+    if (!dialog) return;
+    lockBodyScroll(dialog);
+    return () => unlockBodyScroll(dialog);
   }, []);
 
-  // 打开后兜底聚焦容器内首个可聚焦元素(各弹窗常自带 autoFocus,此处避免无落点)。
+  // 打开后兜底聚焦容器内首个可聚焦元素(可在指定控件添加 data-initial-focus)。
   useEffect(() => {
     if (!autoFocus) return;
     const root = contentRef.current;
@@ -117,19 +134,60 @@ export function Modal({
     if (root.contains(document.activeElement)) return;
     const focusables = root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
     if (focusables.length > 0) {
-      focusables[0].focus();
+      (
+        root.querySelector<HTMLElement>(
+          "[data-initial-focus]:not(:disabled)",
+        ) ?? focusables[0]
+      ).focus({ preventScroll: true });
     } else {
       // 没有可聚焦元素时,让容器本身可聚焦,避免焦点留在 body。
       root.focus();
     }
   }, [autoFocus]);
 
+  // Keep modal focus and the backdrop until the dismissal finishes. External
+  // owners (e.g. Launchpad) have their own gesture/exit choreography.
+  const closing = useRef<Animation | null>(null);
+  const dismiss = useCallback(() => {
+    if (closing.current) return;
+    const panel = contentRef.current;
+    const overlay = panel?.parentElement;
+    if (
+      !renderOverlay ||
+      !panel ||
+      !overlay?.animate ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      onCloseRef.current();
+      return;
+    }
+    panel.animate([{ scale: "0.975", translate: "0 5px" }], {
+      duration: 125,
+      easing: "ease-in",
+    });
+    const fade = overlay.animate([{ opacity: 0 }], {
+      duration: 125,
+      easing: "ease-in",
+    });
+    closing.current = fade;
+    fade.onfinish = () => {
+      closing.current = null;
+      if (panel.isConnected && dialogs.at(-1) === panel) onCloseRef.current();
+    };
+    fade.oncancel = () => {
+      closing.current = null;
+    };
+  }, [renderOverlay]);
+
   // 键盘:Esc 关闭 + 焦点陷阱。
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // 叠加的确认框独占 Esc 与 Tab，避免底层表单被同时关闭。
+      if (dialogs[dialogs.length - 1] !== contentRef.current || e.isComposing)
+        return;
       if (closeOnEsc && e.key === "Escape") {
         e.stopPropagation();
-        onCloseRef.current();
+        dismiss();
         return;
       }
       if (!trapFocus || e.key !== "Tab") return;
@@ -155,12 +213,12 @@ export function Modal({
     };
     document.addEventListener("keydown", onKeyDown, true);
     return () => document.removeEventListener("keydown", onKeyDown, true);
-  }, [closeOnEsc, trapFocus]);
+  }, [closeOnEsc, trapFocus, dismiss]);
 
   const handleBackdropMouseDown = (e: ReactMouseEvent) => {
     if (!closeOnBackdrop) return;
     // 仅当按下点真正落在遮罩层(而非冒泡自内容)时关闭。
-    if (e.target === e.currentTarget) onCloseRef.current();
+    if (e.target === e.currentTarget) dismiss();
   };
 
   const content = (
@@ -172,7 +230,6 @@ export function Modal({
       aria-modal="true"
       aria-labelledby={titleId}
       tabIndex={-1}
-      onMouseDown={(e) => e.stopPropagation()}
       {...contentProps}
     >
       {title && labelledById === undefined && (
@@ -180,7 +237,7 @@ export function Modal({
           {title}
         </span>
       )}
-      {children}
+      <DismissContext value={dismiss}>{children}</DismissContext>
     </div>
   );
 
@@ -191,8 +248,10 @@ export function Modal({
 
   return (
     <div
+      data-modal-backdrop=""
       className={overlayClassName}
       style={overlayStyle}
+      role="presentation"
       onMouseDown={handleBackdropMouseDown}
     >
       {content}

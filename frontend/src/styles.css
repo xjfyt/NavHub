@@ -355,14 +355,12 @@ html[data-mode="light"] :focus-visible {
 .glass {
   background: var(--glass-bg);
   backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   border: 1px solid var(--glass-border-soft);
   box-shadow: var(--glass-shadow);
 }
 .glass-strong {
   background: var(--glass-bg-strong);
   backdrop-filter: blur(calc(var(--glass-blur) * 1.4)) saturate(150%);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.4)) saturate(150%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
@@ -394,8 +392,6 @@ html[data-mode="light"] :focus-visible {
     ),
     rgba(12, 18, 34, 0.28);
   backdrop-filter: blur(calc(var(--glass-blur) * 1.1)) saturate(155%)
-    brightness(1.03);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.1)) saturate(155%)
     brightness(1.03);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow:
@@ -702,43 +698,6 @@ html[data-mode="light"] .sidebar-bottom::before {
   padding: 8px 16px 8px;
 }
 
-/* UX-3:访客登录提示横幅 */
-.guest-banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 4px 0 14px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border-soft);
-  color: var(--text-soft);
-  font-size: 13px;
-  flex-shrink: 0;
-}
-.guest-banner .guest-banner-text {
-  flex: 1;
-  min-width: 0;
-}
-.guest-banner-btn {
-  flex-shrink: 0;
-  padding: 6px 16px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: #1a1a1a;
-  font-size: 13px;
-  font-weight: 600;
-  border: 0;
-  cursor: pointer;
-  transition:
-    filter 140ms,
-    transform 140ms;
-}
-.guest-banner-btn:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-}
-
 .topbar-spacer {
   height: 56px;
 }
@@ -781,7 +740,6 @@ html[data-mode="light"] .sidebar-bottom::before {
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: var(--glass-bg-strong);
   backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
   color: var(--text);
   transition:
     box-shadow 240ms var(--smooth),
@@ -899,7 +857,6 @@ html[data-mode="light"] .sidebar-bottom::before {
   border-radius: 18px;
   padding: 18px;
   backdrop-filter: blur(30px) saturate(160%);
-  -webkit-backdrop-filter: blur(30px) saturate(160%);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.32);
   z-index: 70;
   animation: drop 220ms cubic-bezier(0.2, 0.9, 0.3, 1.05);
@@ -1054,7 +1011,6 @@ html[data-mode="light"] .sidebar-bottom::before {
   padding: 8px;
   background: rgba(25, 25, 30, 0.75);
   backdrop-filter: blur(30px) saturate(160%);
-  -webkit-backdrop-filter: blur(30px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
   z-index: 50;
@@ -1162,7 +1118,6 @@ html[data-mode="light"] .sidebar-bottom::before {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid var(--glass-border-soft);
   backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   width: max-content;
   margin: 0 auto 20px;
   position: relative;
@@ -1493,7 +1448,6 @@ button.tile {
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.11);
   backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.13);
   box-shadow:
     0 4px 14px rgba(0, 0, 0, 0.12),
@@ -1611,7 +1565,6 @@ button.tile {
   gap: 2px;
   background: rgba(255, 255, 255, 0.16) !important;
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.18);
 }
 /* Folder size: small (pill-size) — override .tile.pill-size's flex-row layout */
@@ -1622,7 +1575,6 @@ button.tile {
   height: auto;
   background: transparent;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
   border: none;
   align-items: center;
   border-radius: 14px;
@@ -1691,7 +1643,6 @@ button.tile {
   border-radius: var(--radius-lg);
   background: var(--glass-bg-strong);
   backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
   border: 1px solid var(--glass-border-soft);
   box-shadow:
     0 6px 20px rgba(0, 0, 0, 0.1),
@@ -1824,7 +1775,6 @@ button.tile {
   padding: 14px 16px;
   background: rgba(255, 255, 255, 0.09);
   backdrop-filter: blur(32px) saturate(200%);
-  -webkit-backdrop-filter: blur(32px) saturate(200%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
     0 4px 32px rgba(0, 0, 0, 0.18),
@@ -3119,7 +3069,6 @@ html[data-mode="light"] .w-search-tab.active {
   inset: 0;
   background: rgba(10, 10, 15, 0.5);
   backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   z-index: 100;
   display: grid;
   place-items: center;
@@ -3137,7 +3086,6 @@ html[data-mode="light"] .w-search-tab.active {
 .modal {
   background: rgba(30, 30, 38, 0.72);
   backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: var(--radius-lg);
   box-shadow: 0 40px 100px rgba(0, 0, 0, 0.5);
@@ -3726,7 +3674,6 @@ html[data-mode="light"] .admin-table tr:hover td {
   background: rgba(20, 18, 30, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   color: #fff;
   cursor: pointer;
   font-size: 11px;
@@ -3793,34 +3740,6 @@ html[data-mode="light"] .admin-table tr:hover td {
   background: rgba(255, 215, 165, 0.08);
 }
 
-/* Page-flip animation when switching groups (wheel OR sidebar click) */
-@keyframes slide-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(28px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes slide-in-down {
-  from {
-    opacity: 0;
-    transform: translateY(-28px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.slide-in-up {
-  animation: slide-in-up 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.slide-in-down {
-  animation: slide-in-down 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 /* Folder merge: target icon absorbs the dragged one */
 @keyframes merge-absorb {
   0% {
@@ -3840,25 +3759,6 @@ html[data-mode="light"] .admin-table tr:hover td {
 }
 .merge-absorb .tile-icon {
   animation: merge-absorb 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-/* Icon pop-in: newly added or extracted icons */
-@keyframes icon-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.55) translateY(8px);
-  }
-  65% {
-    transform: scale(1.08) translateY(-2px);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1) translateY(0);
-    opacity: 1;
-  }
-}
-.icon-pop {
-  animation: icon-pop 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .super-chip {
@@ -3985,7 +3885,6 @@ html[data-mode="light"] .admin-table tr:hover td {
     rgba(10, 10, 20, 0.95)
   );
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   z-index: 300;
   display: grid;
   place-items: center;
@@ -3995,7 +3894,6 @@ html[data-mode="light"] .admin-table tr:hover td {
   width: 420px;
   background: rgba(30, 30, 38, 0.8);
   backdrop-filter: blur(40px);
-  -webkit-backdrop-filter: blur(40px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 20px;
   padding: 32px;
@@ -4377,8 +4275,11 @@ html[data-mode="dark"] .tw-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #8e8e93;
+  color: #61616c;
   font-size: 14px;
+}
+html[data-mode="dark"] .tw-row-ctrl {
+  color: #c2c4ce;
 }
 
 /* Toggle */
@@ -4395,7 +4296,7 @@ html[data-mode="dark"] .tw-row {
   transition: background 200ms;
   flex-shrink: 0;
 }
-html[data-mode="dark"] .tw-toggle {
+html[data-mode="dark"] .tw-toggle:not(.on) {
   background: #39393c;
 }
 .tw-toggle.on {
@@ -4474,7 +4375,6 @@ html[data-mode="dark"] .tw-dd-menu {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  opacity: 0.5;
 }
 .tw-chev-val {
   font-size: 14px;
@@ -5145,7 +5045,6 @@ html[data-mode="dark"] .tw-custom-hint {
   border-radius: 16px;
   background: rgba(22, 22, 30, 0.88);
   backdrop-filter: blur(48px) saturate(200%);
-  -webkit-backdrop-filter: blur(48px) saturate(200%);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
     0 24px 72px rgba(0, 0, 0, 0.55),
@@ -5380,7 +5279,6 @@ html[data-mode="dark"] .tw-custom-hint {
   inset: 0;
   background: rgba(10, 10, 15, 0.3);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   z-index: 150;
   display: grid;
   place-items: center;
@@ -5389,7 +5287,6 @@ html[data-mode="dark"] .tw-custom-hint {
 .folder-pop {
   background: rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 28px;
   padding: 28px 32px;
@@ -6013,7 +5910,6 @@ html[data-mode="light"] .wcc-btn-add {
   padding: 20px;
   background: rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   animation: fadeIn 200ms ease-out;
 }
 
@@ -6451,85 +6347,6 @@ html[data-mode="light"] .icon-search-empty-sub {
   width: 100%;
 }
 
-/* UX-19: 拖拽手势首次引导行——轻量、玻璃质感、可关闭。不抢眼，关闭后不再出现。 */
-.nav-drag-hint {
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: var(--radius-md);
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border-soft);
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.6)) saturate(140%);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.6)) saturate(140%);
-  color: var(--text-soft);
-  font-size: 12.5px;
-  line-height: 1.4;
-  animation: nav-drag-hint-in 0.4s var(--smooth) both;
-}
-@keyframes nav-drag-hint-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.nav-drag-hint-icon {
-  display: inline-flex;
-  flex: 0 0 auto;
-  color: var(--accent);
-}
-.nav-drag-hint-text {
-  flex: 1 1 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  min-width: 0;
-}
-.nav-drag-hint-tip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-.nav-drag-hint-tip svg {
-  opacity: 0.7;
-  flex: 0 0 auto;
-}
-.nav-drag-hint-close {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  color: var(--text-mute);
-  cursor: pointer;
-  transition:
-    background 0.15s var(--smooth),
-    color 0.15s var(--smooth);
-}
-.nav-drag-hint-close:hover {
-  background: var(--glass-bg-strong);
-  color: var(--text);
-}
-/* 非触摸设备隐藏「长按」那条，避免对鼠标用户产生误导。 */
-@media (hover: hover) and (pointer: fine) {
-  .nav-drag-hint-tip.nav-drag-hint-touch {
-    display: none;
-  }
-}
-
 .nav-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--nav-cell-w));
@@ -6963,34 +6780,6 @@ html[data-mode="light"] .nav-empty-btn.primary {
   height: calc(var(--nav-cell-h) * 3 + var(--nav-gap) * 2);
 }
 
-/* 切换分类滑入动画（NavView 自身使用） */
-.nav-area.slide-in-up {
-  animation: nav-slide-up 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.nav-area.slide-in-down {
-  animation: nav-slide-down 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@keyframes nav-slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes nav-slide-down {
-  from {
-    opacity: 0;
-    transform: translateY(-24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* =========================================================================
    响应式：窄屏(手机/平板,≤768px)布局 (UX-31)
    —— 全部追加在媒体查询内,桌面端(>768px)规则完全不受影响。
@@ -7012,7 +6801,6 @@ html[data-mode="light"] .nav-empty-btn.primary {
     border: 1px solid rgba(255, 255, 255, 0.14);
     background: rgba(18, 24, 42, 0.55);
     backdrop-filter: blur(18px) saturate(150%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
     color: var(--text);
     cursor: pointer;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
@@ -7074,7 +6862,6 @@ html[data-mode="light"] .nav-empty-btn.primary {
     z-index: 50;
     background: rgba(4, 8, 20, 0.42);
     backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
   }
 
   /* 内容区:回收侧边栏让出的横向空间,给汉堡按钮留出顶部空间。 */
@@ -7082,7 +6869,7 @@ html[data-mode="light"] .nav-empty-btn.primary {
     padding: 8px 12px;
   }
   .nav-content {
-    padding-top: 4px;
+    padding: 4px 4px 40px;
   }
   .nav-area {
     max-width: 100% !important;
@@ -7294,4 +7081,61 @@ html[data-mode="light"] .tile:focus-visible {
 }
 .w-daily .daily-row:hover {
   background: rgba(255, 255, 255, 0.08);
+}
+
+/* A photograph may be darker than the system theme. Keep desktop captions
+   readable without placing a persistent panel behind the labels. */
+.app.bgmode-wallpaper .nav-cell .tile-label,
+.app.bgmode-wallpaper .nav-add-cell .nav-add-label {
+  color: white;
+  font-weight: 550;
+  text-shadow:
+    0 1px 2px #000c,
+    0 1px 6px #000a;
+}
+.app.bgmode-wallpaper .nav-cell .tile-label.font-md {
+  font-size: 13px;
+}
+
+.starter-area {
+  container-type: inline-size;
+  padding-top: clamp(8px, 8vh, 105px);
+}
+.starter-area .nav-grid {
+  grid-template-columns: repeat(8, var(--nav-cell-w));
+}
+@container (width < 926px) {
+  .starter-area .nav-grid {
+    grid-template-columns: repeat(
+      4,
+      min(var(--nav-cell-w), calc((100cqw - 3 * var(--nav-gap)) / 4))
+    );
+  }
+}
+@media (max-height: 580px) {
+  .starter-area {
+    padding-top: 0;
+  }
+}
+
+/* A square tile reserves one whole line below its icon. The caption may
+   use the tile's inline padding, but cannot extend into the next cell. */
+.nav-grid .nav-cell .tile:is(.sq, .circle-size) .tile-label {
+  flex-shrink: 0;
+  display: block;
+  max-width: calc(100% + 8px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+  margin-top: 7px;
+}
+@media (max-width: 768px) {
+  .app .nav-grid .nav-cell .tile-label.font-md {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .nav-grid .nav-cell .tile:is(.sq, .circle-size) .tile-label {
+    padding: 0;
+    margin-top: 6px;
+  }
 }

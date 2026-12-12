@@ -83,6 +83,9 @@ describe("AUDIT_KINDS", () => {
   it("覆盖后端写入的全部 kind", () => {
     const ids = AUDIT_KINDS.map((k) => k.id);
     expect(ids).toEqual([
+      "layout",
+      "fleet",
+      "service",
       "group",
       "icon",
       "user",
@@ -97,6 +100,7 @@ describe("AUDIT_KINDS", () => {
 
 describe("humanizeAuditAction", () => {
   it("把 password_login 等生词译成中文", () => {
+    expect(humanizeAuditAction("service.check")).toBe("请求检查服务");
     expect(humanizeAuditAction("password_login")).toBe("密码登录");
     expect(humanizeAuditAction("sso_login")).toBe("SSO 登录");
     expect(humanizeAuditAction("merge_icons")).toBe("合并为文件夹");

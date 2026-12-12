@@ -1,10 +1,14 @@
 import type { WallpaperSourceView, AdminRemoteWallpaper } from "../../../types";
 import { PAGE_SIZE } from "./constants";
-import { EmptyCell } from "./shared";
+import { LibraryEmpty, LibraryPager } from "../AssetLibraryUI";
 import { WallpaperCard } from "./WallpaperCard";
 
 interface WallpaperGridProps {
   sources: WallpaperSourceView[];
+  query: string;
+  onSearch: (v: string) => void;
+  media: "" | "image" | "video";
+  onMedia: (v: "" | "image" | "video") => void;
   wallpapers: AdminRemoteWallpaper[];
   wallpaperTotal: number;
   selectedSourceId: string | null;
@@ -19,6 +23,10 @@ interface WallpaperGridProps {
 
 export const WallpaperGrid = ({
   sources,
+  query,
+  onSearch,
+  media,
+  onMedia,
   wallpapers,
   wallpaperTotal,
   selectedSourceId,
@@ -29,141 +37,81 @@ export const WallpaperGrid = ({
   onContextMenu,
   onPrevPage,
   onNextPage,
-}: WallpaperGridProps) => (
-  <>
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        marginBottom: 14,
-      }}
-    >
-      <h3 style={{ fontSize: 15, fontWeight: 600 }}>已缓存壁纸</h3>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <label
-          htmlFor="admin-wp-source-filter"
-          style={{ fontSize: 12, color: "var(--text-soft)" }}
-        >
-          来源筛选
-        </label>
+}: WallpaperGridProps) => {
+  const total = wallpaperTotal;
+  const page = wallpaperPage;
+  const filtered = !!(selectedSourceId || query || media);
+  const reset = () => {
+    onSelectSource(null);
+    onSearch("");
+    onMedia("");
+  };
+  return (
+    <section className="al-media">
+      <header className="al-tools">
+        <h3>
+          已缓存壁纸 <small>{total} 张</small>
+        </h3>
+        <input
+          type="search"
+          aria-label="搜索壁纸"
+          placeholder="标题或作者"
+          value={query}
+          onChange={(e) => onSearch(e.target.value)}
+        />
         <select
+          aria-label="来源筛选"
           id="admin-wp-source-filter"
           value={selectedSourceId ?? ""}
           onChange={(e) => onSelectSource(e.target.value || null)}
-          style={{
-            padding: "5px 10px",
-            fontSize: 12,
-            borderRadius: 6,
-            background: "var(--admin-bg)",
-            border: "1px solid var(--admin-border-str)",
-            color: "var(--text)",
-            cursor: "pointer",
-            minWidth: 140,
-          }}
         >
-          <option value="">全部来源（{wallpaperTotal} 张）</option>
+          <option value="">全部来源</option>
+
           {sources.map((src) => (
             <option key={src.id} value={src.id}>
-              {src.name} · {src.totalFetched} 张
+              {src.name} · {src.totalFetched}
             </option>
           ))}
         </select>
-      </div>
-    </div>
-
-    <style>{`
-        .wallpaper-grid {
-          display: grid;
-          gap: 12px;
-          grid-template-columns: repeat(4, 1fr);
-        }
-        @media (min-width: 1300px) {
-          .wallpaper-grid {
-            grid-template-columns: repeat(6, 1fr);
+        <select
+          aria-label="壁纸类型"
+          value={media}
+          onChange={(e) => onMedia(e.target.value as "" | "image" | "video")}
+        >
+          <option value="">全部类型</option>
+          <option value="image">静态壁纸</option>
+          <option value="video">动态壁纸</option>
+        </select>
+      </header>
+      {loading || !wallpapers.length ? (
+        <LibraryEmpty
+          loading={loading}
+          label={
+            filtered
+              ? "没有匹配的壁纸"
+              : "暂无壁纸，抓取在线资源或上传本地文件。"
           }
-        }
-        @media (min-width: 1700px) {
-          .wallpaper-grid {
-            grid-template-columns: repeat(8, 1fr);
-          }
-        }
-      `}</style>
-
-    {loading ? (
-      <EmptyCell text="加载中..." />
-    ) : wallpapers.length === 0 ? (
-      <EmptyCell text="暂无壁纸。选择来源并点击「立即抓取」开始下载。" />
-    ) : (
-      <div className="wallpaper-grid">
-        {wallpapers.map((w) => (
-          <WallpaperCard
-            key={w.id}
-            wallpaper={w}
-            onOpen={onOpen}
-            onContextMenu={onContextMenu}
-          />
-        ))}
-      </div>
-    )}
-
-    {/* Pagination */}
-    {wallpaperTotal > 0 &&
-      (() => {
-        const totalPages = Math.max(1, Math.ceil(wallpaperTotal / PAGE_SIZE));
-        return (
-          <div
-            style={{
-              display: "flex",
-              gap: 8,
-              justifyContent: "center",
-              alignItems: "center",
-              marginTop: 20,
-            }}
-          >
-            <button
-              disabled={wallpaperPage === 0}
-              onClick={onPrevPage}
-              style={{
-                padding: "6px 14px",
-                fontSize: 13,
-                cursor: "pointer",
-                background: "var(--admin-border-soft)",
-                border: "1px solid var(--admin-border-str)",
-                borderRadius: 6,
-                color: "var(--text)",
-                opacity: wallpaperPage === 0 ? 0.4 : 1,
-              }}
-            >
-              上一页
-            </button>
-            <span
-              style={{
-                lineHeight: "30px",
-                fontSize: 13,
-                color: "var(--text-soft)",
-              }}
-            >
-              第 {wallpaperPage + 1} / {totalPages} 页 · 共 {wallpaperTotal} 张
-            </span>
-            <button
-              disabled={wallpaperPage + 1 >= totalPages}
-              onClick={onNextPage}
-              style={{
-                padding: "6px 14px",
-                fontSize: 13,
-                cursor: "pointer",
-                background: "var(--admin-border-soft)",
-                border: "1px solid var(--admin-border-str)",
-                borderRadius: 6,
-                color: "var(--text)",
-                opacity: wallpaperPage + 1 >= totalPages ? 0.4 : 1,
-              }}
-            >
-              下一页
-            </button>
-          </div>
-        );
-      })()}
-  </>
-);
+          onClear={filtered ? reset : undefined}
+        />
+      ) : (
+        <div className="wallpaper-grid">
+          {wallpapers.map((w) => (
+            <WallpaperCard
+              key={w.id}
+              wallpaper={w}
+              onOpen={onOpen}
+              onContextMenu={onContextMenu}
+            />
+          ))}
+        </div>
+      )}
+      <LibraryPager
+        page={page}
+        total={total}
+        size={PAGE_SIZE}
+        onPrev={onPrevPage}
+        onNext={onNextPage}
+      />
+    </section>
+  );
+};

@@ -40,9 +40,9 @@ describe("consumeSsoLanding", () => {
     );
   });
   it("识别 interactive", () => {
-    expect(consumeSsoLanding("http://localhost:8088/?nh_sso=interactive").flag).toBe(
-      "interactive",
-    );
+    expect(
+      consumeSsoLanding("http://localhost:8088/?nh_sso=interactive").flag,
+    ).toBe("interactive");
   });
   it("保留其它查询", () => {
     const r = consumeSsoLanding("http://localhost:8088/x?tab=sso&code=z");

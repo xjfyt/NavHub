@@ -1,3 +1,4 @@
+import { friendlyUiError } from "../../widgets/widgetErrors";
 import React, { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../api";
@@ -28,8 +29,8 @@ export function RenameIconModal({
       await api.admin.updateLibraryIcon(id, name.trim());
       toast.success("修改成功");
       onSuccess(name.trim());
-    } catch (err: any) {
-      toast.error(err.message || "修改失败");
+    } catch (err) {
+      toast.error(friendlyUiError(err, "修改失败"));
     } finally {
       setSaving(false);
     }
@@ -76,7 +77,7 @@ export function RenameIconModal({
           <label htmlFor="rename-icon-name">新名称</label>
           <input
             id="rename-icon-name"
-            autoFocus
+            data-initial-focus
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="输入图标名称"

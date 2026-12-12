@@ -33,6 +33,11 @@ describe("parseLocalDate", () => {
 });
 
 describe("countdownDays", () => {
+  it("已过日期按自然日计算，下午依旧是昨天", () => {
+    const now = new Date(2026, 2, 9, 15).getTime();
+    expect(countdownDays("2026-03-08", "down", now)?.days).toBe(1);
+    expect(countdownDays("2026-03-08", "up", now)?.days).toBe(1);
+  });
   it("down 模式:目标在未来,向上取整为剩余天数", () => {
     const now = new Date(2026, 4, 29, 10, 0, 0).getTime(); // 5/29 10:00 本地
     const r = countdownDays("2026-06-01", "down", now);

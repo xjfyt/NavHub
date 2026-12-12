@@ -44,3 +44,15 @@ export function hourInZone(date: Date, timeZone?: string): number {
   const n = h ? Number(h) % 24 : date.getHours();
   return Number.isFinite(n) ? n : date.getHours();
 }
+
+/** 可选世界时区(label 用于 detail 多时区面板与编辑器下拉)。 */
+export const CLOCK_ZONES: { tz: string; label: string }[] = [
+  { tz: "Asia/Shanghai", label: "北京" },
+  { tz: "", label: "系统时区" },
+  { tz: "UTC", label: "UTC" },
+  { tz: "Asia/Tokyo", label: "东京" },
+  { tz: "America/New_York", label: "纽约" },
+  { tz: "America/Los_Angeles", label: "洛杉矶" },
+  { tz: "Europe/London", label: "伦敦" },
+  { tz: "Europe/Paris", label: "巴黎" },
+];

@@ -148,6 +148,35 @@ describe("thumbnailSrc", () => {
     mediaType: "image" as const,
   };
 
+  it("原图冒充缩略图时加载按需预览", () => {
+    expect(
+      thumbnailSrc({
+        ...base,
+        id: "demo",
+        thumbnailKey: "s.jpg",
+        storageKey: "s.jpg",
+      }),
+    ).toBe("/api/wallpapers/demo/preview");
+  });
+  it("优先使用内置动态壁纸海报，忽略查询参数", () => {
+    expect(
+      thumbnailSrc({
+        ...base,
+        originalUrl: import.meta.env.BASE_URL + "wallpapers/sea.mp4?v=1",
+        mediaType: "video",
+      }),
+    ).toBe(import.meta.env.BASE_URL + "wallpapers/sea.jpg");
+  });
+  it("视频文件不会当作缩略图加载", () => {
+    expect(
+      thumbnailSrc({
+        ...base,
+        mediaType: "video",
+        storageKey: "v.mp4",
+        thumbnailKey: "v.mp4",
+      }),
+    ).toBeUndefined();
+  });
   it("优先使用 thumbnailKey", () => {
     expect(
       thumbnailSrc({

@@ -1,11 +1,11 @@
 # 贡献指南
 
-感谢参与 NavHub。本项目为前后端一体的导航站:后端 Rust + Axum + SQLx(PostgreSQL)+ Redis + S3,前端 React 18 + TypeScript + Vite。
+感谢参与 NavHub。本项目为前后端一体的导航站:后端 Rust + Axum + SQLx(PostgreSQL)+ Redis + S3,前端 React 19 + TypeScript 6 + Vite 8。
 
 ## 环境要求
 
-- Rust(见 `rust-toolchain.toml`)、Cargo
-- Node 20+、npm
+- Rust(见 `backend/rust-toolchain.toml`)、Cargo
+- Node 26.15.0 LTS、npm
 - 本地或容器化的 PostgreSQL 与 Redis(运行时需要;**单元测试不需要**)
 - 复制 `config.example.toml` 为 `config.toml`、`.env.example` 为 `.env` 并填好
 
@@ -18,7 +18,7 @@ cargo run                 # 启动服务(读取 ../config.toml 或 NAVHUB_CONFIG
 
 # 前端
 cd frontend
-npm install
+npm ci
 npm run dev               # Vite 开发服务器(默认 :5173,已配置代理到后端)
 ```
 
@@ -30,12 +30,12 @@ CI(`.github/workflows/ci.yml`)会强制以下检查,请在提交前本地跑通:
 # 后端
 cd backend
 cargo fmt --all --check                       # 格式
-cargo clippy --all-targets -- -D warnings     # lint(零告警)
-cargo test                                    # 单元测试(无需数据库)
+cargo clippy --locked --all-targets -- -D warnings  # lint(零告警)
+cargo test --locked                           # 单元测试(无需数据库)
 
 # 前端
 cd frontend
-npm run lint:eslint                           # ESLint(零 error)
+npm run lint:eslint                           # ESLint 10（零错误、零警告）
 npm run format:check                          # Prettier
 npm run lint                                  # tsc 类型检查
 npm test                                      # vitest

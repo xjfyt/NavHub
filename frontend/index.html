@@ -40,8 +40,20 @@
       name="twitter:description"
       content="NavHub — 自托管的个人导航与工作台，聚合书签、搜索与小组件。"
     />
-  </head>
-  <body>
+    <style>
+      #root:empty::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: var(
+            --boot-preview,
+            linear-gradient(155deg, #33475f, #152035)
+          )
+          center / cover;
+        filter: blur(14px);
+        transform: scale(1.06);
+      }
+    </style>
     <!--
       Wallpaper preload hint: kick off the image fetch in parallel with the
       JS bundle download. On a slow network this can shave seconds off the
@@ -115,35 +127,66 @@
             }
           }
 
-          var shuffleEnabled =
-            tweaks.wallpaperShuffle !== false &&
-            tweaks.backgroundMode !== "theme";
-          if (shuffleEnabled) {
-            var shuffleRaw = localStorage.getItem("navhub_last_wallpaper");
-            if (shuffleRaw) {
-              var preset = JSON.parse(shuffleRaw);
-              if (preset && preset.mediaType !== "video") {
-                addPreload(preset.posterUrl || preset.thumbUrl, "high");
-                // The full image must not compete with its visible thumbnail.
-                addPreload(preset.assetUrl, "auto");
-                return;
-              }
+          var showPreview = function (id, url, poster, type) {
+            if (!poster || poster === url || isTemporaryUrl(poster)) {
+              poster =
+                type !== "video" && /^remote-[a-f0-9-]{36}$/i.test(id)
+                  ? "/api/wallpapers/" + id.slice(7) + "/preview"
+                  : null;
             }
-          }
-
+            if (
+              addPreload(poster, "high") &&
+              /^\/(?:api\/wallpapers\/[a-f0-9-]+\/preview|uploads\/[a-z0-9_.%/-]+)$/i.test(
+                poster,
+              )
+            ) {
+              document.documentElement.style.setProperty(
+                "--boot-preview",
+                'url("' + poster + '")',
+              );
+            }
+            if (type !== "video") {
+              var small = (Math.max(innerWidth, innerHeight) <= 1024 ||
+                (navigator.connection && navigator.connection.saveData)) &&
+                /^\/api\/wallpapers\/[a-f0-9-]{36}\/preview$/i.test(poster);
+              addPreload(small ? poster + "?size=screen" : url, poster ? "auto" : "high");
+            }
+          };
           if (
-            tweaks.backgroundMode === "wallpaper" &&
-            tweaks.wallpaperMediaType !== "video"
+            tweaks.wallpaperShuffle !== false &&
+            tweaks.backgroundMode !== "theme"
           ) {
-            addPreload(tweaks.wallpaperPosterUrl, "high");
-            addPreload(tweaks.wallpaperUrl, "auto");
+            var preset = JSON.parse(
+              localStorage.getItem("navhub_last_wallpaper") || "null",
+            );
+            var scope = JSON.stringify([
+              (authenticated && swr.me && swr.me.id) || "guest",
+              tweaks.wallpaperShuffleMediaType || "",
+              tweaks.wallpaperShuffleSource || "",
+            ]);
+            if (preset && preset.scope === scope) {
+              showPreview(
+                preset.id,
+                preset.assetUrl,
+                preset.posterUrl || preset.thumbUrl,
+                preset.mediaType,
+              );
+            }
+          } else if (tweaks.backgroundMode === "wallpaper") {
+            showPreview(
+              tweaks.wallpaperId,
+              tweaks.wallpaperUrl,
+              tweaks.wallpaperPosterUrl,
+              tweaks.wallpaperMediaType,
+            );
           }
         } catch (_e) {
           /* ignore — preload is purely a perf hint */
         }
       })();
     </script>
-
+  </head>
+  <body>
     <div id="root"></div>
 
     <!-- Background SVG registry (inline gradients, no hand-drawn artwork) -->

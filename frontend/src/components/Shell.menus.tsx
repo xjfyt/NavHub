@@ -1,6 +1,6 @@
 import type { CtxItem } from "./ContextMenu";
 import { confirmDialog } from "./Dialogs";
-import type { GroupView, IconView, WidgetView } from "../types";
+import type { GroupView, IconView, WidgetView, Tweaks } from "../types";
 import { safeHttpUrl } from "../utils/iconSources";
 import {
   WIDGET_REGISTRY,
@@ -18,6 +18,15 @@ import {
  */
 export interface ShellMenuCtx {
   isGuest: boolean;
+  servicesAllowed: boolean;
+  tools: (mode: "batch" | "starter" | "history", id?: string) => void;
+  pinned: string[];
+  dockEnabled: boolean;
+  showCommands: () => void;
+  showServices: (source?: IconView) => void;
+  showLaunchpad: () => void;
+  pin: (id: string) => void;
+  recordVisit: (id: string) => void;
   activeGroup: string;
   groups: GroupView[];
   sidebarMode: "pinned" | "autohide" | "hidden";
@@ -34,13 +43,14 @@ export interface ShellMenuCtx {
   setEditingWidgetId: (id: string | null) => void;
   setAddCatOpen: (v: boolean | GroupView) => void;
 
+  dropItem: (drop: import("../utils/layoutUpdate").LayoutDrop) => void;
   updateIcon: (id: string, patch: Partial<IconView>) => void;
   deleteIcon: (id: string) => void;
   updateWidget: (id: string, patch: Partial<WidgetView>) => void;
   deleteWidget: (id: string) => void;
   updateGroup: (id: string, patch: Partial<GroupView>) => void;
   deleteGroup: (id: string) => void;
-  updateTweaks: (t: any) => void;
+  updateTweaks: (t: Partial<Tweaks>) => void;
 }
 
 const widgetSizeToConfig = (sz: WidgetSizeId) => WIDGET_SIZE_DIMENSIONS[sz];
@@ -54,12 +64,40 @@ const WIDGET_SIZE_OPTIONS = WIDGET_SIZE_ORDER.map((id) => ({
 }));
 
 /** Right-click on empty workspace area. */
-export function buildBlankCtx(ctx: ShellMenuCtx, e: React.MouseEvent) {
+export function buildBlankCtx(
+  ctx: ShellMenuCtx,
+  e: Pick<MouseEvent, "clientX" | "clientY">,
+) {
   const x = e.clientX;
   const y = e.clientY;
+  const launchpad = {
+    icon: "grid-3x3",
+    label: "启动器",
+    shortcut: "Alt+L",
+    onClick: ctx.showLaunchpad,
+  };
   if (ctx.isGuest) {
     ctx.openCtx(x, y, [
-      { icon: "sparkle", label: "随机壁纸", onClick: ctx.randomWallpaper },
+      launchpad,
+      ...(import.meta.env.MODE === "demo"
+        ? [
+            {
+              icon: "activity",
+              label: "服务中心",
+              onClick: () => ctx.showServices(),
+            },
+            {
+              icon: "grid",
+              label: "浏览小组件",
+              onClick: () => ctx.setCatalogOpen(true),
+            },
+          ]
+        : []),
+      {
+        icon: "sparkle",
+        label: import.meta.env.MODE === "demo" ? "切换动态壁纸" : "随机壁纸",
+        onClick: ctx.randomWallpaper,
+      },
       {
         icon: "search",
         label: "搜索图标",
@@ -83,6 +121,21 @@ export function buildBlankCtx(ctx: ShellMenuCtx, e: React.MouseEvent) {
       onClick: () => ctx.setCatalogOpen(true),
     });
   }
+  if (editable)
+    items.push({
+      icon: "check-square",
+      label: "批量整理",
+      onClick: () => ctx.tools("batch"),
+    });
+  items.push(
+    {
+      icon: "grid-3x3",
+      label: "精选导航",
+      onClick: () => ctx.tools("starter"),
+    },
+    { icon: "clock", label: "整理记录", onClick: () => ctx.tools("history") },
+    { divider: true },
+  );
   items.push({
     icon: "sparkle",
     label: "随机壁纸",
@@ -95,6 +148,18 @@ export function buildBlankCtx(ctx: ShellMenuCtx, e: React.MouseEvent) {
       onClick: () => ctx.setTweaksOpen(true),
     });
   items.push({ divider: true });
+  items.push(launchpad, {
+    icon: "search",
+    label: "全局搜索",
+    shortcut: "Alt + K",
+    onClick: ctx.showCommands,
+  });
+  if (ctx.servicesAllowed)
+    items.push({
+      icon: "activity",
+      label: "服务中心",
+      onClick: () => ctx.showServices(),
+    });
   items.push({
     icon: "search",
     label: "搜索图标",
@@ -102,6 +167,18 @@ export function buildBlankCtx(ctx: ShellMenuCtx, e: React.MouseEvent) {
     onClick: () => ctx.setIconSearchOpen(true),
   });
   ctx.openCtx(x, y, items);
+}
+
+function pinAction(ctx: ShellMenuCtx, ic: IconView): CtxItem {
+  return {
+    icon: "grid",
+    label: ctx.pinned.includes(ic.id)
+      ? "从快捷栏移除"
+      : ctx.dockEnabled
+        ? "固定到快捷栏"
+        : "开启快捷栏并固定",
+    onClick: () => ctx.pin(ic.id),
+  };
 }
 
 /** Right-click on a tile (icon or widget). */
@@ -118,8 +195,11 @@ export function buildTileCtx(
         {
           icon: "external",
           label: "打开",
-          onClick: () => ctx.openIcon(item as IconView),
+          onClick: () => ctx.openIcon(item),
         },
+        ...(!item.isFolder && safeHttpUrl(item.url)
+          ? [pinAction(ctx, item)]
+          : []),
       ]);
     }
     return;
@@ -156,9 +236,29 @@ export function buildTileCtx(
     return;
   }
   const ic = item as IconView;
+  const batch = {
+    icon: "check-square",
+    label: "批量整理",
+    onClick: () => ctx.tools("batch", ic.id),
+  };
   if (ic.isFolder) {
     if (!editable) return;
     ctx.openCtx(x, y, [
+      batch,
+      {
+        icon: "external",
+        label: "打开全部 (" + ic.folderItems.length + ")",
+        onClick: () => {
+          for (const child of ic.folderItems) {
+            const url = safeHttpUrl(child.url);
+            if (url) {
+              ctx.recordVisit(child.id);
+              window.open(url, "_blank", "noopener,noreferrer");
+            }
+          }
+        },
+      },
+      { divider: true },
       {
         icon: "square",
         label: "小",
@@ -176,14 +276,29 @@ export function buildTileCtx(
       },
       { divider: true },
       {
+        icon: "grid",
+        label: "解散并保留图标",
+        onClick: () =>
+          ctx.dropItem({
+            kind: "dissolve",
+            id: ic.id,
+            sourceGroupId: ic.groupId,
+            targetGroupId: ic.groupId,
+          }),
+      },
+      {
         icon: "trash",
         label: "删除",
         danger: true,
         onClick: async () => {
           if (
-            await confirmDialog(`删除文件夹"${ic.name}"?`, undefined, {
-              danger: true,
-            })
+            await confirmDialog(
+              `删除文件夹「${ic.name}」和其中的 ${ic.folderItems.length} 个图标？`,
+              undefined,
+              {
+                danger: true,
+              },
+            )
           )
             void ctx.deleteIcon(ic.id);
         },
@@ -197,7 +312,10 @@ export function buildTileCtx(
       label: "当前页面打开",
       onClick: () => {
         const safe = safeHttpUrl(ic.url);
-        if (safe) window.location.href = safe;
+        if (safe) {
+          ctx.recordVisit(ic.id);
+          window.location.href = safe;
+        }
       },
     },
     {
@@ -206,7 +324,15 @@ export function buildTileCtx(
       onClick: () => ctx.openIcon(ic),
     },
   ];
+  if (safeHttpUrl(ic.url)) items.push(pinAction(ctx, ic));
+  if (ctx.servicesAllowed && safeHttpUrl(ic.url))
+    items.push({
+      icon: "activity",
+      label: "加入服务中心",
+      onClick: () => ctx.showServices(ic),
+    });
   if (editable) {
+    items.push(batch);
     items.push({
       icon: "edit",
       label: "编辑图标",
@@ -263,7 +389,10 @@ export function buildGroupCtx(
 }
 
 /** Right-click on the sidebar empty area. */
-export function buildSideCtx(ctx: ShellMenuCtx, e: React.MouseEvent) {
+export function buildSideCtx(
+  ctx: ShellMenuCtx,
+  e: Pick<MouseEvent, "clientX" | "clientY">,
+) {
   const items: CtxItem[] = [];
   if (!ctx.isGuest) {
     items.push({

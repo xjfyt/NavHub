@@ -1,11 +1,14 @@
 # 新增模块指南
 
-> **对应代码**：`backend/src/handlers/`、`backend/src/models/`
-> **维护提示**：修改新增模块流程时同步更新本文档。
+> **对应代码**
+> - `backend/src/handlers/`、`backend/src/models/`
+>
+> **维护提示** — 修改新增模块流程时同步更新本文档。
+> **最后验证** — 2026-12-12（文档结构与本地链接）
 
-## 1、后端新增模块
+## 一、后端新增模块
 
-### （1）创建模型文件
+### 1、创建模型文件
 
 ```
 backend/src/models/my_model.rs
@@ -17,25 +20,27 @@ backend/src/models/my_model.rs
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 
 #[derive(Debug, Serialize, Deserialize, FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct MyModel {
     pub id: Uuid,
     pub name: String,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: OffsetDateTime,
 }
 ```
 
-### （2）在 models/mod.rs 注册
+### 2、在 models/mod.rs 注册
 
 ```rust
 pub mod my_model;
 ```
 
-### （3）创建处理器文件
+### 3、创建处理器文件
 
 ```
 backend/src/handlers/my_handler.rs
@@ -57,13 +62,13 @@ pub async fn list(State(state): State<AppState>) -> AppResult<Json<Vec<MyModel>>
 }
 ```
 
-### （4）在 handlers/mod.rs 注册
+### 4、在 handlers/mod.rs 注册
 
 ```rust
 pub mod my_handler;
 ```
 
-### （5）添加路由
+### 5、添加路由
 
 在 `backend/src/routes.rs` 中添加路由：
 
@@ -71,7 +76,7 @@ pub mod my_handler;
 .route("/api/my-models", get(handlers::my_handler::list))
 ```
 
-### （6）创建数据库迁移
+### 6、创建数据库迁移
 
 创建 `backend/migrations/033_my_model.sql`：
 
@@ -84,9 +89,9 @@ CREATE TABLE my_models (
 );
 ```
 
-## 2、前端新增页面
+## 二、前端新增页面
 
-### （1）创建组件
+### 1、创建组件
 
 ```
 frontend/src/components/MyPage.tsx
@@ -125,17 +130,17 @@ export function MyPage() {
 }
 ```
 
-### （2）在 App.tsx 中路由
+### 2、在 App.tsx 中路由
 
 添加路由条件或导航入口。
 
-### （3）添加 i18n 翻译
+### 3、添加 i18n 翻译
 
 在 `frontend/src/i18n/` 下添加翻译 key。
 
-## 3、新增小部件
+## 三、新增小部件
 
-### （1）创建小部件文件
+### 1、创建小部件文件
 
 ```
 frontend/src/widgets/MyWidget.tsx
@@ -156,7 +161,7 @@ export function MyWidget({ config }: WidgetProps) {
 }
 ```
 
-### （2）注册到小部件表
+### 2、注册到小部件表
 
 在 `frontend/src/widgets/index.ts` 中添加：
 
@@ -169,17 +174,17 @@ export const widgets = {
 };
 ```
 
-## 4、文档同步
+## 四、文档同步
 
 新增模块后：
 
-1. 更新 [04-modules/01-overview.md](../04-modules/01-overview.md)
+1. 更新 [04-modules/01-overview.md](../README.md)
 2. 创建对应子文档目录和文件
 3. 文档头添加"对应代码"和"维护提示"
 
-## 5、测试
+## 五、测试
 
-### 5.1 后端测试
+### 1、后端测试
 
 为新增模块编写单元测试：
 
@@ -195,7 +200,7 @@ mod tests {
 }
 ```
 
-### 5.2 前端测试
+### 2、前端测试
 
 为新增组件编写测试：
 
@@ -212,4 +217,4 @@ test('renders my page', () => {
 ---
 - 上一篇：[01-coding-standards.md](./01-coding-standards.md)
 - 下一篇：[03-troubleshooting.md](./03-troubleshooting.md)
-- 返回索引：[docs/README.md](../README.md)
+- [返回文档中心](../README.md)

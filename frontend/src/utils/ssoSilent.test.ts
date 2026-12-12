@@ -156,7 +156,9 @@ describe("shouldSkipSilentReauthForPath", () => {
 
 describe("consumeSsoCallback", () => {
   it("error 落地", () => {
-    const r = consumeSsoCallback("http://localhost:8088/?nh_sso=error&code=SECRET");
+    const r = consumeSsoCallback(
+      "http://localhost:8088/?nh_sso=error&code=SECRET",
+    );
     expect(r.flag).toBe("error");
     expect(r.strippedOauth).toBe(true);
   });

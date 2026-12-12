@@ -1,0 +1,293 @@
+.p-root {
+  --p-card: #182944;
+  --p-border: #344969;
+  --p-ink: #e1ebff;
+  --p-sub: #acc0dd;
+  --p-accent: #96beff;
+  --p-tint: #233b60;
+  --p-base: #111f38;
+  --p-good: #79dfbe;
+  --p-bad: #ffa2ae;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 19px;
+  color: var(--p-ink);
+  background: var(--p-card);
+  border: 1px solid var(--p-border);
+  border-radius: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+  container: portal/inline-size;
+  text-align: left;
+  color-scheme: dark;
+}
+html[data-mode="light"] .p-root {
+  --p-card: #fbfdff;
+  --p-border: #d5e3f6;
+  --p-ink: #1b3456;
+  --p-sub: #506888;
+  --p-accent: #195cc6;
+  --p-tint: #e4efff;
+  --p-base: #f2f7ff;
+  --p-good: #05775d;
+  --p-bad: #b42c43;
+  color-scheme: light;
+}
+.p-root :is(input:not([type="checkbox"]), select, button, a) {
+  font: inherit;
+  color: inherit;
+  background: var(--p-card);
+  border-radius: 11px;
+  border: 1px solid var(--p-border);
+  padding: 7px 11px;
+  min-height: 36px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.p-root :is(button, a, select, input[type="checkbox"]) {
+  cursor: pointer;
+}
+.p-root :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+  font-weight: 550;
+  font-size: 13px;
+  color: var(--p-accent);
+}
+.p-root :is(button, a):hover {
+  background: var(--p-tint);
+}
+.p-root :is(button, a, input, select):focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+}
+.p-root :is(button, select):disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+.p-root button.p-primary {
+  background: #2266ce;
+  border-color: #2266ce;
+  color: white;
+}
+.p-root button.p-primary:hover {
+  background: #1a54b2;
+}
+.p-root button.p-danger {
+  color: var(--p-bad);
+  margin-left: auto;
+}
+.p-root :is(h2, h3) {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--p-ink);
+}
+.p-root h3 {
+  font-size: 13px;
+  text-align: center;
+  color: var(--p-sub);
+  margin-bottom: 9px;
+}
+.p-root small,
+.p-empty {
+  font-size: 13px;
+  color: var(--p-sub);
+}
+.p-root label,
+.p-head,
+.p-actions,
+.p-impact > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+.p-head {
+  justify-content: space-between;
+}
+.p-actions select {
+  flex: 1 1 190px;
+}
+.p-actions > span {
+  color: var(--p-sub);
+  font-size: 13px;
+}
+.p-map {
+  display: grid;
+  grid-template-columns: 1fr 22px 1fr 22px 1fr;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--p-border);
+  background:
+    radial-gradient(var(--p-border) 1px, transparent 1px) center/16px 16px,
+    var(--p-base);
+  border-radius: 17px;
+  padding: 28px 17px;
+}
+.p-map > svg {
+  margin-top: 27px;
+  color: var(--p-accent);
+}
+.p-map section,
+.p-node,
+.p-node > div {
+  min-width: 0;
+}
+.p-list {
+  display: grid;
+  gap: 7px;
+  max-height: 300px;
+  overflow: auto;
+  padding: 4px;
+}
+.p-empty {
+  padding: 20px;
+  text-align: center;
+}
+.p-node {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--p-border);
+  border-radius: 14px;
+  box-shadow: 0 5px 18px #142c5010;
+  background: var(--p-card);
+}
+.p-node.center {
+  background: var(--p-tint);
+  border-color: var(--p-accent);
+  padding-block: 8px;
+}
+.p-root .p-node :is(button:not(.p-remove), div) {
+  flex: 1;
+  display: grid;
+  justify-content: start;
+  gap: 4px;
+  text-align: left;
+  padding: 11px 13px;
+  border: none;
+  border-radius: 13px;
+  color: var(--p-ink);
+  background: none;
+}
+.p-root .p-node button:not(.p-remove):hover {
+  background: var(--p-tint);
+}
+.p-root .p-node :is(strong, span) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p-root .p-node strong {
+  font-size: 14px;
+  font-weight: 620;
+}
+.p-node span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--p-sub);
+}
+.p-node span:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 2px;
+}
+.p-node [data-state="up"] {
+  color: var(--p-good);
+}
+.p-node :is([data-state="down"], [data-state="slow"], [data-state="stale"]) {
+  color: var(--p-bad);
+}
+.p-root button.p-remove {
+  border: 0;
+  color: var(--p-sub);
+  padding: 7px;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+.p-root button.p-remove:hover {
+  color: var(--p-bad);
+}
+.p-impact {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+.p-impact b {
+  font-weight: 600;
+  min-width: 120px;
+}
+.p-impact button {
+  padding: 4px 9px;
+  min-height: 29px;
+}
+.p-root :is(.p-field input, .p-public input[type="text"]) {
+  flex: 1 1 190px;
+}
+.p-root input[type="checkbox"] {
+  accent-color: var(--p-accent);
+  margin: 0;
+  width: 16px;
+  height: 16px;
+}
+.p-public {
+  border-block: 1px solid var(--p-border);
+  max-height: 330px;
+  overflow: auto;
+}
+.p-public > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 4px;
+}
+.p-public > div + div {
+  border-top: 1px solid var(--p-border);
+}
+.p-public label {
+  flex: 1 1 190px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+@container portal (max-width:625px) {
+  .p-map {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 15px;
+  }
+  .p-map > svg {
+    transform: rotate(90deg);
+    justify-self: center;
+    margin: 0;
+  }
+  .p-actions select {
+    flex-basis: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .p-root :is(a, button) {
+    transition:
+      background-color 0.16s,
+      color 0.16s;
+  }
+  .p-node {
+    animation: p-appear 0.22s ease-out;
+  }
+  @keyframes p-appear {
+    from {
+      opacity: 0.3;
+      transform: translateY(4px);
+    }
+  }
+}

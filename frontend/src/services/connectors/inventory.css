@@ -1,0 +1,64 @@
+.conn-inventory {
+  border-top: 1px solid var(--co-line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.inv-hosts {
+  max-height: min(40vh, 380px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.inv-hosts details {
+  background: var(--co-card);
+  border: 1px solid var(--co-line);
+  border-radius: 12px;
+}
+.inv-hosts summary {
+  padding: 10px 12px;
+  color: var(--co-muted);
+}
+.inv-hosts summary:hover {
+  background: var(--co-soft);
+  border-radius: 12px;
+}
+.inv-hosts summary span {
+  display: inline-block;
+  margin-left: 14px;
+}
+.inv-hosts [data-health]::before {
+  content: "";
+  display: inline-block;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  margin-right: 5px;
+}
+.inv-hosts [data-health="healthy"]::before {
+  background: #12b18e;
+}
+.inv-hosts [data-health="unhealthy"] {
+  color: var(--co-danger);
+}
+.inv-hosts [data-health="starting"]::before {
+  background: #ed9c32;
+}
+.inv-row {
+  border-top: 1px solid var(--co-line);
+  display: grid;
+  grid-template-columns: 1fr 1fr 114px;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 12px;
+  font-size: 12px;
+}
+@container connectors (max-width: 480px) {
+  .inv-row {
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+  }
+  .inv-row > :nth-child(2) {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+}

@@ -1,7 +1,7 @@
 import type { WidgetView } from "../types";
 import { WIDGET_REGISTRY } from "../widgets";
 import { Icon } from "./Icon";
-import { Modal } from "./Modal";
+import { Modal, ModalClose } from "./Modal";
 
 export const WidgetDetailModal = ({
   widget,
@@ -64,15 +64,15 @@ export const WidgetDetailModal = ({
             <Icon name="settings" size={16} />
           </button>
         )}
-        <button
+        <ModalClose
           className="wcc-btn-cancel"
-          onClick={onClose}
+
           style={{ padding: 4 }}
           title="关闭 (Esc)"
           aria-label="关闭 (Esc)"
         >
           <Icon name="close" size={16} />
-        </button>
+        </ModalClose>
       </div>
       <div
         style={{

@@ -193,6 +193,12 @@ export const Icon = ({ name, size = 18, stroke = 1.8, ...rest }: IconProps) => {
           <polyline points="18 15 12 9 6 15" />
         </svg>
       );
+    case "arrow-left":
+      return (
+        <svg {...props}>
+          <path d="M19 12H5m7-7-7 7 7 7" />
+        </svg>
+      );
     case "arrow-right":
       return (
         <svg {...props}>

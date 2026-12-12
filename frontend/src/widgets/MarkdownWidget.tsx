@@ -1,4 +1,11 @@
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useLayoutEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Editor,
   rootCtx,
@@ -28,7 +35,8 @@ interface MarkdownConfig {
   activeId?: string;
 }
 
-const DEFAULTS: MarkdownConfig = { notes: [], activeId: undefined };
+const EMPTY_NOTES: Note[] = [];
+const DEFAULTS: MarkdownConfig = { notes: EMPTY_NOTES, activeId: undefined };
 
 const COLOR_PALETTE = [
   "#f59e0b",
@@ -78,7 +86,7 @@ const TileNoteRow = memo(function TileNoteRow({ note }: { note: Note }) {
 
 export const MarkdownWidget = ({ w }: WidgetProps<MarkdownConfig> = {}) => {
   const { config } = useWidgetConfig<MarkdownConfig>(w, DEFAULTS);
-  const notes = config.notes ?? [];
+  const notes = config.notes ?? EMPTY_NOTES;
   const sorted = useMemo(
     () => [...notes].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)),
     [notes],
@@ -118,7 +126,9 @@ interface MilkdownEditorProps {
 
 const MilkdownEditor = ({ initial, onChange }: MilkdownEditorProps) => {
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  useLayoutEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   useEditor((root) =>
     Editor.make()
@@ -176,10 +186,7 @@ const SideNoteRow = memo(function SideNoteRow({
   );
   const preview = useMemo(() => plainPreview(note.content, 60), [note.content]);
   return (
-    <li
-      className={"md-note-row" + (isActive ? " active" : "")}
-      onClick={() => onSelect(note.id)}
-    >
+    <li className={"md-note-row" + (isActive ? " active" : "")}>
       <button
         className="md-note-accent-btn"
         style={{ background: note.color }}
@@ -189,14 +196,20 @@ const SideNoteRow = memo(function SideNoteRow({
           onCycleColor(note.id);
         }}
       />
-      <div className="md-note-body">
-        <div className="md-note-title">{title}</div>
-        <div className="md-note-sub muted">
+      <button
+        type="button"
+        className="md-note-body"
+        aria-current={isActive}
+        style={{ textAlign: "left" }}
+        onClick={() => onSelect(note.id)}
+      >
+        <span className="md-note-title">{title}</span>
+        <span className="md-note-sub muted">
           <span>{formatDate(note.updatedAt)}</span>
           {preview && <span className="md-note-dot">·</span>}
           {preview && <span className="md-note-preview-inline">{preview}</span>}
-        </div>
-      </div>
+        </span>
+      </button>
       <button
         className="md-note-del"
         title="删除笔记"
@@ -257,7 +270,7 @@ const NoteSideList = memo(function NoteSideList({
 
 export const MarkdownDetail = ({ w }: WidgetProps<MarkdownConfig> = {}) => {
   const { config, replace } = useWidgetConfig<MarkdownConfig>(w, DEFAULTS);
-  const notes = config.notes ?? [];
+  const notes = config.notes ?? EMPTY_NOTES;
   const [query, setQuery] = useState("");
 
   const sorted = useMemo(
@@ -284,7 +297,9 @@ export const MarkdownDetail = ({ w }: WidgetProps<MarkdownConfig> = {}) => {
   // 始终读取最新 config 的 ref,让下方回调引用保持稳定(不随 notes 变化重建),
   // 从而 memo 化的列表/行不会因父级回调身份变化而无谓重渲染。
   const configRef = useRef(config);
-  configRef.current = config;
+  useLayoutEffect(() => {
+    configRef.current = config;
+  }, [config]);
 
   const commit = useCallback(
     (next: MarkdownConfig) => {

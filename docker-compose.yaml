@@ -4,9 +4,11 @@ services:
   navhub:
     build: .
     restart: unless-stopped
+    # HTTP drain followed by two background task budgets of up to 10 s each.
+    stop_grace_period: 35s
     ports:
-      # 容器内应用监听 8088(见 config 的 [server].port);两侧须一致,否则访问不到。
-      - "8088:8088"
+      # 可单独修改宿主地址和端口，容器继续监听 8088。
+      - "${NAVHUB_PUBLISH:-8088}:8088"
     environment:
       # 切勿在公开清单里硬编码默认密码。下列变量从同目录 `.env` 注入(见 .env.example),
       # 或交由编排器的密钥存储管理;任一为空则启动即失败(`:?`)。
@@ -42,7 +44,8 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      # During first boot the temporary init server only accepts Unix sockets.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -81,7 +84,7 @@ services:
 #
 # 说明:后端当前在常规启动路径内执行迁移,尚无 `--migrate-only`/`NAVHUB_SKIP_MIGRATIONS`
 # 入口(属后续源码改造项)。在补齐之前,多副本首次上线新迁移时,先将副本数缩到 1
-# 完成迁移、再扩容,即可规避竞态。详见 docs/11-backup-restore.md 与 docs/08-deployment.md。
+# 完成迁移、再扩容,即可规避竞态。详见 docs/07-deployment/02-backup-restore.md 与 docs/07-deployment/04-upgrade.md。
 
 volumes:
   postgres_data:

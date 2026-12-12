@@ -8,6 +8,8 @@ export interface Me {
   avatarUrl: string | null;
   role: Role;
   hasPassword: boolean;
+  serviceCenterAllowed?: boolean;
+  servicePublishingAllowed?: boolean;
 }
 
 export interface GroupView {
@@ -33,6 +35,13 @@ export type IconFontSize = "sm" | "md" | "lg";
 export type IconTextAlign = "left" | "center" | "right";
 
 export interface FolderItemView {
+  size?: IconSize;
+  iframePreview?: boolean;
+  fontSize?: IconFontSize;
+  textAlign?: IconTextAlign;
+  sub?: string | null;
+  title?: string | null;
+  cta?: string | null;
   id: string;
   name: string;
   letter: string | null;
@@ -82,7 +91,23 @@ export interface WidgetView {
   readOnly: boolean;
 }
 
+export type MonitorPlan = {
+  configured?: boolean;
+  quota: number;
+  base: number;
+  overage: number;
+  direction: "both" | "out";
+  lat?: number;
+  lon?: number;
+};
 export interface Tweaks {
+  monitorBoard?: { blocks: string[]; wide: string[]; home?: boolean };
+  monitorPlans?: Record<string, MonitorPlan>;
+  dockEnabled?: boolean;
+  dockIds?: string[];
+  launchpadOrder?: string[];
+  launchpadFolders?: { id: string; name: string; members: string[] }[];
+  launchpadDetached?: string[];
   theme?: string;
   mode?: string;
   backgroundMode?: "theme" | "wallpaper";
@@ -179,6 +204,9 @@ export interface AdminUser {
 }
 
 export interface AdminDashboardStats {
+  totalFolders: number;
+  previewReady: number;
+  previewRetry: number;
   totalUsers: number;
   onlineUsers: number;
   totalIcons: number;

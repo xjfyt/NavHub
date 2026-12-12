@@ -6,7 +6,10 @@ function getYearStats(now: Date) {
   const start = new Date(year, 0, 1).getTime();
   const end = new Date(year + 1, 0, 1).getTime();
   const dayMs = 86_400_000;
-  const elapsedDays = Math.floor((now.getTime() - start) / dayMs) + 1;
+  const elapsedDays =
+    (Date.UTC(year, now.getMonth(), now.getDate()) - Date.UTC(year, 0, 1)) /
+      dayMs +
+    1;
   const totalDays = Math.round((end - start) / dayMs);
   const progress = Math.min(
     1,
@@ -35,56 +38,27 @@ export const YearProgressWidget = (_props: WidgetProps = {}) => {
   const pct = (stats.progress * 100).toFixed(1);
 
   return (
-    <div className="widget w-year-progress">
-      <div className="widget-header">
-        <span className="widget-title">{stats.year} 进度</span>
-        <span className="muted mono" style={{ fontSize: 10 }}>
-          DAY {stats.elapsedDays}
-        </span>
-      </div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <span
-          style={{
-            fontSize: 34,
-            fontWeight: 700,
-            fontVariantNumeric: "tabular-nums",
-            letterSpacing: "-0.02em",
-            lineHeight: 1,
-          }}
-        >
-          {pct}
-        </span>
-        <span style={{ fontSize: 16, color: "var(--text-soft)" }}>%</span>
-      </div>
-      <div
-        style={{
-          marginTop: 12,
-          height: 8,
-          borderRadius: 4,
-          background: "rgba(255,255,255,0.1)",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            width: `${pct}%`,
-            height: "100%",
-            background: "linear-gradient(90deg, #7bd88f, #6fb1ff)",
-            transition: "width 600ms ease",
-          }}
-        />
-      </div>
-      <div
-        style={{
-          marginTop: 10,
-          fontSize: 12,
-          color: "var(--text-soft)",
-          display: "flex",
-          justifyContent: "space-between",
-        }}
-      >
-        <span>已过 {stats.elapsedDays} 天</span>
-        <span>还剩 {stats.remainingDays} 天</span>
+    <div className="desk-card desk-year">
+      <div className="year-layout">
+        <div className="year-copy">
+          <span>
+            {stats.year} 年 · 第 {stats.elapsedDays} 天
+          </span>
+          <strong>
+            {pct}
+            <small>%</small>
+          </strong>
+          <span>今年还剩 {stats.remainingDays} 天</span>
+        </div>
+        <div className="year-grid" aria-hidden="true">
+          {Array.from({ length: stats.totalDays }, (_, day) => (
+            <i
+              key={day}
+              data-past={day < stats.elapsedDays}
+              data-today={day === stats.elapsedDays - 1}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -101,9 +75,9 @@ function getScoped(now: Date) {
   const dow = now.getDay(); // 0..6, 0=Sun — treat Monday as start
   const offsetToMon = (dow + 6) % 7;
   const wStart = new Date(year, month, date - offsetToMon).setHours(0, 0, 0, 0);
-  const wEnd = wStart + 7 * 86400_000;
+  const wEnd = new Date(year, month, date - offsetToMon + 7).getTime();
   const dStart = new Date(year, month, date).setHours(0, 0, 0, 0);
-  const dEnd = dStart + 86400_000;
+  const dEnd = new Date(year, month, date + 1).getTime();
   const t = now.getTime();
   const pct = (a: number, b: number) =>
     Math.max(0, Math.min(1, (t - a) / (b - a)));

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="60">
+<title>{{title}} · 服务状态</title>
+<style>
+:root{color-scheme:light dark;--bg:#f0f6ff;--card:#fff;--line:#dee9fa;--ink:#183455;--soft:#566b87;--accent:#2365c6;--ok:#097363;--bad:#b52840;--warn:#91531d}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1b30;--card:#172842;--line:#354b68;--ink:#ecf3ff;--soft:#b1c4e0;--accent:#94c6ff;--ok:#69ddc5;--bad:#ff9aad;--warn:#ffca84}}
+body{margin:0;background:radial-gradient(ellipse at top left,#6699ed25,transparent 70%),var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;min-height:100vh;padding:0 16px;display:flow-root}
+main{max-width:680px;margin:8vh auto}
+header{display:flex;gap:8px;align-items:center;color:var(--accent);font-size:14px;font-weight:600}
+h1{font-size:clamp(24px,4vw,36px);margin:12px 0 0;overflow-wrap:anywhere}
+ul{background:var(--card);padding:0;border-radius:20px;border:1px solid var(--line);box-shadow:0 8px 32px #0e2d5710;margin-top:24px}
+li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;overflow-wrap:anywhere}
+li+li{border-top:1px solid var(--line)}
+strong{color:var(--ink);font-size:21px}
+b{color:var(--soft);white-space:nowrap;font-size:14px;font-weight:600}
+b:before{content:"";display:inline-block;width:8px;height:8px;background:currentColor;border-radius:50%;margin-right:7px}
+.up{color:var(--ok)}.down{color:var(--bad)}.slow{color:var(--warn)}.pause{color:var(--accent)}
+.metric,footer{color:var(--soft);font-size:14px}
+footer{text-align:center}
+</style></head>
+<body><main><header><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M1 12h5L10 2l4 20 4-10h5"/></svg>服务状态</header><h1>{{title}}</h1>

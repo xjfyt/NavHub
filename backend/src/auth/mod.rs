@@ -3,6 +3,7 @@ pub mod middleware;
 pub mod oidc;
 pub mod password;
 pub mod rate_limit;
+pub mod services;
 pub mod session;
 pub mod sso_cache;
 

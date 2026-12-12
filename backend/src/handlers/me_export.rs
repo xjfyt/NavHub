@@ -11,26 +11,27 @@ use crate::{
     error::AppResult,
     models::{
         export::{
-            ExportedMessageRead, ExportedPreferences, ExportedProfile, ExportedUserGroup,
-            FolderItemData, IconExportData, UserDataExport, WidgetData,
+            ExportedMessageRead, ExportedPreferences, ExportedProfile, ExportedService,
+            ExportedUserGroup, FolderItemData, IconExportData, UserDataExport, WidgetData,
         },
         FolderItem, Group, Icon, SessionUser, User, UserPreferences, Widget,
     },
     state::AppState,
 };
 use axum::{extract::State, Extension, Json};
-use chrono::{DateTime, Utc};
 use std::{collections::HashMap, sync::Arc};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 /// 当前导出格式版本。
 pub const EXPORT_FORMAT_VERSION: u32 = 1;
 
-fn ts(dt: DateTime<Utc>) -> String {
-    dt.to_rfc3339()
+fn ts(dt: OffsetDateTime) -> String {
+    dt.format(&time::format_description::well_known::Rfc3339)
+        .expect("valid UTC date")
 }
 
-fn opt_ts(dt: Option<DateTime<Utc>>) -> Option<String> {
+fn opt_ts(dt: Option<OffsetDateTime>) -> Option<String> {
     dt.map(ts)
 }
 
@@ -72,6 +73,13 @@ pub fn shape_folder_item(f: &FolderItem) -> FolderItemData {
         image_style: f.image_style.clone(),
         image_radius: f.image_radius.clone(),
         sort_order: f.sort_order,
+        sub: f.sub.clone(),
+        title: f.title.clone(),
+        cta: f.cta.clone(),
+        size: f.size.clone(),
+        font_size: f.font_size.clone(),
+        text_align: f.text_align.clone(),
+        iframe_preview: f.iframe_preview,
     }
 }
 
@@ -138,11 +146,12 @@ pub fn shape_group(
 
 /// 纯整形:组装最终导出文档。groups 已按分组整形完毕。
 pub fn assemble_export(
-    exported_at: DateTime<Utc>,
+    exported_at: OffsetDateTime,
     profile: ExportedProfile,
     preferences: ExportedPreferences,
     groups: Vec<ExportedUserGroup>,
     message_reads: Vec<ExportedMessageRead>,
+    services: Vec<ExportedService>,
 ) -> UserDataExport {
     UserDataExport {
         format_version: EXPORT_FORMAT_VERSION,
@@ -151,6 +160,8 @@ pub fn assemble_export(
         preferences,
         groups,
         message_reads,
+        services,
+        service_spaces: vec![],
     }
 }
 
@@ -218,7 +229,7 @@ pub async fn export_my_data(
         .await?
     };
 
-    let message_reads: Vec<ExportedMessageRead> = sqlx::query_as::<_, (Uuid, DateTime<Utc>)>(
+    let message_reads: Vec<ExportedMessageRead> = sqlx::query_as::<_, (Uuid, OffsetDateTime)>(
         "SELECT message_id, read_at FROM message_reads WHERE user_id = $1 ORDER BY read_at ASC",
     )
     .bind(user.id)
@@ -259,14 +270,30 @@ pub async fn export_my_data(
         })
         .collect();
 
-    let export = assemble_export(
-        Utc::now(),
+    let services = sqlx::query_as::<_, ExportedService>(
+        "SELECT id::text, name, description, category, public_url, local_url, shared, share_local, maintenance
+         FROM service_entries WHERE owner_id=$1 AND ($2 OR NOT shared) ORDER BY created_at, id",
+    ).bind(user.id).bind(user.role.at_least_admin()).fetch_all(&state.pg).await?;
+
+    let mut export = assemble_export(
+        OffsetDateTime::now_utc(),
         shape_profile(&profile_row),
         shape_preferences(&prefs_row),
         group_exports,
         message_reads,
+        services,
     );
 
+    export.service_spaces = sqlx::query_as::<_, crate::models::export::ExportedSpace>(
+        "SELECT s.name, ARRAY(SELECT i.service_id::text FROM service_space_items i
+          JOIN service_entries e ON e.id=i.service_id WHERE i.space_id=s.id
+          AND e.owner_id=$1 AND ($2 OR NOT e.shared) ORDER BY i.position) AS service_ids
+        FROM service_spaces s WHERE s.owner_id=$1 ORDER BY s.created_at,s.id",
+    )
+    .bind(user.id)
+    .bind(user.role.at_least_admin())
+    .fetch_all(&state.pg)
+    .await?;
     Ok(Json(export))
 }
 
@@ -276,7 +303,7 @@ mod tests {
     use serde_json::json;
 
     fn sample_user() -> User {
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         User {
             id: Uuid::nil(),
             username: "alice".into(),
@@ -308,7 +335,7 @@ mod tests {
     #[test]
     fn preferences_shape_maps_fields_and_sidebar_ids() {
         let id = Uuid::new_v4();
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         let prefs = UserPreferences {
             user_id: Uuid::nil(),
             tweaks: json!({"theme": "dark"}),
@@ -324,7 +351,7 @@ mod tests {
     }
 
     fn sample_icon(id: Uuid, group_id: Uuid, is_folder: bool, name: &str) -> Icon {
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         Icon {
             id,
             group_id,
@@ -362,12 +389,20 @@ mod tests {
             image_url: None,
             image_style: "plain".into(),
             image_radius: "rounded".into(),
+            sub: None,
+            title: None,
+            cta: None,
+            size: "sq".into(),
+            font_size: "md".into(),
+            text_align: "center".into(),
+            iframe_preview: false,
+            created_at: OffsetDateTime::now_utc(),
             sort_order: 0,
         }
     }
 
     fn sample_widget(group_id: Uuid) -> Widget {
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         Widget {
             id: Uuid::new_v4(),
             group_id,
@@ -384,7 +419,7 @@ mod tests {
     }
 
     fn sample_group(id: Uuid) -> Group {
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         Group {
             id,
             name: "G".into(),
@@ -400,6 +435,29 @@ mod tests {
             updated_at: now,
             owner_name: None,
         }
+    }
+
+    #[test]
+    fn folder_item_export_roundtrips_styles_and_reads_legacy_data() {
+        let old: FolderItemData = serde_json::from_value(json!({
+            "name": "legacy", "color": 0, "url": "https://y",
+            "imageStyle": "plain", "imageRadius": "rounded", "sortOrder": 0
+        }))
+        .unwrap();
+        let mut item = sample_folder_item(Uuid::new_v4(), "legacy");
+        assert_eq!(old, shape_folder_item(&item));
+        item.size = "pill-size".into();
+        item.font_size = "lg".into();
+        item.text_align = "right".into();
+        item.iframe_preview = true;
+        item.title = Some("custom".into());
+        let saved = serde_json::to_value(shape_folder_item(&item)).unwrap();
+        let loaded: FolderItemData = serde_json::from_value(saved).unwrap();
+        assert_eq!(loaded.size, "pill-size");
+        assert_eq!(loaded.font_size, "lg");
+        assert_eq!(loaded.text_align, "right");
+        assert!(loaded.iframe_preview);
+        assert_eq!(loaded.title.as_deref(), Some("custom"));
     }
 
     #[test]
@@ -448,9 +506,20 @@ mod tests {
             pushed_group_wallpapers: json!({}),
             sidebar_order: vec![],
         };
-        let out = assemble_export(Utc::now(), prof, prefs, vec![], vec![]);
+        let out = assemble_export(
+            OffsetDateTime::now_utc(),
+            prof,
+            prefs,
+            vec![],
+            vec![],
+            vec![],
+        );
         assert_eq!(out.format_version, EXPORT_FORMAT_VERSION);
         assert!(out.groups.is_empty());
+        assert!(out.services.is_empty());
+        let mut old = json!(out);
+        old.as_object_mut().unwrap().remove("services");
+        assert_eq!(serde_json::from_value::<UserDataExport>(old).unwrap(), out);
         assert!(out.message_reads.is_empty());
     }
 }

@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import { confirmDialog } from "../../Dialogs";
+import { validWebLink } from "./tabFilters";
+import "./tab-tools.css";
+import { useAdminLoader } from "../useAdminLoader";
+import { useState } from "react";
 import { Icon } from "../../Icon";
 import { api } from "../../../api";
 import { toast } from "sonner";
@@ -25,24 +29,23 @@ export const AdminSSO = () => {
     redirectUri?: string;
     scopes?: string;
   }>({});
+  const [saving, setSaving] = useState(false);
+  const [passwordEnabled, setPasswordEnabled] = useState<boolean | null>(null);
+  const { loading: statusLoading, reload: reloadStatus } = useAdminLoader(
+    api.status,
+    (status) => setPasswordEnabled(status.passwordEnabled),
+    () => setPasswordEnabled(null),
+  );
   const [showId, setShowId] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      setConfig(await api.admin.sso());
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const { loading, reload: load } = useAdminLoader(
+    api.admin.sso,
+    (data) => {
+      setConfig(data);
       setLoadError(null);
-    } catch (e: any) {
-      setLoadError(e?.message || "无法加载 SSO 配置");
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    load();
-  }, []);
+    },
+    (error) => setLoadError(error),
+  );
 
   if (loading && !config) {
     return (
@@ -60,9 +63,9 @@ export const AdminSSO = () => {
           无法加载 SSO 配置
         </div>
         <div className="muted" style={{ fontSize: 13, marginBottom: 16 }}>
-          {isUnauthorizedError({ message: loadError || "" })
+          {isUnauthorizedError(loadError)
             ? "当前会话没有权限或已过期。管理页仍打开，可返回其它标签或重新登录。"
-            : friendlyUiError({ message: loadError || "" }, "请稍后重试")}
+            : friendlyUiError(loadError, "请稍后重试")}
         </div>
         <button
           className="nh-btn-ghost"
@@ -83,10 +86,39 @@ export const AdminSSO = () => {
       clientSecret: "",
       scopes: config.scopes?.join(" ") || "",
     });
+    setShowId(false);
     setEditMode(true);
   };
 
   const handleSave = async () => {
+    if (saving) return;
+    const issuer = formData.issuer?.trim() ?? "";
+    const redirectUri = formData.redirectUri?.trim() ?? "";
+    const clientId = formData.clientId?.trim() ?? "";
+    const scopes = [
+      ...new Set((formData.scopes || "").split(/\s+/).filter(Boolean)),
+    ];
+    if ((config.enabled || issuer) && !validWebLink(issuer)) {
+      toast.error("请输入有效的颁发者地址");
+      return;
+    }
+    if ((config.enabled || redirectUri) && !validWebLink(redirectUri)) {
+      toast.error("请输入有效的回调地址");
+      return;
+    }
+    if (config.enabled && !clientId) {
+      toast.error("客户端 ID 不能为空");
+      return;
+    }
+    if (
+      config.enabled &&
+      !(await confirmDialog(
+        "当前单点登录已开启。保存后新登录请求将使用这些设置，请确认回调地址和身份源配置一致。",
+        "保存 SSO 配置",
+      ))
+    )
+      return;
+    setSaving(true);
     try {
       // UX-15: clientSecret 留空表示「不修改」,只有用户输入了新值才提交,
       // 避免把空串覆盖掉已配置的密钥。
@@ -97,20 +129,59 @@ export const AdminSSO = () => {
         redirectUri: string;
         scopes: string[];
       }> = {
-        issuer: formData.issuer,
-        clientId: formData.clientId,
-        redirectUri: formData.redirectUri,
-        scopes: (formData.scopes || "").split(" ").filter(Boolean),
+        issuer,
+        clientId,
+        redirectUri,
+        scopes,
       };
       if (formData.clientSecret && formData.clientSecret.trim()) {
         payload.clientSecret = formData.clientSecret.trim();
       }
       await api.admin.patchSso(payload);
+      setFormData({});
       setEditMode(false);
       toast.success("SSO 配置已保存");
       load();
-    } catch (e: any) {
+    } catch (e) {
       toast.error(friendlyUiError(e, "保存失败"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggle = async () => {
+    const enabling = !config.enabled;
+    if (
+      enabling &&
+      (!validWebLink(config.issuer) ||
+        !validWebLink(config.redirectUri) ||
+        !config.clientId.trim())
+    ) {
+      toast.error("请先补全颁发者、客户端 ID 和回调地址");
+      return;
+    }
+    const impact = passwordEnabled
+      ? "关闭后只能通过已配置的本地账号登录。"
+      : "本地密码登录未开启或状态未知，关闭后可能无法重新登录。";
+    if (
+      !(await confirmDialog(
+        enabling
+          ? `启用后，用户将通过 ${config.issuer} 进行单点登录。`
+          : impact,
+        enabling ? "启用单点登录" : "关闭单点登录",
+        { danger: !enabling },
+      ))
+    )
+      return;
+    setSaving(true);
+    try {
+      await api.admin.patchSso({ enabled: enabling });
+      toast.success(enabling ? "已开启单点登录" : "已关闭单点登录");
+      load();
+    } catch (error) {
+      toast.error(friendlyUiError(error, "更新 SSO 状态失败"));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -121,7 +192,7 @@ export const AdminSSO = () => {
     padding: "4px 8px",
     borderRadius: "6px",
     fontSize: "13px",
-    width: "200px",
+    width: "min(68%,420px)",
   };
 
   return (
@@ -142,19 +213,42 @@ export const AdminSSO = () => {
         </div>
         {editMode ? (
           <div style={{ display: "flex", gap: 8 }}>
-            <button className="pill-btn" onClick={() => setEditMode(false)}>
+            <button
+              className="pill-btn"
+              disabled={saving}
+              onClick={() => {
+                setEditMode(false);
+                setFormData({});
+              }}
+            >
               取消
             </button>
-            <button className="pill-btn primary" onClick={handleSave}>
-              保存
+            <button
+              className="pill-btn primary"
+              disabled={saving}
+              onClick={handleSave}
+            >
+              {saving ? "保存中…" : "保存"}
             </button>
           </div>
         ) : (
-          <button className="pill-btn" onClick={handleEdit}>
+          <button
+            className="pill-btn"
+            disabled={loading || saving || !!loadError}
+            onClick={handleEdit}
+          >
             <Icon name="edit" size={12} /> 编辑配置
           </button>
         )}
       </div>
+      {!!loadError && (
+        <div role="alert" className="adm-tab-failure">
+          刷新失败，当前显示上次读取的配置。{" "}
+          <button className="pill-btn" onClick={load}>
+            重试
+          </button>
+        </div>
+      )}
       <div
         style={{
           display: "grid",
@@ -189,6 +283,7 @@ export const AdminSSO = () => {
               <span style={{ color: "var(--text-soft)" }}>颁发者</span>
               {editMode ? (
                 <input
+                  disabled={saving}
                   aria-label="颁发者"
                   style={inputStyle}
                   value={formData.issuer}
@@ -222,6 +317,7 @@ export const AdminSSO = () => {
               <span style={{ color: "var(--text-soft)" }}>客户端 ID</span>
               {editMode ? (
                 <input
+                  disabled={saving}
                   aria-label="客户端 ID"
                   style={inputStyle}
                   value={formData.clientId}
@@ -247,6 +343,7 @@ export const AdminSSO = () => {
                   </span>
                   {config.clientId && (
                     <button
+                      aria-label={showId ? "隐藏客户端 ID" : "显示客户端 ID"}
                       onClick={() => setShowId(!showId)}
                       style={{
                         background: "none",
@@ -275,6 +372,7 @@ export const AdminSSO = () => {
               <span style={{ color: "var(--text-soft)" }}>客户端密钥</span>
               {editMode ? (
                 <input
+                  disabled={saving}
                   type="password"
                   autoComplete="new-password"
                   aria-label="客户端密钥"
@@ -315,6 +413,7 @@ export const AdminSSO = () => {
               <span style={{ color: "var(--text-soft)" }}>回调地址</span>
               {editMode ? (
                 <input
+                  disabled={saving}
                   aria-label="回调地址"
                   style={inputStyle}
                   value={formData.redirectUri}
@@ -332,6 +431,25 @@ export const AdminSSO = () => {
                   }}
                 >
                   {config.redirectUri || "—"}
+                  {config.redirectUri && (
+                    <button
+                      className="pill-btn"
+                      type="button"
+                      style={{ marginLeft: 8 }}
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(
+                            config.redirectUri,
+                          );
+                          toast.success("已复制回调地址");
+                        } catch {
+                          toast.error("浏览器未允许复制，请选中地址后手动复制");
+                        }
+                      }}
+                    >
+                      复制
+                    </button>
+                  )}
                 </span>
               )}
             </div>
@@ -348,6 +466,7 @@ export const AdminSSO = () => {
               <span style={{ color: "var(--text-soft)" }}>授权范围</span>
               {editMode ? (
                 <input
+                  disabled={saving}
                   aria-label="授权范围"
                   style={inputStyle}
                   value={formData.scopes}
@@ -401,14 +520,22 @@ export const AdminSSO = () => {
                     marginTop: 2,
                   }}
                 >
-                  全局主身份验证
+                  {editMode
+                    ? "保存或取消编辑后可切换"
+                    : config.enabled
+                      ? "已启用"
+                      : "已停用"}
                 </div>
               </div>
-              <div
-                onClick={async () => {
-                  await api.admin.patchSso({ enabled: !config.enabled });
-                  load();
-                }}
+              <button
+                type="button"
+                role="switch"
+                aria-label="SSO 全局主身份验证"
+                aria-checked={config.enabled}
+                disabled={
+                  loading || saving || editMode || statusLoading || !!loadError
+                }
+                onClick={toggle}
                 style={{
                   width: 34,
                   height: 20,
@@ -420,7 +547,7 @@ export const AdminSSO = () => {
                   position: "relative",
                 }}
               >
-                <div
+                <span
                   style={{
                     width: 14,
                     height: 14,
@@ -428,11 +555,12 @@ export const AdminSSO = () => {
                     background: "var(--text)",
                     position: "absolute",
                     top: 3,
-                    left: config.enabled ? 17 : 3,
-                    transition: "0.2s",
+                    left: 3,
+                    transform: config.enabled ? "translateX(14px)" : "none",
+                    transition: "transform 220ms cubic-bezier(.2,.8,.25,1)",
                   }}
                 />
-              </div>
+              </button>
             </div>
             <div
               style={{
@@ -451,29 +579,21 @@ export const AdminSSO = () => {
                     marginTop: 2,
                   }}
                 >
-                  应急超级管理员验证
+                  根据当前实例的登录配置显示
                 </div>
               </div>
-              <div
-                style={{
-                  width: 34,
-                  height: 20,
-                  borderRadius: 10,
-                  background: "var(--ok)",
-                  position: "relative",
-                }}
-              >
-                <div
-                  style={{
-                    width: 14,
-                    height: 14,
-                    borderRadius: "50%",
-                    background: "var(--text)",
-                    position: "absolute",
-                    top: 3,
-                    left: 17,
-                  }}
-                />
+              <div role="status" style={{ fontSize: 13 }}>
+                {statusLoading ? (
+                  "读取中…"
+                ) : passwordEnabled === null ? (
+                  <button className="pill-btn" onClick={reloadStatus}>
+                    重试
+                  </button>
+                ) : passwordEnabled ? (
+                  "已启用"
+                ) : (
+                  "已停用"
+                )}
               </div>
             </div>
           </div>

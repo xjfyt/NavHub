@@ -1,13 +1,18 @@
-# 一、项目简介
+# 项目简介
 
-> **对应代码**：`backend/Cargo.toml`、`frontend/package.json`、`README.md`
-> **维护提示**：版本号变更、产品定位调整时同步更新本文档。
+> **对应代码**
+> - `backend/Cargo.toml`、`frontend/package.json`、`README.md`
+>
+> **维护提示** — 版本号变更、产品定位调整时同步更新本文档。
+> **最后验证** — 2026-12-12（文档结构与本地链接）
 
-## 1、NavHub 是什么
+## 一、NavHub 是什么
 
-NavHub 是一款**开源、自托管的个人导航主页**，适合部署在家庭实验室、内网或 VPS 上。它能够：
+NavHub 是一款**开源、自托管的导航与服务工作台**，适合部署在家庭实验室、内网或 VPS 上。有权限的成员登录后可从[服务中心](../04-modules/07-services/01-overview.md)切换内外网入口、共享服务状态并查看可用率。
 
-![NavHub 偏好设置界面](../assets/navhub-preferences.png)
+[图文上手](../02-getting-started/04-first-workspace.md) · [打开演示](https://xjfyt.github.io/NavHub/)
+
+![NavHub 默认导航桌面](../assets/navhub-home.png)
 
 - 提供多种图标样式（方形、长条、大格、圆形），支持自定义颜色、字体、对齐
 - 内置全面接入 Iconify 集合的图标库，支持多数据源管理、前端模糊搜索
@@ -19,15 +24,15 @@ NavHub 是一款**开源、自托管的个人导航主页**，适合部署在家
 - 支持多用户多租户数据隔离，超级管理员后台
 - 支持 S3 存储（图片上传及系统托管基于 S3 兼容的对象存储）
 
-## 2、版本与分支
+## 二、版本与分支
 
 | 项目 | 值 |
 |------|-----|
-| 当前版本 | `0.2.3` |
+| 版本与验证 | [发布记录](https://github.com/xjfyt/NavHub/releases) · [本地验收](../08-progress/01-local-validation.md) |
 | 活跃分支 | `main` |
 | 技术栈 | Rust + React |
 
-## 3、核心能力一览
+## 三、核心能力一览
 
 | 能力 | 说明 |
 |------|------|
@@ -37,12 +42,14 @@ NavHub 是一款**开源、自托管的个人导航主页**，适合部署在家
 | **壁纸库** | 多来源、随机轮换、响应式网格适配 |
 | **用户系统** | 多租户、角色权限、SSO 单点登录 |
 | **存储系统** | S3 兼容对象存储、CDN 加速 |
+| **服务中心** | 内外网入口、可用率、服务依赖与受限共享 |
+| **管理员监控** | 服务器资源、Docker、网络、证书、备份和告警 |
 | **部署方式** | Docker 容器化、一键部署 |
 
-## 4、技术架构
+## 四、技术架构
 
 - **后端**：Rust (Axum + SQLx + Redis)
-- **前端**：React 18 + TypeScript + Vite + @dnd-kit
+- **前端**：React 19 + TypeScript + Vite + @dnd-kit
 - **数据库**：PostgreSQL 15
 - **缓存**：Redis 7
 - **认证**：Casdoor OIDC（所有人）+ 账号密码（仅超级管理员）
@@ -50,4 +57,4 @@ NavHub 是一款**开源、自托管的个人导航主页**，适合部署在家
 
 ---
 - 下一篇：[02-architecture.md](./02-architecture.md)
-- 返回索引：[docs/README.md](../README.md)
+- [返回文档中心](../README.md)

@@ -1,10 +1,20 @@
-import { useEffect, useState } from "react";
+import { FilterStatus, UserPicker } from "./TabTools";
+import { audience, matchesText } from "./tabFilters";
+import { useAdminLoader } from "../useAdminLoader";
+import { Modal } from "../../Modal";
+import { friendlyUiError } from "../../../widgets/widgetErrors";
+import { useState } from "react";
 import { Icon } from "../../Icon";
 import { api } from "../../../api";
 import { toast } from "sonner";
 import { confirmDialog } from "../../Dialogs";
 import { useWorkspace } from "../../../hooks/useWorkspace";
-import type { AdminUser, GroupView, MessageTargetType } from "../../../types";
+import type {
+  AdminUser,
+  GroupView,
+  GroupExportData,
+  MessageTargetType,
+} from "../../../types";
 import { MESSAGE_TARGETS, PUSHABLE_ROLES } from "../shared";
 
 export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
@@ -17,16 +27,37 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
   } | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [pushingGroupId, setPushingGroupId] = useState<string | null>(null);
-  const [form, setForm] = useState({
+  const initial = {
     targetType: "all" as MessageTargetType,
     targetRole: "user",
     targetUserId: "",
     pushAllowEdit: false,
-  });
-
-  useEffect(() => {
-    api.admin.users().then(setUsers).catch(console.error);
-  }, []);
+  };
+  const [form, setForm] = useState(initial);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+  const [usersFailed, setUsersFailed] = useState(false);
+  const { loading: loadingUsers, reload } = useAdminLoader(
+    api.admin.users,
+    (rows) => {
+      setUsers(rows);
+      setUsersFailed(false);
+    },
+    () => setUsersFailed(true),
+  );
+  const recipient = (g: GroupView) =>
+    audience(users, g.pushTargetType, g.pushTargetRole, g.pushTargetUserId);
+  const shown = groups.filter(
+    (g) =>
+      (!status || (status === "active" ? g.pushed : !g.pushed)) &&
+      matchesText(
+        query,
+        g.name,
+        g.ownerName ?? g.ownerId,
+        g.pushed ? recipient(g) : "",
+      ),
+  );
+  const selected = groups.find((g) => g.id === pushingGroupId);
 
   const exportCategory = async (id: string, name: string) => {
     try {
@@ -56,8 +87,8 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
         percent: 100,
       });
       window.setTimeout(() => setImportProgress(null), 700);
-    } catch (e: any) {
-      toast.error("导出失败：" + e.message);
+    } catch (e) {
+      toast.error(friendlyUiError(e, "导出失败"));
       setImportProgress(null);
     }
   };
@@ -79,11 +110,17 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
         percent: 15,
       });
       await nextFrame();
-      const data = JSON.parse(text);
+      const data: GroupExportData = JSON.parse(text);
+      if (
+        !data?.group ||
+        typeof data.group.name !== "string" ||
+        !Array.isArray(data.icons)
+      )
+        throw new Error("请选择有效的分类导出文件");
       const iconCount = Array.isArray(data.icons) ? data.icons.length : 0;
       const folderItemCount = Array.isArray(data.icons)
         ? data.icons.reduce(
-            (sum: number, icon: any) =>
+            (sum: number, icon) =>
               sum +
               (Array.isArray(icon.folderItems) ? icon.folderItems.length : 0),
             0,
@@ -91,14 +128,22 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
         : 0;
       const widgetCount = Array.isArray(data.widgets) ? data.widgets.length : 0;
       const assetCount = Array.isArray(data.icons)
-        ? data.icons.reduce((sum: number, icon: any) => {
+        ? data.icons.reduce((sum: number, icon) => {
             const self = icon.imageAsset ? 1 : 0;
             const children = Array.isArray(icon.folderItems)
-              ? icon.folderItems.filter((item: any) => item.imageAsset).length
+              ? icon.folderItems.filter((item) => item.imageAsset).length
               : 0;
             return sum + self + children;
           }, 0)
         : 0;
+      setImportProgress(null);
+      if (
+        !(await confirmDialog(
+          `将新建「${data.group.name}」，包含 ${iconCount} 个图标、${folderItemCount} 个文件夹项和 ${widgetCount} 个小组件。确定导入吗？`,
+          "导入分类",
+        ))
+      )
+        return;
       setImportProgress({
         phase: "写入服务器",
         detail: `${iconCount} 个图标、${folderItemCount} 个文件夹项、${widgetCount} 个组件、${assetCount} 个图标资源`,
@@ -124,11 +169,13 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
         detail: "新分类已经可用。",
         percent: 100,
       });
+      setQuery("");
+      setStatus("");
       toast.success("分类导入完成");
       window.setTimeout(() => setImportProgress(null), 900);
-    } catch (err: any) {
+    } catch (err) {
       if (timer) window.clearInterval(timer);
-      toast.error("导入失败：" + err.message);
+      toast.error(friendlyUiError(err, "导入失败"));
       setImportProgress(null);
     } finally {
       setLoading(false);
@@ -137,20 +184,44 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
 
   const initPush = async (id: string, isPushed: boolean) => {
     if (isPushed) {
-      if (await confirmDialog("确定取消对该分类的推送吗？")) {
+      const group = groups.find((g) => g.id === id);
+      if (
+        group &&
+        (await confirmDialog(
+          `取消推送「${group.name}」后，${recipient(group) || "原接收者"}将不再通过本次推送看到它。确定取消吗？`,
+          "取消分类推送",
+          { danger: true },
+        ))
+      ) {
         unpush(id);
       }
     } else {
+      setForm(initial);
       setPushingGroupId(id);
     }
   };
 
   const submitPush = async () => {
-    if (!pushingGroupId) return;
-    if (form.targetType === "user" && !form.targetUserId) {
+    if (!pushingGroupId || !selected || loading) return;
+    const target = audience(
+      users,
+      form.targetType,
+      form.targetRole,
+      form.targetUserId,
+    );
+    if (!target) {
       toast.error("请先选择用户");
       return;
     }
+    const permission = form.pushAllowEdit ? "允许编辑共享内容" : "只读访问";
+    if (
+      !(await confirmDialog(
+        `向${target}推送「${selected.name}」？权限为${permission}。`,
+        "确认推送分类",
+        { danger: form.pushAllowEdit },
+      ))
+    )
+      return;
     setLoading(true);
     try {
       await api.admin.pushGroup(pushingGroupId, {
@@ -160,12 +231,12 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
         pushAllowEdit: form.pushAllowEdit,
       });
       refreshWorkspace();
-      toast.success("配置已更新");
-    } catch (e: any) {
-      toast.error("操作失败：" + e.message);
+      setPushingGroupId(null);
+      toast.success(`已向${target}推送「${selected.name}」`);
+    } catch (e) {
+      toast.error(friendlyUiError(e, "操作失败"));
     }
     setLoading(false);
-    setPushingGroupId(null);
   };
 
   const unpush = async (id: string) => {
@@ -174,8 +245,8 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
       await api.admin.unpushGroup(id);
       refreshWorkspace();
       toast.success("推送已取消");
-    } catch (e: any) {
-      toast.error("取消失败：" + e.message);
+    } catch (e) {
+      toast.error(friendlyUiError(e, "取消失败"));
     }
     setLoading(false);
   };
@@ -206,7 +277,7 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
         <div>
           <h2 style={{ fontSize: 24, margin: "0 0 6px 0" }}>推送分类</h2>
           <div style={{ fontSize: 13, color: "var(--text-soft)" }}>
-            强制下发分类给目标用户。用户仅能调整推送分类的壁纸与排序。
+            选择接收范围和编辑权限，管理共享分类。
           </div>
         </div>
         <div>
@@ -230,6 +301,44 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
           </label>
         </div>
       </div>
+      <div className="adm-tab-tools">
+        <input
+          type="search"
+          aria-label="搜索推送分类"
+          placeholder="搜索分类、所有者或接收人"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <select
+          aria-label="按推送状态筛选"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="">全部状态</option>
+          <option value="active">已推送</option>
+          <option value="inactive">未推送</option>
+        </select>
+        <FilterStatus
+          count={shown.length}
+          total={groups.length}
+          reset={
+            query || status
+              ? () => {
+                  setQuery("");
+                  setStatus("");
+                }
+              : undefined
+          }
+        />
+      </div>
+      {usersFailed && (
+        <div role="alert" className="adm-tab-failure">
+          用户列表加载失败，暂时无法指定用户。{" "}
+          <button className="pill-btn" disabled={loadingUsers} onClick={reload}>
+            重试
+          </button>
+        </div>
+      )}
       <table
         className="admin-table"
         style={{
@@ -305,7 +414,16 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
           </tr>
         </thead>
         <tbody>
-          {groups.map((g) => (
+          {!shown.length && (
+            <tr>
+              <td colSpan={6}>
+                {groups.length
+                  ? "没有匹配的分类"
+                  : "暂无分类，可以先导入分类 JSON。"}
+              </td>
+            </tr>
+          )}
+          {shown.map((g) => (
             <tr
               key={g.id}
               style={{ borderBottom: "1px solid var(--admin-border-slight)" }}
@@ -322,30 +440,10 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
               <td
                 style={{ padding: 12, fontSize: 12, color: "var(--text-soft)" }}
               >
-                {g.pushed ? (
-                  <>
-                    {g.pushTargetType === "all"
-                      ? "全体用户"
-                      : g.pushTargetType === "role"
-                        ? `角色: ${g.pushTargetRole}`
-                        : g.pushTargetType === "user"
-                          ? `特定用户`
-                          : "已知目标"}
-                  </>
-                ) : (
-                  "—"
-                )}
+                {g.pushed ? recipient(g) || "指定用户" : "未推送"}
               </td>
               <td style={{ padding: 12, fontSize: 12, textAlign: "center" }}>
-                {g.pushed ? (
-                  g.pushAllowEdit ? (
-                    <Icon name="check" size={14} color="var(--ok)" />
-                  ) : (
-                    <span style={{ color: "var(--admin-border-str)" }}>—</span>
-                  )
-                ) : (
-                  <span style={{ color: "var(--admin-border-str)" }}>—</span>
-                )}
+                {g.pushed ? (g.pushAllowEdit ? "可编辑" : "只读") : "—"}
               </td>
               <td
                 style={{
@@ -356,12 +454,18 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
               >
                 <button
                   className="pill-btn"
+                  disabled={loading || !!importProgress}
                   onClick={() => exportCategory(g.id, g.name)}
                   style={{ display: "inline-flex", marginRight: 16 }}
                 >
                   <Icon name="upload" size={12} /> 导出
                 </button>
-                <div
+                <button
+                  type="button"
+                  disabled={loading || !!importProgress}
+                  role="switch"
+                  aria-label={`推送 ${g.name}`}
+                  aria-checked={g.pushed}
                   onClick={() => initPush(g.id, g.pushed)}
                   style={{
                     display: "inline-block",
@@ -375,9 +479,9 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
                     position: "relative",
                     verticalAlign: "middle",
                   }}
-                  title={g.pushed ? "取消推送" : "配置强力推送"}
+                  title={g.pushed ? "取消推送" : "配置分类推送"}
                 >
-                  <div
+                  <span
                     style={{
                       width: 14,
                       height: 14,
@@ -385,45 +489,61 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
                       background: "var(--text)",
                       position: "absolute",
                       top: 3,
-                      left: g.pushed ? 17 : 3,
-                      transition: "0.2s",
+                      left: 3,
+                      transform: g.pushed ? "translateX(14px)" : "none",
+                      transition: "transform 220ms cubic-bezier(.2,.8,.25,1)",
                     }}
                   />
-                </div>
+                </button>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
 
-      {pushingGroupId && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: "rgba(0,0,0,0.5)",
-            zIndex: 9999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
+      {selected && (
+        <Modal
+          title="配置推送"
+          overlayClassName="adm-push-mask"
+          className="glass-strong adm-push-panel"
+          onClose={() => setPushingGroupId(null)}
+          closeOnEsc={!loading}
+          closeOnBackdrop={!loading}
         >
-          <div
-            className="glass-strong"
-            style={{
-              width: 400,
-              borderRadius: 16,
-              padding: 24,
-              boxShadow: "0 10px 40px rgba(0,0,0,0.3)",
-            }}
-          >
-            <h3 style={{ margin: "0 0 16px 0", fontSize: 18 }}>
-              配置推送下发目标
-            </h3>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <h3 style={{ margin: "0 0 16px", fontSize: 18 }}>
+            推送「{selected.name}」
+          </h3>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div>
+              <div
+                style={{
+                  fontSize: 12,
+                  color: "var(--text-soft)",
+                  marginBottom: 6,
+                }}
+              >
+                推送范围
+              </div>
+              <select
+                style={inputStyle}
+                aria-label="推送范围"
+                value={form.targetType}
+                onChange={(e) =>
+                  setForm((s) => ({
+                    ...s,
+                    targetType: e.target.value as MessageTargetType,
+                  }))
+                }
+              >
+                {MESSAGE_TARGETS.map((it) => (
+                  <option key={it.id} value={it.id}>
+                    {it.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {form.targetType === "role" && (
               <div>
                 <div
                   style={{
@@ -432,135 +552,110 @@ export const AdminPush = ({ groups }: { groups: GroupView[] }) => {
                     marginBottom: 6,
                   }}
                 >
-                  推送范围
+                  目标角色
                 </div>
                 <select
                   style={inputStyle}
-                  value={form.targetType}
+                  aria-label="目标角色"
+                  value={form.targetRole}
                   onChange={(e) =>
-                    setForm((s) => ({
-                      ...s,
-                      targetType: e.target.value as MessageTargetType,
-                    }))
+                    setForm((s) => ({ ...s, targetRole: e.target.value }))
                   }
                 >
-                  {MESSAGE_TARGETS.map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.name}
+                  {PUSHABLE_ROLES.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label.split(" ")[0]}
                     </option>
                   ))}
                 </select>
               </div>
+            )}
 
-              {form.targetType === "role" && (
-                <div>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      color: "var(--text-soft)",
-                      marginBottom: 6,
-                    }}
-                  >
-                    目标角色
-                  </div>
-                  <select
-                    style={inputStyle}
-                    value={form.targetRole}
-                    onChange={(e) =>
-                      setForm((s) => ({ ...s, targetRole: e.target.value }))
-                    }
-                  >
-                    {PUSHABLE_ROLES.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.label.split(" ")[0]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {form.targetType === "user" && (
-                <div>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      color: "var(--text-soft)",
-                      marginBottom: 6,
-                    }}
-                  >
-                    目标用户
-                  </div>
-                  <select
-                    style={inputStyle}
-                    value={form.targetUserId}
-                    onChange={(e) =>
-                      setForm((s) => ({ ...s, targetUserId: e.target.value }))
-                    }
-                  >
-                    <option value="">请选择用户</option>
-                    {users.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.displayName || u.username} · {u.role}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
+            {form.targetType === "user" && (
               <div>
-                <label
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    cursor: "pointer",
-                    fontSize: 13,
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={form.pushAllowEdit}
-                    onChange={(e) =>
-                      setForm((s) => ({
-                        ...s,
-                        pushAllowEdit: e.target.checked,
-                      }))
-                    }
-                  />
-                  允许用户进行编辑
-                </label>
                 <div
                   style={{
-                    fontSize: 11,
+                    fontSize: 12,
                     color: "var(--text-soft)",
-                    marginTop: 4,
-                    marginLeft: 21,
+                    marginBottom: 6,
                   }}
                 >
-                  勾选后，该推送分类的内容即可被接受者自由编辑，开放所有编辑功能。
+                  目标用户
                 </div>
+                {usersFailed ? (
+                  <button
+                    className="pill-btn"
+                    onClick={reload}
+                    disabled={loadingUsers}
+                  >
+                    重新加载用户
+                  </button>
+                ) : (
+                  <UserPicker
+                    users={users}
+                    value={form.targetUserId}
+                    onChange={(id) =>
+                      setForm((s) => ({ ...s, targetUserId: id }))
+                    }
+                  />
+                )}
               </div>
+            )}
 
-              <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                <button
-                  className="pill-btn"
-                  style={{ flex: 1, justifyContent: "center" }}
-                  onClick={() => setPushingGroupId(null)}
-                >
-                  取消
-                </button>
-                <button
-                  className="pill-btn primary"
-                  style={{ flex: 1, justifyContent: "center" }}
-                  onClick={submitPush}
-                  disabled={loading}
-                >
-                  {loading ? "下发中..." : "确认推送"}
-                </button>
+            <div>
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  cursor: "pointer",
+                  fontSize: 13,
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={form.pushAllowEdit}
+                  onChange={(e) =>
+                    setForm((s) => ({
+                      ...s,
+                      pushAllowEdit: e.target.checked,
+                    }))
+                  }
+                />
+                允许用户进行编辑
+              </label>
+              <div
+                style={{
+                  fontSize: 11,
+                  color: "var(--text-soft)",
+                  marginTop: 4,
+                  marginLeft: 21,
+                }}
+              >
+                编辑会影响共享分类中的内容。访客始终只读。
               </div>
             </div>
+
+            <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+              <button
+                className="pill-btn"
+                style={{ flex: 1, justifyContent: "center" }}
+                disabled={loading}
+                onClick={() => setPushingGroupId(null)}
+              >
+                取消
+              </button>
+              <button
+                className="pill-btn primary"
+                style={{ flex: 1, justifyContent: "center" }}
+                onClick={submitPush}
+                disabled={loading}
+              >
+                {loading ? "下发中..." : "确认推送"}
+              </button>
+            </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {importProgress && (

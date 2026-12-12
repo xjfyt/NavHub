@@ -1,3 +1,4 @@
+import { BUILTIN_MOTION_PRESETS } from "../../../constants/wallpapers";
 export function extractKeyFromUrl(url: string, param: string): string {
   try {
     return new URL(url).searchParams.get(param) ?? "";
@@ -65,16 +66,34 @@ export const siteOriginHref = (siteUrl: string): string => {
 
 /**
  * 计算壁纸缩略图 / 预览图的 src：
- * 优先用缩略图 key（/uploads/…）；其次若为图片且有原图 key 则用原图；
+ * 优先用独立缩略图，其次请求同源预览，旧记录兼容原图。
  * 否则退回远端 thumbnailUrl；都没有则返回 undefined。
  */
 export const thumbnailSrc = (w: {
+  id?: string;
+  originalUrl?: string;
   thumbnailKey: string | null;
   storageKey: string | null;
   thumbnailUrl: string | null;
   mediaType: "video" | "image";
 }): string | undefined => {
-  if (w.thumbnailKey) return `/uploads/${w.thumbnailKey}`;
+  const url = w.originalUrl?.split(/[?#]/, 1)[0];
+  const bundled = BUILTIN_MOTION_PRESETS.find(
+    (p) => p.assetUrl === url || p.thumbUrl === url || p.id === w.id,
+  );
+  if (bundled) return bundled.thumbUrl;
+  if (
+    w.id &&
+    w.mediaType === "image" &&
+    w.storageKey &&
+    (!w.thumbnailKey || w.thumbnailKey === w.storageKey)
+  )
+    return "/api/wallpapers/" + w.id + "/preview";
+  if (
+    w.thumbnailKey &&
+    (w.mediaType !== "video" || w.thumbnailKey !== w.storageKey)
+  )
+    return `/uploads/${w.thumbnailKey}`;
   if (w.mediaType === "image" && w.storageKey)
     return `/uploads/${w.storageKey}`;
   return w.thumbnailUrl ?? undefined;

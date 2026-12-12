@@ -1,0 +1,420 @@
+.mon-root
+  :is(
+    .board-controls,
+    .board-choices,
+    .board-head,
+    .meter-form,
+    .route-side,
+    .meter,
+    .meter-summary
+  )
+  button:not(.meter-bars button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 10px;
+  background: var(--mon-slab);
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--mon-blue);
+  white-space: nowrap;
+}
+.mon-root
+  :is(
+    .board-controls,
+    .board-choices,
+    .board-head,
+    .meter-form,
+    .route-side,
+    .meter,
+    .meter-summary
+  )
+  button:not(.meter-bars button):is(
+    :hover:enabled,
+    [aria-pressed="true"],
+    [type="submit"]
+  ),
+.mon-root .board-controls button:last-child:enabled {
+  color: white;
+  background: #326ddb;
+}
+.mon-root :is(.board-head, .board-choices) button:disabled {
+  opacity: 0.55;
+}
+.route-card,
+.meter-summary,
+.board-controls,
+.board-choices {
+  margin-bottom: 14px;
+}
+.route-card select {
+  max-width: 45%;
+}
+.route-body {
+  display: grid;
+  grid-template-columns: 1.65fr minmax(300px, 1fr);
+  gap: 18px;
+  align-items: center;
+  margin: 14px 0 5px;
+}
+.route-world {
+  position: relative;
+  aspect-ratio: 2;
+  border-radius: 14px;
+  overflow: clip;
+  background:
+    linear-gradient(90deg, #82baff12 1px, transparent 1px) 0 0/8.333% 100%,
+    linear-gradient(#82baff12 1px, transparent 1px) 0 0/100% 16.666%,
+    radial-gradient(ellipse at 68% 20%, #183e71, #0a1c39);
+}
+.route-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(150deg, #558bc6, #315586);
+  mask: url("./land.svg") center/100% 100% no-repeat;
+}
+.route-world svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.route-world [data-tone="ok"] {
+  --tone: #4ff3c4;
+}
+.route-world [data-tone="bad"] {
+  --tone: #ff768e;
+}
+.route-world [data-tone="warn"] {
+  --tone: #ffc263;
+}
+.mon-root .route-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid #14385b;
+  height: 11px;
+  width: 11px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 10px var(--tone);
+}
+.mon-root .route-pin:is([aria-pressed="true"], :hover, :focus-visible) {
+  outline: 2px solid white;
+  outline-offset: 2px;
+  z-index: 1;
+}
+.route-side {
+  min-width: 0;
+  max-height: 320px;
+  overflow: auto;
+}
+.route-side p,
+.board-empty {
+  color: var(--mon-muted);
+  line-height: 1.65;
+  font-size: 12px;
+}
+.route-probes {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.route-probe {
+  display: grid;
+  grid-template-columns: minmax(80px, 1.2fr) minmax(36px, 1fr) 82px;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid var(--mon-line);
+  padding-top: 8px;
+  font-size: 12px;
+}
+.route-probe b,
+.route-probe small,
+.board-resources b,
+.board-docker b,
+.board-event b,
+.board-traffic > b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.route-probe > div:last-child {
+  text-align: right;
+}
+.route-probe > div:last-child b {
+  color: var(--tone);
+}
+.route-probe > span,
+.board-docker span {
+  display: flex;
+  gap: 2px;
+  justify-content: flex-end;
+}
+.route-probe i,
+.board-docker i {
+  height: 17px;
+  flex: 1;
+  max-width: 7px;
+  border-radius: 2px;
+  background: var(--tone);
+}
+.route-probe i:hover {
+  outline: 1px solid var(--text);
+}
+.meter-summary {
+  flex-wrap: wrap;
+}
+.meter-summary small,
+.board-controls label {
+  margin-right: auto;
+}
+.meter-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 12px 0;
+  gap: 12px;
+}
+.meter-form label {
+  display: grid;
+  gap: 5px;
+  color: var(--mon-muted);
+  font-size: 12px;
+}
+.mon-root .meter-form :is(input, select) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text);
+  border: 1px solid var(--mon-line);
+  background: var(--mon-slab);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.meter-form > div {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.meter-total {
+  margin: 15px 0 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.meter-total b {
+  font-size: 24px;
+  font-weight: 600;
+}
+.meter-quota,
+.board-resources i {
+  display: block;
+  background: var(--mon-track);
+  border-radius: 10px;
+  height: 5px;
+  margin: 6px 0;
+  overflow: hidden;
+}
+.meter-quota i,
+.board-resources i b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mon-blue);
+}
+.meter-days {
+  margin-top: 14px;
+  border-radius: 13px;
+  background: var(--mon-slab);
+  padding: 12px;
+}
+.meter-bars {
+  display: flex;
+  gap: 3px;
+  height: 84px;
+  margin: 8px 0;
+}
+.mon-root .meter-bars button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: var(--mon-track);
+  border-radius: 3px;
+  padding: 0;
+  overflow: hidden;
+}
+.meter-bars i {
+  width: 100%;
+  background: var(--mon-green);
+}
+.meter-bars i + i {
+  background: var(--mon-blue);
+}
+.meter-bars button[aria-pressed="true"] {
+  outline: 1px solid var(--mon-blue);
+  outline-offset: 1px;
+}
+.board-controls,
+.board-choices,
+.board-controls label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: flex-end;
+}
+.board-controls input {
+  accent-color: var(--mon-blue);
+}
+.board-choices {
+  justify-content: flex-start;
+}
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.board-panel[data-wide="true"] {
+  grid-column: 1/-1;
+}
+.board-panel[data-held="true"] {
+  opacity: 0.6;
+}
+.board-panel[data-drop="true"] {
+  outline: 2px dashed var(--mon-blue);
+}
+.board-head {
+  margin-bottom: 12px;
+}
+.board-head[draggable="true"] {
+  cursor: grab;
+  user-select: none;
+}
+.board-content {
+  container-type: inline-size;
+  max-height: 365px;
+  overflow: auto;
+  overscroll-behavior: auto;
+}
+.board-content > .mon-card {
+  background: transparent;
+  border: 0;
+  margin: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.board-resources > div,
+.board-docker button,
+.board-event {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1.45fr) repeat(3, minmax(0, 1fr));
+  padding: 9px 4px;
+  text-align: left;
+  border-top: 1px solid var(--mon-line);
+  font-size: 12px;
+  width: 100%;
+}
+.board-resources > div:first-child {
+  color: var(--mon-muted);
+  border: none;
+  padding-top: 0;
+}
+.board-resources i {
+  margin-bottom: 0;
+}
+.board-docker button {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  min-height: 45px;
+}
+.board-docker span {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.board-docker i {
+  flex: 0 0 7px;
+  height: 10px;
+}
+.board-docker button:hover:enabled,
+.board-event:hover {
+  background: var(--mon-slab);
+}
+.board-event {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+.board-traffic + .board-traffic {
+  border-top: 1px solid var(--mon-line);
+  padding-top: 14px;
+}
+.board-traffic > b {
+  margin-bottom: 8px;
+}
+@container (max-width: 760px) {
+  .route-body,
+  .board-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .route-side {
+    max-height: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .board-panel {
+    animation: mon-panel-in 0.22s ease-out backwards;
+  }
+  @keyframes mon-panel-in {
+    from {
+      transform: translateY(5px);
+      opacity: 0;
+    }
+  }
+}
+
+.route-layer {
+  position: absolute;
+}
+.route-scale {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  border-radius: 9px;
+  background: #071c37cd;
+  color: white;
+  overflow: hidden;
+  z-index: 2;
+}
+.mon-root .route-scale button {
+  height: 29px;
+  width: 32px;
+  font-size: 14px;
+}
+.route-scale button:disabled {
+  opacity: 0.45;
+}
+.route-scale button:enabled:hover {
+  background: #589ff84f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .route-layer {
+    transition:
+      width 0.28s ease,
+      height 0.28s ease,
+      top 0.28s ease,
+      left 0.28s ease;
+  }
+}

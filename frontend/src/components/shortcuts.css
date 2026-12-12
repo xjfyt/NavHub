@@ -1,0 +1,130 @@
+.main.with-shortcuts .nav-content {
+  padding-bottom: calc(109px + env(safe-area-inset-bottom));
+}
+.sidebar .sidebar-bottom {
+  margin-top: clamp(14px, 4vh, 44px);
+  gap: var(--sidebar-gap, 8px);
+}
+.shortcut-dock {
+  position: fixed;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 25px;
+  border: 1px solid #ffffff70;
+  background: linear-gradient(170deg, #ffffff60, #eef4ff33 68%), #26354a27;
+  backdrop-filter: blur(30px) saturate(155%);
+  -webkit-backdrop-filter: blur(30px) saturate(155%);
+  box-shadow:
+    0 12px 35px #10192826,
+    0 2px 7px #0001,
+    inset 0 1px 1px #ffffff75,
+    inset 0 -1px 1px #ffffff3b;
+  z-index: 15;
+}
+html[data-mode="dark"] .shortcut-dock {
+  background: linear-gradient(165deg, #ffffff22, #ffffff09), #1118275e;
+  border-color: #ffffff40;
+  box-shadow:
+    0 10px 33px #0912234a,
+    inset 0 1px 1px #ffffff2c;
+}
+.shortcut-dock button,
+.organizer-image {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 14px;
+  background: #fff;
+  color: #253046;
+  font-size: 17px;
+  box-shadow: 0 2px 6px #10142b1c;
+}
+.shortcut-dock button {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  cursor: pointer;
+  position: relative;
+  transform-origin: center bottom;
+  box-shadow:
+    0 2px 4px #18254236,
+    0 1px 2px #10142b17;
+}
+.shortcut-dock .dock-section {
+  margin-inline-start: 10px;
+}
+.shortcut-dock .dock-section::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  height: 34px;
+  width: 1px;
+  background: #1d263737;
+  box-shadow: 1px 0 0 #ffffff59;
+}
+.shortcut-dock .shortcut-launchpad {
+  background: linear-gradient(145deg, #ffffff, #e1e6ed);
+  box-shadow:
+    inset 0 1px 1px #fff,
+    0 2px 5px #10142b33;
+}
+.dock-glyph {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  width: 33px;
+  height: 33px;
+  pointer-events: none;
+}
+.dock-glyph i {
+  border-radius: 31%;
+  box-shadow:
+    inset 0 1px 1px #ffffff61,
+    0 1px 1px #1727421c;
+}
+.shortcut-dock .shortcut-more {
+  background: #ffffffb8;
+}
+.shortcut-dock .shortcut-image,
+.organizer-image .shortcut-image {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 9px;
+}
+.shortcut-dock .shortcut-image[src*="/brands/"],
+.shortcut-dock span.shortcut-image {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .shortcut-dock button {
+    transition:
+      transform 215ms cubic-bezier(0.23, 0.88, 0.39, 1.34),
+      box-shadow 180ms ease;
+  }
+  .shortcut-dock button:has(+ button:hover) {
+    transform: translate(-4px, -2px) scale(1.075);
+  }
+  .shortcut-dock button:hover + button {
+    transform: translate(4px, -2px) scale(1.075);
+  }
+  .shortcut-dock button:hover,
+  .shortcut-dock button:focus-visible {
+    transform: translateY(-5px) scale(1.24);
+    box-shadow: 0 6px 12px #17274230;
+    z-index: 1;
+  }
+  .shortcut-dock button:active {
+    transform: scale(0.96);
+    transition-duration: 80ms;
+  }
+}

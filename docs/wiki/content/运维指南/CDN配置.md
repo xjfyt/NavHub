@@ -15,7 +15,7 @@ nav_order: 2
 
 国外服务器、国内访问的场景下，把静态资源（前端JS/CSS、壁纸图片、图标）放到Cloudflare边缘节点，能把延迟从200-500ms降到30-80ms。
 
-> 影响范围：`navigation.xjfyt.com`（NavHub主站）、`minio.xjfyt.com`（对象存储）。OIDC认证服务不建议接CDN。
+> 影响范围：`navigation.example.com`（NavHub主站）、`minio.example.com`（对象存储）。OIDC认证服务不建议接CDN。
 
 ---
 

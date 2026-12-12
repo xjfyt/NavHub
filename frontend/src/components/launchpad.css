@@ -1,0 +1,368 @@
+/* Keep the current wallpaper (including video) behind a single frosted surface. */
+body:has(.launchpad:not(.lp-exit)) .app {
+  visibility: hidden;
+}
+.launchpad {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: grid;
+  grid-template-rows: 8.5% 84% 7.5%;
+  align-items: center;
+  justify-items: center;
+  color: white;
+  background: linear-gradient(175deg, #111e3e2b, #05163250);
+  backdrop-filter: blur(54px) saturate(1.2);
+  overflow: clip;
+  user-select: none;
+  overscroll-behavior: none;
+  isolation: isolate;
+}
+.launchpad button:not(.ctx-item) {
+  color: inherit;
+  cursor: pointer;
+}
+.lp-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  align-self: start;
+  margin-top: clamp(8px, 1.9vh, 22px);
+  width: min(82vw, 244px);
+  gap: 10px;
+  height: 40px;
+  padding: 0 9px 0 15px;
+  background: #14213935;
+  box-shadow:
+    inset 0 1px 2px #040f3442,
+    0 1px 1px #ffffff26;
+  border-radius: 24px;
+  border: 1px solid #ffffff40;
+  z-index: 4;
+}
+.lp-search input {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 0;
+  color: white;
+  background: transparent;
+  border: none;
+  outline: none;
+  user-select: text;
+}
+.lp-search input::placeholder {
+  color: #ffffffe0;
+}
+.lp-search > button {
+  display: grid;
+  place-items: center;
+  color: #fffd;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+}
+.lp-search > button:hover {
+  background: #ffffff28;
+}
+.lp-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 155px;
+  padding: 5px;
+  background: #132342ed;
+  box-shadow: 0 6px 20px #05132f38;
+  border: 1px solid #ffffff3d;
+  border-radius: 14px;
+}
+.lp-options button {
+  padding: 9px 13px;
+  text-align: start;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.lp-options button:hover:not(:disabled) {
+  background: #ffffff2e;
+}
+.lp-options button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.lp-back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  touch-action: none;
+  z-index: 0;
+}
+.launchpad .lp-back {
+  cursor: default;
+}
+.lp-grid {
+  position: relative;
+  height: 100%;
+  width: min(88vw, 1600px);
+  pointer-events: none;
+  --size: min(calc(49vw / var(--cols)), calc(47vh / var(--rows)), 98px);
+  z-index: 1;
+}
+.lp-grid p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-shadow: 0 1px 4px #0006;
+}
+.lp-cell {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: calc(100% / var(--cols));
+  height: calc(100% / var(--rows));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  transform: translate3d(
+    calc(var(--col) * 100% + var(--page) * 100vw),
+    calc(var(--row) * 100%),
+    0
+  );
+}
+.lp-cell > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(6px, 1.4vh, 15px);
+  pointer-events: none;
+  border-radius: 16px;
+  touch-action: none;
+  width: 88%;
+  min-width: 0;
+  -webkit-user-drag: none;
+}
+.lp-cell > button:enabled > :is(.lp-icon, .lp-name) {
+  pointer-events: auto;
+}
+.lp-icon {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#fff, #f5f6fa);
+  color: #24345a;
+  width: var(--size);
+  height: var(--size);
+  font-size: calc(var(--size) * 0.42);
+  font-weight: 600;
+  border-radius: 24%;
+  box-shadow:
+    0 2px 4px #0c142045,
+    0 1px 1px #08142620;
+  overflow: hidden;
+}
+.lp-icon img,
+.lp-icon svg {
+  width: 73%;
+  height: 73%;
+  object-fit: contain;
+  border-radius: 12%;
+}
+/* Bundled logos already include their brand background and inset. */
+.lp-icon img[src*="/brands/"] {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.lp-icon span {
+  width: 100%;
+  height: 100%;
+}
+.lp-name {
+  width: fit-content;
+  max-width: 100%;
+  font-size: clamp(12px, 1.6vh, 16px);
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 1px 3px #061326a8,
+    0 0 7px #10142342;
+}
+.lp-cell.lp-held {
+  z-index: 5;
+  transform: translate3d(
+    calc(var(--col) * 100% + var(--dx, 0px)),
+    calc(var(--row) * 100% + var(--dy, 0px)),
+    0
+  );
+  transition: none;
+}
+.lp-cell.lp-held .lp-icon {
+  transform: scale(1.12);
+  box-shadow: 0 10px 22px #05133449;
+}
+.lp-pages {
+  display: flex;
+  align-items: center;
+  max-width: 90vw;
+  overflow: auto;
+  scrollbar-width: none;
+  z-index: 1;
+}
+.lp-pages button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 30px;
+}
+.lp-pages button::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff59;
+  box-shadow: 0 1px 3px #0002;
+}
+.lp-pages button[aria-current]::after {
+  background: white;
+}
+.lp-pages button:hover::after {
+  background: #ffffffe0;
+}
+@media (max-height: 640px) {
+  .launchpad {
+    grid-template-rows: 58px 1fr 40px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .launchpad.lp-exit {
+    animation: lp-fade 160ms ease-in forwards;
+  }
+  .launchpad.lp-exit .lp-grid {
+    animation: lp-show 160ms ease-in reverse forwards;
+  }
+  .lp-grid {
+    animation: lp-show 210ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .lp-cell {
+    transition: transform 245ms cubic-bezier(0.22, 0.82, 0.24, 1);
+  }
+  .lp-icon {
+    transition:
+      transform 160ms ease,
+      box-shadow 180ms ease;
+  }
+  .lp-cell:not(.lp-held) > button:hover .lp-icon {
+    transform: scale(1.05);
+  }
+  .lp-cell:not(.lp-held) > button:active .lp-icon {
+    transform: scale(0.95);
+  }
+}
+@keyframes lp-show {
+  from {
+    opacity: 0;
+    transform: scale(1.07);
+  }
+}
+@keyframes lp-fade {
+  to {
+    opacity: 0;
+  }
+}
+.launchpad > .ctx-menu {
+  position: fixed;
+  z-index: 10;
+  align-self: start;
+  justify-self: start;
+}
+.lp-icon.lp-folder-icon {
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  padding: calc(var(--size) * 0.098);
+  gap: calc(var(--size) * 0.044);
+  background: linear-gradient(145deg, #ffffff78, #dce6f235);
+  box-shadow:
+    inset 0 1px 1px #fffb,
+    inset 0 -1px 0 #ffffff30,
+    0 3px 8px #12234229;
+}
+.lp-folder-icon > span {
+  display: grid;
+  place-items: center;
+  border-radius: 24%;
+  font-size: calc(var(--size) * 0.116);
+  background: #fff;
+  overflow: hidden;
+}
+.lp-folder-grid {
+  width: min(90vw, calc(168px * var(--cols)));
+  height: min(96%, 490px);
+  background: linear-gradient(135deg, #ffffff28, #ffffff10);
+  border: 1px solid #ffffff45;
+  border-radius: 38px;
+  box-shadow:
+    0 18px 55px #08194221,
+    inset 0 1px 1px #ffffff24;
+  --size: min(calc(52vw / var(--cols)), calc(40vh / var(--rows)), 88px);
+}
+.lp-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 88vw;
+  font-size: 20px;
+  z-index: 3;
+}
+.lp-title button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 24px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-shadow: 0 1px 5px #04163766;
+}
+.lp-title svg {
+  flex-shrink: 0;
+}
+.lp-title button:hover {
+  background: #fff2;
+}
+.lp-title input {
+  border-radius: 24px;
+  padding: 7px 15px;
+  font: inherit;
+  color: white;
+  background: #12234140;
+  border: 1px solid #fff8;
+  text-align: center;
+  min-width: 0;
+}
+.lp-cell.lp-merge .lp-icon {
+  transform: scale(1.16);
+  box-shadow:
+    0 0 0 7px #ffffff5c,
+    0 0 0 8px #ffffffaa;
+}
+.lp-grid:has(.lp-merge) .lp-held .lp-icon {
+  transform: scale(0.54) translate(55%, 55%);
+}
+.launchpad:has(.lp-folder-grid) {
+  grid-template-rows:
+    minmax(58px, 1fr) min(70%, calc(var(--folder-rows) * 170px))
+    minmax(36px, 1fr);
+}
+.launchpad:has(.lp-folder-grid) .lp-title {
+  align-self: end;
+  padding-bottom: 8px;
+}
+.launchpad:has(.lp-folder-grid) .lp-pages {
+  align-self: start;
+}

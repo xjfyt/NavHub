@@ -15,6 +15,8 @@ pub struct AppConfig {
     #[allow(dead_code)]
     pub weather: WeatherConfig,
     pub frontend: FrontendConfig,
+    #[serde(default)]
+    pub services: crate::service_probe::Config,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -356,6 +358,8 @@ impl AppConfig {
             .map_err(|e| anyhow::anyhow!("config load ({path_str}): {e}"))?
             .try_deserialize()
             .map_err(|e| anyhow::anyhow!("config parse ({path_str}): {e}"))?;
+
+        cfg.services.validate()?;
 
         if let Some(parent) = path.parent() {
             if !parent.as_os_str().is_empty() && cfg.frontend.dist_dir.is_relative() {

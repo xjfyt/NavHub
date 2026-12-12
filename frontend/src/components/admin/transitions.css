@@ -1,0 +1,117 @@
+/* The marker stays mounted, so a second selection can redirect its motion. */
+.admin-tabs {
+  position: relative;
+  isolation: isolate;
+}
+.admin-tabs .admin-nav {
+  width: 100%;
+  height: 40px;
+  text-align: left;
+}
+.admin-selection {
+  position: absolute;
+  pointer-events: none;
+  inset: 0 0 auto;
+  height: 40px;
+  border-radius: 9px;
+  background: var(--admin-border-str);
+  box-shadow: inset 2px 0 var(--accent);
+  z-index: -1;
+}
+@media (max-width: 740px) {
+  .admin-tabs {
+    display: flex;
+  }
+  .admin-tabs .admin-nav {
+    width: auto;
+  }
+  .admin-selection {
+    display: none;
+  }
+  .admin-tabs .admin-nav.active {
+    background: var(--admin-border-str);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-selection {
+    transition: transform 315ms var(--nh-spring);
+  }
+  .admin-root {
+    animation: nh-fade 180ms ease-out;
+  }
+  .admin-side {
+    animation: admin-side-in 300ms var(--nh-settle);
+  }
+  .admin-root .admin-nav {
+    transition:
+      color 185ms,
+      background-color 185ms,
+      scale 195ms var(--nh-spring);
+  }
+  .admin-root .admin-nav:hover {
+    background-color: var(--admin-border);
+  }
+  .admin-root .admin-nav:active {
+    scale: 0.975;
+  }
+  .admin-root .admin-nav svg {
+    transition: scale 230ms var(--nh-spring);
+  }
+  .admin-nav.active svg {
+    scale: 1.14;
+  }
+  .admin-page {
+    animation: nh-appear 265ms var(--nh-settle);
+  }
+  .admin-stats > * {
+    animation: admin-card 330ms var(--nh-settle) backwards;
+  }
+  .admin-stats > :nth-child(2) {
+    animation-delay: 32ms;
+  }
+  .admin-stats > :nth-child(3) {
+    animation-delay: 64ms;
+  }
+  .admin-stats > :nth-child(4) {
+    animation-delay: 96ms;
+  }
+  .admin-table td {
+    transition: background-color 160ms ease;
+  }
+  .admin-table tbody > tr:nth-child(-n + 12) {
+    animation: nh-fade 220ms ease-out;
+  }
+  .admin-root :is(input, select, textarea, [role="switch"]) {
+    transition:
+      border-color 180ms,
+      background-color 180ms,
+      box-shadow 200ms;
+  }
+  @keyframes admin-card {
+    from {
+      opacity: 0.18;
+      translate: 0 10px;
+      scale: 0.984;
+    }
+  }
+  @keyframes admin-side-in {
+    from {
+      opacity: 0.36;
+      translate: -12px 0;
+    }
+  }
+}
+.admin-distribution {
+  transform-origin: left center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-distribution {
+    transition: transform 480ms var(--nh-settle);
+    animation: admin-fill 520ms var(--nh-settle);
+  }
+  @keyframes admin-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}

@@ -4,6 +4,7 @@ import React, {
   useContext,
   useMemo,
   useState,
+  useLayoutEffect,
   useEffect,
   useRef,
 } from "react";
@@ -16,7 +17,15 @@ import {
   WidgetView,
   Workspace,
 } from "../types";
-import { api } from "../api";
+import { api, ApiError } from "../api";
+import {
+  applyLayout,
+  applyOrder,
+  projectDrop,
+  type LayoutDrop,
+  type LayoutOrder,
+  type LayoutResult,
+} from "../utils/layoutUpdate";
 import { toast } from "sonner";
 import { createUndoQueue, DEFAULT_UNDO_DELAY_MS } from "../utils/undoQueue";
 import {
@@ -29,6 +38,16 @@ import {
   WIDGET_SIZE_DIMENSIONS,
   type WidgetSizeId,
 } from "../widgets";
+
+type Projection = (ws: Workspace) => Workspace;
+
+// New folders reuse the target tile's ID. Its original link receives its
+// own ID in the transaction. Never send a placeholder as a persistent ID.
+function stillSaving(...ids: string[]) {
+  if (!ids.some((id) => id.startsWith("pending-"))) return false;
+  toast.info("文件夹正在保存，请稍后再试", { id: "folder-saving" });
+  return true;
+}
 
 // UX-11 / QUAL-14: 危险删除延迟落库的时长。期间用户可点「撤销」恢复。
 // 复用 undoQueue 导出的单一事实来源,避免 5s 这个有含义的数字重复定义。
@@ -60,8 +79,12 @@ interface WorkspaceActionsContextProps {
       y: number | null;
     }[],
   ) => void;
-  mergeIcon: (sourceId: string, targetId: string) => Promise<void>;
-  extractFolderItem: (folderId: string, itemId: string) => Promise<void>;
+  dropItem: (drop: LayoutDrop) => void;
+  changeFolderItem: (
+    folderId: string,
+    id: string,
+    patch?: Partial<IconView>,
+  ) => Promise<boolean>;
   reorderFolderItems: (folderId: string, order: string[]) => Promise<void>;
   /** 图标/组件 的本地状态更新 + API 调用 */
   updateIcon: (id: string, patch: Partial<IconView>) => Promise<void>;
@@ -93,6 +116,11 @@ interface WorkspaceActionsContextProps {
   ) => Promise<void>;
   deleteCustomEngine: (id: string) => Promise<void>;
   refreshWorkspace: () => void;
+  organize: (
+    send: () => Promise<LayoutResult>,
+    message: string,
+  ) => Promise<boolean>;
+  importStarter: (name: string) => Promise<void>;
   updateMe: (patch: {
     avatarUrl?: string | null;
     displayName?: string | null;
@@ -132,15 +160,50 @@ export function WorkspaceProvider({
   onReload?: () => void;
 }) {
   const [me, setMe] = useState<Me | null>(initialMe);
-  const [workspace, setWorkspace] = useState(initialWorkspace);
+  const [confirmed, setWorkspace] = useState(initialWorkspace);
+  const [pending, setPending] = useState<Projection[]>([]);
+  const workspace = useMemo(
+    () => pending.reduce((s, fn) => fn(s), confirmed),
+    [confirmed, pending],
+  );
 
   useEffect(() => {
-    setWorkspace(initialWorkspace);
-  }, [initialWorkspace]);
+    if (import.meta.env.MODE === "demo" || confirmed === initialWorkspace)
+      return;
+    // Persist only confirmed changes, scoped to the session that booted this shell.
+    const save = () => {
+      try {
+        const key = "navhub_swr_v1";
+        const cached = JSON.parse(localStorage.getItem(key) || "null");
+        if (cached && cached.me?.id === initialMe?.id)
+          localStorage.setItem(
+            key,
+            JSON.stringify({ ...cached, workspace: confirmed }),
+          );
+      } catch {
+        /* storage unavailable or full */
+      }
+    };
+    const handle = window.setTimeout(save, 100);
+    window.addEventListener("pagehide", save);
+    return () => {
+      clearTimeout(handle);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [confirmed, initialWorkspace, initialMe]);
 
-  useEffect(() => {
-    setMe(initialMe);
-  }, [initialMe]);
+  // Reconcile a fresh boot snapshot before children render. A passive effect
+  // would briefly expose the previous user's data to the new session.
+  const [snapshot, setSnapshot] = useState({ initialWorkspace, initialMe });
+  if (
+    snapshot.initialWorkspace !== initialWorkspace ||
+    snapshot.initialMe !== initialMe
+  ) {
+    if (snapshot.initialWorkspace !== initialWorkspace)
+      setWorkspace(initialWorkspace);
+    if (snapshot.initialMe !== initialMe) setMe(initialMe);
+    setSnapshot({ initialWorkspace, initialMe });
+  }
 
   // Always land on the first group (the "home" tab) on every fresh mount —
   // same behavior for guest and authenticated users. We don't persist
@@ -155,10 +218,10 @@ export function WorkspaceProvider({
   // 进而让整个 context value 变新引用,把所有消费者(包括只用 action、根本不关心 data 的
   // WidgetEditModal/Push 等)统统重渲染。解法:把会变的态镜像进一个 ref,回调一律从
   // latestRef.current 读取,从而把依赖清空 —— 所有 action 引用从此跨渲染稳定。
-  // 注意:ref 在渲染体内同步更新(下一行),保证回调被调用时读到的永远是本次渲染的最新值,
-  // 不会出现 stale closure(回调不再「捕获」某次渲染的 workspace,而是每次实时读 ref)。
   const latestRef = useRef({ workspace, isGuest, onReload });
-  latestRef.current = { workspace, isGuest, onReload };
+  useLayoutEffect(() => {
+    latestRef.current = { workspace, isGuest, onReload };
+  }, [workspace, isGuest, onReload]);
 
   // UX-11: 危险删除的「撤销」队列。乐观地从 UI 移除后,延迟若干秒再真正落库;
   // 期间用户点「撤销」即可取消并恢复 UI。卸载/离开页面时 flush 所有未决删除,
@@ -174,13 +237,14 @@ export function WorkspaceProvider({
   // If the current activeGroup isn't in the workspace (e.g. cold-start
   // skeleton replaced by real data, or the active group got deleted),
   // snap back to the first group.
-  useEffect(() => {
-    if (workspace.groups.length === 0) return;
-    if (!workspace.groups.some((g) => g.id === activeGroup)) {
-      setActiveGroup(workspace.groups[0].id);
-    }
-  }, [workspace.groups, activeGroup]);
+  if (
+    workspace.groups.length &&
+    !workspace.groups.some((g) => g.id === activeGroup)
+  ) {
+    setActiveGroup(workspace.groups[0].id);
+  }
 
+  const alive = useRef(true);
   const canEditGroup = useCallback((id: string) => {
     const { isGuest: guest, workspace: ws } = latestRef.current;
     if (guest) return false;
@@ -188,30 +252,34 @@ export function WorkspaceProvider({
     return g ? !g.readOnly : false;
   }, []);
 
+  const prefsQueue = useRef(Promise.resolve());
+  const currentTweaks = useRef(initialWorkspace.preferences.tweaks);
+  useEffect(() => {
+    currentTweaks.current = initialWorkspace.preferences.tweaks;
+  }, [initialWorkspace]);
   const updateTweaks = useCallback(async (t: Partial<Tweaks>) => {
-    let nextTweaks: Tweaks = {};
+    const nextTweaks = { ...currentTweaks.current, ...t };
+    currentTweaks.current = nextTweaks;
     setWorkspace((s) => ({
       ...s,
-      preferences: {
-        ...s.preferences,
-        tweaks: (nextTweaks = { ...s.preferences.tweaks, ...t }),
-      },
+      preferences: { ...s.preferences, tweaks: nextTweaks },
     }));
     if (latestRef.current.isGuest) {
+      if (import.meta.env.MODE === "demo") return;
       try {
-        window.localStorage.setItem(
-          "navhub_guest_tweaks",
-          JSON.stringify(nextTweaks),
-        );
+        localStorage.setItem("navhub_guest_tweaks", JSON.stringify(nextTweaks));
       } catch {}
       return;
     }
-    try {
-      await api.patchPrefs({ tweaks: nextTweaks });
-    } catch (e) {
-      console.error("Failed to patch tweaks", e);
-      toast.error("偏好设置保存失败");
-    }
+    prefsQueue.current = prefsQueue.current.then(async () => {
+      if (currentTweaks.current !== nextTweaks || !alive.current) return;
+      try {
+        await api.patchPrefs({ tweaks: nextTweaks });
+      } catch {
+        toast.error("偏好设置保存失败");
+      }
+    });
+    await prefsQueue.current;
   }, []);
 
   const reorderGroup = useCallback((oldId: string, newId: string) => {
@@ -242,213 +310,211 @@ export function WorkspaceProvider({
       .catch((e) => console.error("reorderIcons failed", e));
   }, []);
 
-  const reorderGroupItems = useCallback(
-    (
-      groupId: string,
-      items: {
-        id: string;
-        type: "icon" | "widget";
-        x: number | null;
-        y: number | null;
-      }[],
-    ) => {
-      if (latestRef.current.isGuest) return;
-      setWorkspace((s) => {
-        const icons = [...s.icons];
-        const widgets = [...s.widgets];
-        items.forEach((it, idx) => {
-          if (it.type === "icon") {
-            const idxIcon = icons.findIndex((i) => i.id === it.id);
-            if (idxIcon >= 0)
-              icons[idxIcon] = {
-                ...icons[idxIcon],
-                sortOrder: idx,
-                gridX: it.x,
-                gridY: it.y,
-              };
-          } else {
-            const idxWidget = widgets.findIndex((w) => w.id === it.id);
-            if (idxWidget >= 0)
-              widgets[idxWidget] = {
-                ...widgets[idxWidget],
-                sortOrder: idx,
-                gridX: it.x,
-                gridY: it.y,
-              };
-          }
-        });
-        return { ...s, icons, widgets };
-      });
-      void (async () => {
+  // Apply pending projections on top of each confirmed response. A slow response
+  // for drag A must never put the icon back underneath a subsequent drag B.
+  const saves = useRef(Promise.resolve());
+  const epoch = useRef(0);
+  const invalidateLayout = useCallback(() => {
+    epoch.current += 1;
+  }, []);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      invalidateLayout();
+    };
+  }, [invalidateLayout]);
+  const saveLayout = useCallback(
+    function enqueueLayout(
+      project: Projection,
+      send: () => Promise<LayoutResult | void>,
+      message?: string,
+      returnTo?: string,
+    ): Promise<boolean> {
+      const version = epoch.current;
+      if (latestRef.current.isGuest || !alive.current)
+        return Promise.resolve(false);
+      setPending((list) => [...list, project]);
+      const job = saves.current.then(async () => {
+        if (version !== epoch.current) return false;
         try {
-          await api.reorderGroupItems(groupId, items);
-          const latest = await api.workspace();
-          const expected = items.map((x) => `${x.type}:${x.id}`);
-          const latestGroupItems = [
-            ...latest.widgets
-              .filter(
-                (w) =>
-                  w.groupId === groupId &&
-                  !WIDGET_REGISTRY[w.widget]?.floatingBar,
-              )
-              .map((w) => ({
-                type: "widget" as const,
-                id: w.id,
-                sortOrder: w.sortOrder,
-              })),
-            ...latest.icons
-              .filter((i) => i.groupId === groupId)
-              .map((i) => ({
-                type: "icon" as const,
-                id: i.id,
-                sortOrder: i.sortOrder,
-              })),
-          ]
-            .sort((a, b) => a.sortOrder - b.sortOrder)
-            .map((x) => `${x.type}:${x.id}`);
-          if (
-            expected.length !== latestGroupItems.length ||
-            expected.some((v, idx) => v !== latestGroupItems[idx])
-          ) {
-            console.error("reorder mismatch after save", {
-              groupId,
-              expected,
-              latestGroupItems,
+          const saved = await send();
+          if (version !== epoch.current) return false;
+          const removed = new Set(undoQueueRef.current.pendingIds());
+          setWorkspace((ws) =>
+            saved ? applyLayout(ws, saved, removed) : project(ws),
+          );
+          setPending((list) => list.filter((fn) => fn !== project));
+          if (message) {
+            const undoId = saved?.undoId;
+            toast.success(message, {
+              id: undoId ? "nav-layout" : "nav-layout-result",
+              duration: 6000,
+              action: undoId
+                ? {
+                    label: "撤销",
+                    onClick: () => {
+                      void enqueueLayout(
+                        (s) => s,
+                        () => api.undoDrop(undoId),
+                        "已撤销",
+                      ).then((ok) => {
+                        if (ok && returnTo && canEditGroup(returnTo))
+                          setActiveGroup(returnTo);
+                      });
+                    },
+                  }
+                : undefined,
             });
-            toast.error("排序未生效：服务器返回顺序与提交不一致");
           }
-          setWorkspace(latest);
-        } catch (e) {
-          console.error("reorderGroupItems failed", e);
-          toast.error("排序保存失败");
-          latestRef.current.onReload?.();
+          return true;
+        } catch (error) {
+          if (version === epoch.current) {
+            // Later moves may refer to a folder that never came into existence.
+            invalidateLayout();
+            setPending([]);
+            toast.error(
+              error instanceof ApiError && error.status === 409
+                ? "布局已变化，请查看最新位置后重试"
+                : "布局保存失败，已取消未保存的移动",
+              { id: "nav-layout" },
+            );
+            latestRef.current.onReload?.();
+          }
+          return false;
         }
-      })();
+      });
+      saves.current = job.then(() => undefined);
+      return job;
     },
-    [],
+    [canEditGroup, invalidateLayout],
   );
 
-  const mergeIcon = useCallback(async (sourceId: string, targetId: string) => {
-    if (latestRef.current.isGuest) return;
-    // 合并前快照「被合并图标」的名字，供撤销提示文案使用。
-    const sourceName =
-      latestRef.current.workspace.icons.find((i) => i.id === sourceId)?.name ||
-      "图标";
+  const organize = useCallback(
+    (send: () => Promise<LayoutResult>, message: string) =>
+      saveLayout((ws) => ws, send, message),
+    [saveLayout],
+  );
+  const importStarter = useCallback(async (name: string) => {
+    await saves.current;
+    const { id } = await api.importStarter(name);
     try {
-      const targetView = await api.mergeIcon(sourceId, targetId);
-      setWorkspace((ws) => {
-        const nextIcons = ws.icons
-          .filter((i) => i.id !== sourceId)
-          .map((i) => (i.id === targetId ? targetView : i));
-        return { ...ws, icons: nextIcons };
-      });
-      // UX-20: 合并易误触，松手后给一条可「撤销」的 toast——撤销即把刚合并进去的图标重新移出文件夹。
-      // 复用 extractFolderItem 的反向操作(targetId 此时是文件夹，sourceId 是其中的项)。
-      toast.success(`已合并「${sourceName}」到文件夹`, {
-        action: {
-          label: "撤销",
-          onClick: () => {
-            void (async () => {
-              try {
-                const [folderView, newItemView] = await api.extractFolderItem(
-                  targetId,
-                  sourceId,
-                );
-                setWorkspace((ws) => {
-                  const nextIcons = ws.icons.map((i) =>
-                    i.id === targetId ? folderView : i,
-                  );
-                  nextIcons.push(newItemView);
-                  return { ...ws, icons: nextIcons };
-                });
-                toast.success("已撤销合并");
-              } catch (err) {
-                console.error("undo mergeIcon failed", err);
-                toast.error("撤销合并失败");
-                latestRef.current.onReload?.();
-              }
-            })();
-          },
-        },
-      });
-    } catch (e) {
-      console.error("mergeIcon failed", e);
-      toast.error("合并图标失败");
+      const fresh = await api.workspace();
+      if (!alive.current) return;
+      // Only append the imported group. A full reset could resurrect pending
+      // deletions or roll back unsynced preferences in other groups.
+      const group = fresh.groups.find((g) => g.id === id);
+      if (!group) throw new Error("group unavailable");
+      setWorkspace((prev) =>
+        prev.groups.some((g) => g.id === id)
+          ? prev
+          : {
+              ...prev,
+              groups: [...prev.groups, group],
+              icons: [
+                ...prev.icons,
+                ...fresh.icons.filter((i) => i.groupId === id),
+              ],
+              widgets: [
+                ...prev.widgets,
+                ...fresh.widgets.filter((w) => w.groupId === id),
+              ],
+            },
+      );
+      setActiveGroup(id);
+    } catch {
+      toast.error("分类已添加，刷新后可查看");
+      latestRef.current.onReload?.();
     }
   }, []);
 
-  const reorderFolderItems = useCallback(
-    async (folderId: string, order: string[]) => {
-      if (latestRef.current.isGuest) return;
-      // optimistic local update
-      // QUAL-10: 文件夹内项按显式 order 重排,内层计算抽到 utils/reorder.ts(已单测)。
-      setWorkspace((ws) => {
-        const nextIcons = ws.icons.map((i) => {
-          if (i.id !== folderId || !i.isFolder) return i;
-          return {
-            ...i,
-            folderItems: reorderByIdList(i.folderItems || [], order),
-          };
-        });
-        return { ...ws, icons: nextIcons };
-      });
-      try {
-        await api.reorderFolderItems(folderId, order);
-      } catch (e) {
-        console.error("reorderFolderItems failed", e);
-        toast.error("文件夹排序保存失败");
-        latestRef.current.onReload?.();
-      }
+  const reorderGroupItems = useCallback(
+    (groupId: string, items: LayoutOrder) => {
+      if (!canEditGroup(groupId)) return;
+      void saveLayout(
+        (ws) => applyOrder(ws, groupId, items),
+        () => api.reorderGroupItems(groupId, items),
+      );
     },
-    [],
+    [canEditGroup, saveLayout],
   );
 
-  const extractFolderItem = useCallback(
-    async (folderId: string, itemId: string) => {
-      if (latestRef.current.isGuest) return;
-      try {
-        const [folderView, newItemView] = await api.extractFolderItem(
-          folderId,
-          itemId,
-        );
-        setWorkspace((ws) => {
-          const nextIcons = ws.icons.map((i) =>
-            i.id === folderId ? folderView : i,
-          );
-          nextIcons.push(newItemView);
-          return { ...ws, icons: nextIcons };
-        });
-        toast.success("已移出文件夹");
-      } catch (e) {
-        console.error("extractFolderItem failed", e);
-        toast.error("提取图标失败");
-      }
+  const dropItem = useCallback(
+    (drop: LayoutDrop) => {
+      if (
+        stillSaving(drop.id) ||
+        !canEditGroup(drop.sourceGroupId) ||
+        !canEditGroup(drop.targetGroupId)
+      )
+        return;
+      const label =
+        drop.kind === "dissolve"
+          ? "已解散文件夹，保留全部图标"
+          : drop.targetId
+            ? "已合并到文件夹"
+            : drop.sourceFolderId
+              ? "已移出文件夹"
+              : "已移动到目标分类";
+      void saveLayout(
+        (ws) => projectDrop(ws, drop),
+        () => api.drop(drop),
+        label,
+        drop.sourceGroupId,
+      );
     },
-    [],
+    [canEditGroup, saveLayout],
+  );
+
+  const changeFolderItem = useCallback(
+    (folderId: string, itemId: string, patch?: Partial<IconView>) =>
+      stillSaving(itemId)
+        ? Promise.resolve(false)
+        : saveLayout(
+            (ws) => ws,
+            () => api.changeFolderItem(folderId, itemId, patch),
+            patch ? "已更新图标" : "已删除图标",
+          ),
+    [saveLayout],
+  );
+
+  const reorderFolderItems = useCallback(
+    async (folderId: string, order: string[]) => {
+      if (stillSaving(...order)) return;
+      await saveLayout(
+        (ws) => ({
+          ...ws,
+          icons: ws.icons.map((i) => {
+            if (i.id !== folderId || !i.isFolder) return i;
+            const folderItems = reorderByIdList(i.folderItems, order);
+            return folderItems.length === i.folderItems.length
+              ? { ...i, folderItems }
+              : i;
+          }),
+        }),
+        () => api.reorderFolderItems(folderId, order),
+      );
+    },
+    [saveLayout],
   );
 
   const updateIcon = useCallback(
     async (id: string, patch: Partial<IconView>) => {
-      setWorkspace((s) => ({ ...s, icons: arrUpdate(s.icons, id, patch) }));
-      try {
-        await api.updateIcon(id, patch);
-      } catch (e) {
-        console.error("updateIcon failed", e);
-        toast.error("更新图标失败");
-      }
+      await saveLayout(
+        (s) => ({ ...s, icons: arrUpdate(s.icons, id, patch) }),
+        async () => {
+          await api.updateIcon(id, patch);
+        },
+      );
     },
-    [],
+    [saveLayout],
   );
 
   // UX-11: 删除站点/文件夹属于危险且不可逆操作 —— 采用「乐观移除 + 撤销」。
   // 先从 UI 把图标摘掉并快照它,弹出带「撤销」的 toast,延迟若干秒后才真正落库。
   // 撤销则把快照还原回原位;不撤销则到点提交。期间卸载会 flushAll 兜底提交。
   const deleteIcon = useCallback(async (id: string) => {
-    let snapshot: IconView | undefined;
-    setWorkspace((s) => {
-      snapshot = s.icons.find((i) => i.id === id);
-      return { ...s, icons: arrRemove(s.icons, id) };
-    });
+    const snapshot = latestRef.current.workspace.icons.find((i) => i.id === id);
+    setWorkspace((s) => ({ ...s, icons: arrRemove(s.icons, id) }));
     if (!snapshot) return; // 不存在,无需处理
     const removed = snapshot;
     const isFolder = !!removed.isFolder;
@@ -494,15 +560,14 @@ export function WorkspaceProvider({
 
   const updateWidget = useCallback(
     async (id: string, patch: Partial<WidgetView>) => {
-      setWorkspace((s) => ({ ...s, widgets: arrUpdate(s.widgets, id, patch) }));
-      try {
-        await api.updateWidget(id, patch);
-      } catch (e) {
-        console.error("updateWidget failed", e);
-        toast.error("更新组件失败");
-      }
+      await saveLayout(
+        (s) => ({ ...s, widgets: arrUpdate(s.widgets, id, patch) }),
+        async () => {
+          await api.updateWidget(id, patch);
+        },
+      );
     },
-    [],
+    [saveLayout],
   );
 
   const updateWidgetLocal = useCallback(
@@ -515,16 +580,16 @@ export function WorkspaceProvider({
     [],
   );
 
-  const deleteWidget = useCallback(async (id: string) => {
-    setWorkspace((s) => ({ ...s, widgets: arrRemove(s.widgets, id) }));
-    try {
-      await api.deleteWidget(id);
-      toast.success("已删除组件");
-    } catch (e) {
-      console.error("deleteWidget failed", e);
-      toast.error("删除组件失败");
-    }
-  }, []);
+  const deleteWidget = useCallback(
+    async (id: string) => {
+      await saveLayout(
+        (s) => ({ ...s, widgets: arrRemove(s.widgets, id) }),
+        () => api.deleteWidget(id),
+        "已删除组件",
+      );
+    },
+    [saveLayout],
+  );
 
   const addWidget = useCallback(
     async (groupId: string, kind: string, size?: WidgetSizeId) => {
@@ -577,13 +642,11 @@ export function WorkspaceProvider({
   // UX-11: 删除分类(连同其下所有图标/组件)是高危且不可逆的批量删除。
   // 同样走「乐观移除 + 撤销 + 延迟落库」,并把分组及其全部内容快照下来用于还原。
   const deleteGroup = useCallback(async (id: string) => {
-    let groupSnap: GroupView | undefined;
-    let iconsSnap: IconView[] = [];
-    let widgetsSnap: WidgetView[] = [];
+    const ws = latestRef.current.workspace;
+    const groupSnap = ws.groups.find((g) => g.id === id);
+    const iconsSnap = ws.icons.filter((i) => i.groupId === id);
+    const widgetsSnap = ws.widgets.filter((w) => w.groupId === id);
     setWorkspace((s) => {
-      groupSnap = s.groups.find((g) => g.id === id);
-      iconsSnap = s.icons.filter((i) => i.groupId === id);
-      widgetsSnap = s.widgets.filter((w) => w.groupId === id);
       return {
         ...s,
         groups: arrRemove(s.groups, id),
@@ -750,8 +813,8 @@ export function WorkspaceProvider({
       reorderGroup,
       reorderIcon,
       reorderGroupItems,
-      mergeIcon,
-      extractFolderItem,
+      dropItem,
+      changeFolderItem,
       reorderFolderItems,
       updateIcon,
       deleteIcon,
@@ -768,6 +831,8 @@ export function WorkspaceProvider({
       updateCustomEngine,
       deleteCustomEngine,
       refreshWorkspace,
+      organize,
+      importStarter,
       updateMe,
     }),
     // 所有成员都是稳定引用;空依赖即可,actions 永不重建。

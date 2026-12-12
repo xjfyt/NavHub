@@ -1,11 +1,11 @@
-import { Icon } from "../../Icon";
+import { useRef } from "react";
 import type {
   IconAssetSourceView,
   AdminRemoteIconAsset,
   LibraryIconView,
 } from "../../../types";
 import { PAGE_SIZE } from "./constants";
-import { EmptyCell } from "./shared";
+import { LibraryEmpty, LibraryPager } from "../AssetLibraryUI";
 import { UserUploadCard, RemoteIconCard } from "./IconCard";
 
 interface IconGridProps {
@@ -42,201 +42,98 @@ export const IconGrid = ({
   onDelete,
   onPrevPage,
   onNextPage,
-}: IconGridProps) => (
-  <>
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        marginBottom: 14,
-      }}
-    >
-      <h3 style={{ fontSize: 15, fontWeight: 600 }}>已缓存图标</h3>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <label
-          htmlFor="admin-icon-source-filter"
-          style={{ fontSize: 12, color: "var(--text-soft)" }}
-        >
-          来源筛选
-        </label>
+}: IconGridProps) => {
+  const upload = useRef<HTMLInputElement>(null);
+  const total = iconTotal;
+  const page = iconPage;
+  const filtered = !!(selectedSourceId || searchQuery);
+  const reset = () => {
+    onSelectSource(null);
+    onSearchChange("");
+  };
+  return (
+    <section className="al-media">
+      <header className="al-tools">
+        <h3>
+          已缓存图标 <small>{total} 个</small>
+        </h3>
+        <input
+          type="search"
+          aria-label="搜索图标"
+          placeholder="图标名称"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+        />
         <select
+          aria-label="来源筛选"
           id="admin-icon-source-filter"
           value={selectedSourceId ?? ""}
           onChange={(e) => onSelectSource(e.target.value || null)}
-          style={{
-            padding: "5px 10px",
-            fontSize: 12,
-            borderRadius: 6,
-            background: "var(--admin-bg)",
-            border: "1px solid var(--admin-border-str)",
-            color: "var(--text)",
-            cursor: "pointer",
-            minWidth: 140,
-          }}
         >
-          <option value="">全部来源</option>
-          <option value="user_uploads">用户上传图库 (通过前台或API上传)</option>
+          <option value="">全部在线来源</option>
+          <option value="user_uploads">用户上传图库</option>
           {sources.map((src) => (
             <option key={src.id} value={src.id}>
-              {src.name} · {src.totalFetched} 个
+              {src.name} · {src.totalFetched}
             </option>
           ))}
         </select>
-        <div
-          className="search-box"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            background: "var(--admin-bg)",
-            border: "1px solid var(--admin-border-str)",
-            borderRadius: 6,
-            padding: "2px 8px",
-            width: 160,
-          }}
-        >
-          <Icon name="search" size={12} color="var(--text-soft)" />
-          <input
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="搜索图标..."
-            style={{
-              border: "none",
-              background: "transparent",
-              outline: "none",
-              fontSize: 12,
-              padding: "4px 8px",
-              width: "100%",
-              color: "var(--text)",
-            }}
-          />
-        </div>
+
         {selectedSourceId && (
-          <label
-            className="pill-btn primary"
-            style={{
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              fontSize: 12,
-              padding: "5px 10px",
-            }}
-          >
-            <Icon name="plus" size={12} /> 批量上传
+          <>
+            <button
+              type="button"
+              className="pill-btn primary"
+              disabled={loading}
+              onClick={() => upload.current?.click()}
+            >
+              批量上传
+            </button>
             <input
+              hidden
               type="file"
+              ref={upload}
               multiple
               accept="image/*,.svg"
-              style={{ display: "none" }}
+              aria-label="上传图标"
               onChange={onBatchUpload}
-              disabled={loading}
             />
-          </label>
+          </>
         )}
-      </div>
-    </div>
-
-    <style>{`
-        .icon-admin-grid {
-          display: grid;
-          gap: 12px;
-          grid-template-columns: repeat(6, 1fr);
-        }
-        @media (min-width: 1000px) {
-          .icon-admin-grid {
-            grid-template-columns: repeat(8, 1fr);
+      </header>
+      {loading || (!icons.length && !libIcons.length) ? (
+        <LibraryEmpty
+          loading={loading}
+          label={
+            filtered ? "没有匹配的图标" : "暂无在线图标，也可选择用户上传图库。"
           }
-        }
-        @media (min-width: 1400px) {
-          .icon-admin-grid {
-            grid-template-columns: repeat(12, 1fr);
-          }
-        }
-        @media (min-width: 1800px) {
-          .icon-admin-grid {
-            grid-template-columns: repeat(16, 1fr);
-          }
-        }
-      `}</style>
-
-    {loading ? (
-      <EmptyCell text="加载中..." />
-    ) : icons.length === 0 && libIcons.length === 0 ? (
-      <EmptyCell text="暂无图标。选择来源并点击「立即抓取」或「上传」开始下载。" />
-    ) : (
-      <div className="icon-admin-grid">
-        {selectedSourceId === "user_uploads"
-          ? libIcons.map((w) => (
-              <UserUploadCard
-                key={w.id}
-                icon={w}
-                onRename={onRename}
-                onDelete={onDelete}
-              />
-            ))
-          : icons.map((w) => (
-              <RemoteIconCard key={w.id} icon={w} onDelete={onDelete} />
-            ))}
-      </div>
-    )}
-
-    {iconTotal > 0 &&
-      (() => {
-        const totalPages = Math.max(1, Math.ceil(iconTotal / PAGE_SIZE));
-        return (
-          <div
-            style={{
-              display: "flex",
-              gap: 8,
-              justifyContent: "center",
-              alignItems: "center",
-              marginTop: 20,
-            }}
-          >
-            <button
-              disabled={iconPage === 0}
-              onClick={onPrevPage}
-              style={{
-                padding: "6px 14px",
-                fontSize: 13,
-                cursor: "pointer",
-                background: "var(--admin-border-soft)",
-                border: "1px solid var(--admin-border-str)",
-                borderRadius: 6,
-                color: "var(--text)",
-                opacity: iconPage === 0 ? 0.4 : 1,
-              }}
-            >
-              上一页
-            </button>
-            <span
-              style={{
-                lineHeight: "30px",
-                fontSize: 13,
-                color: "var(--text-soft)",
-              }}
-            >
-              第 {iconPage + 1} / {totalPages} 页 · 共 {iconTotal} 个
-            </span>
-            <button
-              disabled={iconPage + 1 >= totalPages}
-              onClick={onNextPage}
-              style={{
-                padding: "6px 14px",
-                fontSize: 13,
-                cursor: "pointer",
-                background: "var(--admin-border-soft)",
-                border: "1px solid var(--admin-border-str)",
-                borderRadius: 6,
-                color: "var(--text)",
-                opacity: iconPage + 1 >= totalPages ? 0.4 : 1,
-              }}
-            >
-              下一页
-            </button>
-          </div>
-        );
-      })()}
-  </>
-);
+          onClear={filtered ? reset : undefined}
+        />
+      ) : (
+        <div className="icon-admin-grid">
+          {selectedSourceId === "user_uploads"
+            ? libIcons
+                .slice(iconPage * PAGE_SIZE, (iconPage + 1) * PAGE_SIZE)
+                .map((w) => (
+                  <UserUploadCard
+                    key={w.id}
+                    icon={w}
+                    onRename={onRename}
+                    onDelete={onDelete}
+                  />
+                ))
+            : icons.map((w) => (
+                <RemoteIconCard key={w.id} icon={w} onDelete={onDelete} />
+              ))}
+        </div>
+      )}
+      <LibraryPager
+        page={page}
+        total={total}
+        size={PAGE_SIZE}
+        onPrev={onPrevPage}
+        onNext={onNextPage}
+      />
+    </section>
+  );
+};

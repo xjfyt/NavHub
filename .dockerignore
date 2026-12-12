@@ -11,8 +11,13 @@ frontend/node_modules
 node_modules
 
 # Local dev state never wanted in the image.
-config.toml
-.env
+**/config.toml
+**/.env
+**/.env.*
+**/.npmrc
+backups
+discovery
+services.json
 uploads
 docs
 
@@ -21,3 +26,6 @@ docs
 backend/clippy.txt
 backend/clippy.json
 frontend/ts-prune.txt
+frontend/dist-demo
+
+agent/target

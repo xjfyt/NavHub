@@ -1,3 +1,8 @@
+#[path = "wallpaper_preview.rs"]
+mod previews;
+pub use previews::preview;
+pub(crate) use previews::warm_batch;
+
 use crate::{
     error::{AppError, AppResult},
     state::AppState,
@@ -24,7 +29,7 @@ struct ListRow {
     media_type: String,
     file_size_bytes: Option<i64>,
     author: Option<String>,
-    fetched_at: chrono::DateTime<chrono::Utc>,
+    fetched_at: time::OffsetDateTime,
 }
 
 #[derive(Debug, Deserialize)]
@@ -51,7 +56,8 @@ pub struct WallpaperItem {
     pub media_type: String,
     pub author: Option<String>,
     pub file_size_bytes: Option<i64>,
-    pub fetched_at: chrono::DateTime<chrono::Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub fetched_at: time::OffsetDateTime,
 }
 
 #[derive(Debug, Serialize)]
@@ -81,14 +87,21 @@ fn wallpaper_item(row: ListRow) -> WallpaperItem {
         .map(stable_upload_url)
         .unwrap_or_else(|| row.original_url.clone());
 
-    let thumbnail_url = if let Some(ref key) = row.thumbnail_key {
+    let thumbnail_url = if let Some(key) = row
+        .thumbnail_key
+        .as_deref()
+        .filter(|k| Some(*k) != row.storage_key.as_deref())
+    {
         Some(stable_upload_url(key))
-    } else if row.media_type == "image" && row.storage_key.is_some() {
-        Some(url.clone())
+    } else if row.media_type == "image"
+        && row.storage_key.is_some()
+        && row.file_size_bytes.unwrap_or_default() <= 24 * 1024 * 1024
+    {
+        Some(format!("/api/wallpapers/{}/preview", row.id))
     } else {
-        // This is retained for old video rows without a cached thumbnail. New
-        // image rows always use a MinIO-backed stable URL above.
-        row.thumbnail_url.clone()
+        row.thumbnail_url
+            .clone()
+            .or_else(|| (row.media_type == "image").then(|| url.clone()))
     };
 
     WallpaperItem {

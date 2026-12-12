@@ -1,97 +1,92 @@
-# 一、NavHub Deployment & Operations Guide
+# Docker 部署
 
-> **对应代码**：`Dockerfile`、`docker-compose.yaml`、`config.example.toml`
-> **维护提示**：部署配置变更时同步更新本文档。
+> **对应代码**
+> - `Dockerfile` — 多阶段构建和运行用户
+> - `docker-compose.yaml` — 应用、PostgreSQL 15 和 Redis 7
+> - `docker-compose.config.yaml` — 按需挂载宿主配置
+> - `docker-compose.discovery.yaml` — 可选的只读服务清单
+>
+> **维护提示** — 镜像、挂载点、资源限制或检查路径变化时更新
+> **最后验证** — 2026-12-12（本机 ARM64 构建、隔离 Compose 启动、只读清单与三项健康检查）
 
-本文档提供有关在生产环境中安全、高效部署和运维 NavHub 的补充指南。特别是应对日志、存储路径、容灾手段与备份策略。
+## 一、部署选择
 
-## 1、前端静态资源目录
+### 1、使用仓库内的数据库和 Redis
 
-NavHub 将不会在宿主机随意搜寻备用的构建产出，请您务必确保在 `config.toml` 中配置了正确的 `dist_dir` 挂载路径。如果在 Docker 容器内部署，我们建议配置指向 `/app/frontend/dist` 并在启动容器时确保存有该内容。
-- `assets/` 下的 CSS/JS 资源已经绑定了为期 1 年的 `max-age=31536000` 防并发缓存；
-- `index.html` 指定了 `no-cache` 以保证随时能更迭系统主轴入口。
+首次部署见[项目首页](../../README.md)。主 Compose 文件沿用镜像内配置。需要使用自己的 TOML 文件时，同时加载覆盖文件。先创建 `.env` 与 `config.toml`，前者用于 Compose 插值，后者只读挂载。应用进程需要读取该文件的权限。
 
-## 2、系统日志说明
-
-为了贴合物联和微服务的部署架构，NavHub **拒绝在应用层面做复杂的日滚轮转。**
-后台网关通过 `tracing_subscriber` 所有日志一律被派送往标配的标准输出（`stdout`）。
-**推荐的收集方式**：让系统由 `systemd` (通过 `journalctl`) 或在 Kubernetes 等容器调度中通过 `Fluentd / ELK` 进行按需接管截获并自动轮转和保存。
-
-## 3、文件上传路径卷权限
-
-NavHub 的全部上传（包括图标库、个人头像等）受系统级的重叠扫描保护不再会产生所谓的“孤儿文件”，如果文件在库内具有同一个 SHA-256 哈希会被去重。
-如果是 Local 部署而非 S3，建议：
-- 暴露 `/uploads` 到一个独立的高速 IO 存储卷 (Volume)。
-- 请勿向外部容器分享写入和修改权限，以免产生未授权的越权或病毒混入。
-
-## 4、数据库冷备份方案
-
-NavHub 强烈依赖 PostgreSQL 与 Redis。虽然 Redis 重启丢数据顶多引起会话过期重登录，但 PG 的掉线可能会导致全盘资产覆灭。我们强烈提出按天为维度的冷备份预警机制：
-
-### 4.1 自动化执行 `pg_dump`
-
-设定定时 CronJob：
-```bash
-0 2 * * * PGPASSWORD="your_pg_password" pg_dump -h <db_host> -U <db_user> -d <database_name> -F c -f "/backup/navhub_$(date +\%Y\%m\%d).dump"
+```sh
+docker compose -f docker-compose.yaml -f docker-compose.config.yaml config -q
+docker compose -f docker-compose.yaml -f docker-compose.config.yaml up -d --build --wait
+docker compose -f docker-compose.yaml -f docker-compose.config.yaml ps
 ```
 
-建议同时挂载 S3 AWS CLI / Rclone 工具，在上述代码完成后推送异地云：
-```bash
-aws s3 cp /backup/navhub_$(date +\%Y\%m\%d).dump s3://your-backup-bucket/navhub/
+已初始化的数据卷沿用原密码。更换环境变量不会更改已有 PostgreSQL 账号的密码。自带 SSO 模拟器仅用于开发，另见 `docker-compose.sso-dev.yaml`。
+
+默认仍发布宿主机端口 8088。同机反代可在 `.env` 设置 `NAVHUB_PUBLISH=127.0.0.1:18093`，把代理上游改为 `http://127.0.0.1:18093`。容器内继续监听 `0.0.0.0:8088`。调整公开域名时一并核对登录回调。
+
+### 2、使用外部数据库与 Redis
+
+将容器可访问的地址填入配置文件。下例使用固定的发布镜像，绑定本机端口，适用于同机反向代理。请在对应的 [GitHub Release](https://github.com/xjfyt/NavHub/releases) 镜像构建完成后执行。已有安装请先按[升级与回退](04-upgrade.md)备份。
+
+```sh
+IMAGE=ghcr.io/xjfyt/navhub:v0.3.0
+docker pull "$IMAGE"
+docker run -d --name navhub --restart unless-stopped --stop-timeout 35 \
+  -p 127.0.0.1:8088:8088 \
+  --mount "type=bind,src=$PWD/config.toml,dst=/app/config.toml,readonly" \
+  "$IMAGE"
 ```
 
-### 4.2 归档与轮询清理保留期
+本地验证源码时，前两行可替换成 `IMAGE=navhub:candidate` 和 `docker build -t "$IMAGE" .`。
 
-如需保留近 30 天：
-```bash
-find /backup/ -type f -name "navhub_*.dump" -mtime +30 -exec rm {} \;
+应用根目录为 `/app`，前端目录为 `./frontend/dist`。构建上下文必须包含前后端和共享的精选站点 JSON。浏览器需要能访问 S3 签名跳转目标。确认 `server.public_url` 与实际公开地址、SSO 回调一致。
+
+## 二、按需接入 Homelab
+
+### 1、发现带标签的容器
+
+先按[集成与发现](../04-modules/07-services/03-connectors.md)给选定容器设置标签，在宿主机生成 `services.json`。准备只含清单的专用目录，并在 `.env` 设置 `NAVHUB_DISCOVERY_DIR=/srv/navhub/discovery`。允许应用用户 UID 10001 遍历目录并读取文件，定时更新清单时也应保留读取权限。
+
+```sh
+docker compose -f docker-compose.yaml -f docker-compose.config.yaml \
+  -f docker-compose.discovery.yaml config -q
+docker compose -f docker-compose.yaml -f docker-compose.config.yaml \
+  -f docker-compose.discovery.yaml up -d --build --wait
 ```
 
-## 5、核心崩溃下的保障
+覆盖文件将目录只读挂载至 `/app/discovery`，同时设置 `services.discovery_file`。无需再修改 TOML，也无需将 Docker Socket 交给应用。管理员从「服务中心 → 集成 → 读取发现清单」核对条目，确认后再导入。只希望手动上传文件时可省略此覆盖文件。
 
-请注意：当前 NavHub 在缺失 Redis 且不提供 fallback 情况下执行“严阵以待”拦截（500 Service Error），因为这是强保证会话一致性和安全的手段，不要妄加弱化代理校验组件。
+### 2、传入应用凭据
+
+Compose 的 `.env` 用于变量替换。应用只会收到服务定义显式传入的环境变量。密钥由部署环境注入，TOML 的 `token_env` 只填变量名。例如在独立的本地 Compose 覆盖文件中声明下列内容，并通过额外的 `-f` 加载。按需保留已启用的条目。
+
+```yaml
+services:
+  navhub:
+    environment:
+      NAVHUB_SERVICE_PVE: ${NAVHUB_SERVICE_PVE:?Provide the read-only Proxmox token}
+      NAVHUB_PORTAL_WEBHOOK: ${NAVHUB_PORTAL_WEBHOOK:?Provide the HTTPS receiver}
+      NAVHUB_PORTAL_TOKEN: ${NAVHUB_PORTAL_TOKEN:?Provide the receiver token}
+```
+
+只使用 `config -q` 校验这类配置，避免在终端和日志中打印插值后的密钥。更新密钥后，沿用相同的项目名和所有覆盖文件执行 `up -d --wait`，让 Compose 重建有环境变化的容器。单独重启进程不会更新容器环境。接收端与发布权限见[状态页和 Webhook](../04-modules/07-services/05-portal.md)。
+
+### 3、监控范围
+
+Web 容器内置服务探测和事件处理。需要宿主机资源曲线或备份结果时，按[设备与事件](../04-modules/07-services/04-fleet.md)在被监控主机或备份任务所在环境运行独立采集器。仅在应用容器内读取资源不能准确代表宿主机。
+
+## 三、验收
+
+```sh
+curl -fsS http://127.0.0.1:8088/api/healthz
+curl -fsS http://127.0.0.1:8088/api/readyz
+curl -fsS http://127.0.0.1:8088/brands/deepseek.svg >/dev/null
+```
+
+健康检查验证进程响应。就绪探针按配置检查依赖，默认不探测对象存储。另需登录验证头像上传、壁纸选择和图标持久化。启动失败先检查配置挂载权限、数据库连通性和日志中的迁移版本。旧库更新见[升级与回退](04-upgrade.md)。
+
+上例使用默认宿主机端口。镜像内就绪探针直接访问容器回环地址，绕过代理。单独使用 `docker run` 改容器端口时同时设置 `-e NAVHUB__SERVER__PORT=9000` 并将容器侧端口映射到 9000。更新 Docker 镜像时给进程留出请求和后台任务结束的时间，仓库的 Compose 配置默认等待 35 秒。
 
 ---
-- 上一篇：（无，这是首篇）
-- 下一篇：[02-backup-restore.md](./02-backup-restore.md)
-- 返回索引：[docs/README.md](../README.md)# NavHub Deployment & Operations Guide
-
-本文档提供有关在生产环境中安全、高效部署和运维 NavHub 的补充指南。特别是应对日志、存储路径、容灾手段与备份策略。
-
-## 1. 前端静态资源目录 (6.1)
-NavHub 将不会在宿主机随意搜寻备用的构建产出，请您务必确保在 `config.toml` 中配置了正确的 `dist_dir` 挂载路径。如果在 Docker 容器内部署，我们建议配置指向 `/app/frontend/dist` 并在启动容器时确保存有该内容。
-- `assets/` 下的 CSS/JS 资源已经绑定了为期 1 年的 `max-age=31536000` 防并发缓存；
-- `index.html` 指定了 `no-cache` 以保证随时能更迭系统主轴入口。
-
-## 2. 系统日志说明 (6.3)
-为了贴合物联和微服务的部署架构，NavHub **拒绝在应用层面做复杂的日滚轮转。**
-后台网关通过 `tracing_subscriber` 所有日志一律被派送往标配的标准输出（`stdout`）。
-**推荐的收集方式**：让系统由 `systemd` (通过 `journalctl`) 或在 Kubernetes 等容器调度中通过 `Fluentd / ELK` 进行按需接管截获并自动轮转和保存。
-
-## 3. 文件上传路径卷权限 (6.6)
-NavHub 的全部上传（包括图标库、个人头像等）受系统级的重叠扫描保护不再会产生所谓的“孤儿文件”，如果文件在库内具有同一个 SHA-256 哈希会被去重。
-如果是 Local 部署而非 S3，建议：
-- 暴露 `/uploads` 到一个独立的高速 IO 存储卷 (Volume)。
-- 请勿向外部容器分享写入和修改权限，以免产生未授权的越权或病毒混入。
-
-## 4. 数据库冷备份方案 (6.7)
-NavHub 强烈依赖 PostgreSQL 与 Redis。虽然 Redis 重启丢数据顶多引起会话过期重登录，但 PG 的掉线可能会导致全盘资产覆灭。我们强烈提出按天为维度的冷备份预警机制：
-
-### 自动化执行 `pg_dump`
-设定定时 CronJob：
-```bash
-0 2 * * * PGPASSWORD="your_pg_password" pg_dump -h <db_host> -U <db_user> -d <database_name> -F c -f "/backup/navhub_$(date +\%Y\%m\%d).dump"
-```
-建议同时挂载 S3 AWS CLI / Rclone 工具，在上述代码完成后推送异地云：
-```bash
-aws s3 cp /backup/navhub_$(date +\%Y\%m\%d).dump s3://your-backup-bucket/navhub/
-```
-
-### 归档与轮询清理保留期
-如需保留近 30 天：
-```bash
-find /backup/ -type f -name "navhub_*.dump" -mtime +30 -exec rm {} \;
-```
-
-## 5. 核心崩溃下的保障 (6.5)
-请注意：当前 NavHub 在缺失 Redis 且不提供 fallback 情况下执行“严阵以待”拦截（500 Service Error），因为这是强保证会话一致性和安全的手段，不要妄加弱化代理校验组件。
+- [返回文档中心](../README.md)

@@ -10,6 +10,60 @@ use axum::{
 };
 use std::sync::Arc;
 
+pub(crate) fn service_routes() -> Router<Arc<AppState>> {
+    // require_login on the merged router inserts the current service access first.
+    Router::new()
+        .route(
+            "/services",
+            get(handlers::services::list).post(handlers::services::create),
+        )
+        .route(
+            "/services/{id}",
+            axum::routing::put(handlers::services::update).delete(handlers::services::delete),
+        )
+        .route("/services/discovery", get(crate::service_probe::discover))
+        .route("/service-spaces", post(handlers::services::spaces::create))
+        .route(
+            "/service-spaces/{id}",
+            axum::routing::put(handlers::services::spaces::update)
+                .delete(handlers::services::spaces::delete),
+        )
+        .route("/services/{id}/history", get(handlers::services::history))
+        .route("/services/{id}/check", post(handlers::services::check))
+        .route(
+            "/portal",
+            get(handlers::portal::settings)
+                .put(handlers::portal::publish)
+                .delete(handlers::portal::revoke),
+        )
+        .route("/portal/edges", get(handlers::portal::edges))
+        .route(
+            "/portal/edges/{consumer}/{provider}",
+            axum::routing::put(handlers::portal::link).delete(handlers::portal::unlink),
+        )
+        .route(
+            "/admin/fleet",
+            get(handlers::fleet::list).post(handlers::fleet::create),
+        )
+        .route(
+            "/admin/fleet/{id}",
+            patch(handlers::fleet::mute).delete(handlers::fleet::delete),
+        )
+        .route("/admin/fleet/{id}/rotate", post(handlers::fleet::rotate))
+        .route("/admin/fleet/{id}/trends", get(handlers::fleet::trends))
+        .route(
+            "/admin/monitor/alerts",
+            get(handlers::services::alerts::list),
+        )
+        .route(
+            "/admin/monitor/alerts/{id}/ack",
+            post(handlers::services::alerts::acknowledge),
+        )
+        .route("/admin/fleet/usage", get(handlers::fleet::usage))
+        .route("/admin/fleet/{id}/history", get(handlers::fleet::history))
+        .route_layer(axum::middleware::from_fn(auth::services::require_member))
+}
+
 pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
     // Endpoints that work for guests too. These are either:
     //   - per-user views that simply return a guest-flavored payload (workspace), or
@@ -19,7 +73,11 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
     let api_guest = Router::new()
         .route("/workspace", get(handlers::workspace::get_workspace))
         .route("/wallpapers", get(handlers::wallpapers::list_wallpapers))
-        .route("/wallpapers/:id", get(handlers::wallpapers::get_wallpaper))
+        .route("/wallpapers/{id}", get(handlers::wallpapers::get_wallpaper))
+        .route(
+            "/wallpapers/{id}/preview",
+            get(handlers::wallpapers::preview),
+        )
         .route(
             "/wallpaper-sources",
             get(handlers::wallpapers::list_sources),
@@ -34,6 +92,7 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         ));
 
     let api = Router::new()
+        .merge(service_routes())
         .route(
             "/me",
             get(handlers::me::get_me).patch(handlers::me::patch_me),
@@ -53,42 +112,54 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
             "/me/messages/read-all",
             post(handlers::messages::mark_all_read),
         )
-        .route("/me/messages/:id/read", post(handlers::messages::mark_read))
         .route(
-            "/me/engines/:id",
+            "/me/messages/{id}/read",
+            post(handlers::messages::mark_read),
+        )
+        .route(
+            "/me/engines/{id}",
             axum::routing::delete(handlers::prefs::delete_engine),
         )
         .route("/groups", post(handlers::groups::create))
         .route(
-            "/groups/:id",
+            "/groups/{id}",
             patch(handlers::groups::update).delete(handlers::groups::delete),
         )
         .route("/groups/reorder", post(handlers::groups::reorder))
         .route(
-            "/groups/:id/reorder-items",
+            "/groups/{id}/reorder-items",
             post(handlers::groups::reorder_items),
         )
+        .route("/workspace/history", get(handlers::layout::history))
+        .route("/workspace/batch", post(handlers::layout::batch))
+        .route("/workspace/starter", post(handlers::starter::import))
+        .route("/workspace/drop", post(handlers::layout::drop_item))
+        .route("/workspace/drop/undo", post(handlers::layout::undo))
         .route("/icons", post(handlers::icons::create))
         .route(
-            "/icons/:id",
+            "/icons/{id}/items/{item}",
+            patch(handlers::layout::update_item).delete(handlers::layout::delete_item),
+        )
+        .route(
+            "/icons/{id}",
             patch(handlers::icons::update).delete(handlers::icons::delete),
         )
         .route(
-            "/icons/:id/merge-into/:target",
-            post(handlers::icons::merge_into),
+            "/icons/{id}/merge-into/{target}",
+            post(handlers::layout::merge_into),
         )
         .route(
-            "/icons/:id/extract-item/:target",
-            post(handlers::icons::extract_item),
+            "/icons/{id}/extract-item/{target}",
+            post(handlers::layout::extract_item),
         )
         .route("/icons/reorder", post(handlers::icons::reorder))
         .route(
-            "/icons/:id/reorder-folder-items",
+            "/icons/{id}/reorder-folder-items",
             post(handlers::icons::reorder_folder_items),
         )
         .route("/widgets", post(handlers::widgets::create))
         .route(
-            "/widgets/:id",
+            "/widgets/{id}",
             patch(handlers::widgets::update).delete(handlers::widgets::delete),
         )
         .route(
@@ -98,9 +169,10 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
             )),
         )
         .route("/widgets/weather", get(handlers::widgets::weather))
+        .route("/widgets/feeds/{source}", get(handlers::widgets::feed))
         .route("/widgets/hot", get(handlers::widgets::hot))
         .route("/widgets/music/search", get(handlers::music::search))
-        .route("/widgets/music/song/:id", get(handlers::music::song))
+        .route("/widgets/music/song/{id}", get(handlers::music::song))
         .route(
             "/auth/password/change",
             post(handlers::auth::change_password),
@@ -111,15 +183,15 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         )
         .route("/admin/users", get(handlers::admin::users::list))
         .route(
-            "/admin/users/:id",
+            "/admin/users/{id}",
             patch(handlers::admin::users::update).delete(handlers::admin::users::delete),
         )
         .route(
-            "/admin/groups/:id/push",
+            "/admin/groups/{id}/push",
             post(handlers::admin::push::push).delete(handlers::admin::push::unpush),
         )
         .route(
-            "/admin/groups/:id/export",
+            "/admin/groups/{id}/export",
             get(handlers::admin::push::export),
         )
         .route("/admin/groups/import", post(handlers::admin::push::import))
@@ -129,7 +201,7 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
             get(handlers::admin::messages::list).post(handlers::admin::messages::create),
         )
         .route(
-            "/admin/messages/:id",
+            "/admin/messages/{id}",
             axum::routing::delete(handlers::admin::messages::delete),
         )
         .route(
@@ -146,11 +218,11 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
                 .post(handlers::admin::icon_libraries::create_library),
         )
         .route(
-            "/admin/icon-libraries/:id",
+            "/admin/icon-libraries/{id}",
             axum::routing::delete(handlers::admin::icon_libraries::delete_library),
         )
         .route(
-            "/admin/icon-libraries/:id/export",
+            "/admin/icon-libraries/{id}/export",
             get(handlers::admin::icon_libraries::export_library),
         )
         .route(
@@ -158,7 +230,7 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
             post(handlers::admin::icon_libraries::import_library),
         )
         .route(
-            "/admin/icon-libraries/:id/icons",
+            "/admin/icon-libraries/{id}/icons",
             post(handlers::admin::icon_libraries::add_icons_to_library),
         )
         .route(
@@ -166,7 +238,7 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
             get(handlers::admin::icon_libraries::list_icons),
         )
         .route(
-            "/admin/icons/:id",
+            "/admin/icons/{id}",
             axum::routing::patch(handlers::admin::icon_libraries::update_icon)
                 .delete(handlers::admin::icon_libraries::delete_icon),
         )
@@ -176,16 +248,16 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
                 .post(handlers::admin::wallpapers::create_source),
         )
         .route(
-            "/admin/wallpaper-sources/:id",
+            "/admin/wallpaper-sources/{id}",
             patch(handlers::admin::wallpapers::update_source)
                 .delete(handlers::admin::wallpapers::delete_source),
         )
         .route(
-            "/admin/wallpaper-sources/:id/fetch",
+            "/admin/wallpaper-sources/{id}/fetch",
             post(handlers::admin::wallpapers::trigger_fetch),
         )
         .route(
-            "/admin/wallpaper-sources/:id/upload",
+            "/admin/wallpaper-sources/{id}/upload",
             post(handlers::admin::wallpapers::upload_wallpaper)
                 .layer(DefaultBodyLimit::max(200 * 1024 * 1024)),
         )
@@ -194,7 +266,7 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
             get(handlers::admin::wallpapers::list_wallpapers),
         )
         .route(
-            "/admin/remote-wallpapers/:id",
+            "/admin/remote-wallpapers/{id}",
             axum::routing::patch(handlers::admin::wallpapers::update_wallpaper)
                 .delete(handlers::admin::wallpapers::delete_wallpaper),
         )
@@ -204,16 +276,16 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
                 .post(handlers::admin::icon_asset_sources::create_source),
         )
         .route(
-            "/admin/icon-asset-sources/:id",
+            "/admin/icon-asset-sources/{id}",
             patch(handlers::admin::icon_asset_sources::update_source)
                 .delete(handlers::admin::icon_asset_sources::delete_source),
         )
         .route(
-            "/admin/icon-asset-sources/:id/fetch",
+            "/admin/icon-asset-sources/{id}/fetch",
             post(handlers::admin::icon_asset_sources::trigger_fetch),
         )
         .route(
-            "/admin/icon-asset-sources/:id/icons",
+            "/admin/icon-asset-sources/{id}/icons",
             post(handlers::admin::icon_asset_sources::add_manual_icons),
         )
         .route(
@@ -221,7 +293,7 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
             get(handlers::admin::icon_asset_sources::list_icons),
         )
         .route(
-            "/admin/remote-icon-assets/:id",
+            "/admin/remote-icon-assets/{id}",
             axum::routing::delete(handlers::admin::icon_asset_sources::delete_icon),
         )
         .layer(axum::middleware::from_fn_with_state(
@@ -243,6 +315,11 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
     ));
 
     let public = Router::new()
+        .route("/status/{id}", get(handlers::portal::public))
+        .route(
+            "/api/fleet/report",
+            post(handlers::fleet::report).layer(DefaultBodyLimit::max(192 * 1024)),
+        )
         .route("/auth/login", sso_login)
         .route("/auth/callback", get(handlers::auth::callback))
         .route("/auth/password", password_login)
@@ -250,7 +327,7 @@ pub fn build(state: &Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/auth/status", get(handlers::auth::status))
         .route("/api/config/public", get(handlers::auth::public_config));
 
-    let uploads = Router::new().route("/uploads/*path", get(handlers::upload::serve));
+    let uploads = Router::new().route("/uploads/{*path}", get(handlers::upload::serve));
 
     // `Cache-Control: no-store` on every dynamic response so an upstream reverse
     // proxy (we've seen openresty in front of this app) can't accidentally cache

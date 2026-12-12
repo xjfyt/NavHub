@@ -1,5 +1,6 @@
 use crate::{
     error::AppResult,
+    handlers::{icons::icon_view, util::group_writable_by, widgets::widget_view},
     models::{
         FolderItem, FolderItemView, Group, GroupView, Icon, IconView, PreferencesView, Role,
         SessionUser, UserPreferences, Widget, WidgetView,
@@ -89,12 +90,12 @@ pub async fn get_workspace(
 
     // icons + widgets are independent — fetch in parallel to halve workspace latency.
     let icons_fut = sqlx::query_as::<_, Icon>(
-        "SELECT * FROM icons WHERE group_id = ANY($1) ORDER BY sort_order ASC, created_at ASC",
+        "SELECT * FROM icons WHERE group_id = ANY($1) ORDER BY sort_order ASC, created_at ASC, id ASC",
     )
     .bind(&group_ids)
     .fetch_all(&state.pg);
     let widgets_fut = sqlx::query_as::<_, Widget>(
-        "SELECT * FROM widgets WHERE group_id = ANY($1) ORDER BY sort_order ASC, created_at ASC",
+        "SELECT * FROM widgets WHERE group_id = ANY($1) ORDER BY sort_order ASC, created_at ASC, id ASC",
     )
     .bind(&group_ids)
     .fetch_all(&state.pg);
@@ -106,7 +107,7 @@ pub async fn get_workspace(
     } else {
         sqlx::query_as(
             "SELECT * FROM folder_items WHERE folder_icon_id = ANY($1) \
-             ORDER BY folder_icon_id, sort_order ASC",
+             ORDER BY folder_icon_id, sort_order ASC, id ASC",
         )
         .bind(&icon_ids)
         .fetch_all(&state.pg)
@@ -121,28 +122,20 @@ pub async fn get_workspace(
             .push(it.into());
     }
 
-    let group_ro: HashMap<Uuid, (bool, Option<Uuid>, bool)> = groups
+    let writable: std::collections::HashSet<Uuid> = groups
         .iter()
-        .map(|g| (g.id, (g.pushed, g.owner_id, g.push_allow_edit)))
+        .filter(|group| {
+            maybe_user
+                .as_ref()
+                .is_some_and(|user| group_writable_by(group, user))
+        })
+        .map(|group| group.id)
         .collect();
-    let can_edit = |gid: Uuid| {
-        if user_role.at_least_admin() {
-            return true;
-        }
-        match (group_ro.get(&gid), user_id) {
-            (Some((pushed, owner, push_allow_edit)), Some(uid)) => {
-                (!*pushed && *owner == Some(uid)) || (*pushed && *push_allow_edit)
-            }
-            _ => false,
-        }
-    };
 
     let group_views: Vec<GroupView> = groups
         .into_iter()
         .map(|g| GroupView {
-            read_only: !(user_role.at_least_admin()
-                || (!g.pushed && user_id.is_some() && g.owner_id == user_id)
-                || (g.pushed && g.push_allow_edit)),
+            read_only: !writable.contains(&g.id),
             id: g.id,
             name: g.name,
             icon: g.icon,
@@ -157,50 +150,19 @@ pub async fn get_workspace(
         })
         .collect();
 
-    let icon_views: Vec<IconView> = icons
+    let icon_views = icons
         .into_iter()
         .map(|i| {
             let items = folder_map.remove(&i.id).unwrap_or_default();
-            IconView {
-                read_only: !can_edit(i.group_id),
-                id: i.id,
-                group_id: i.group_id,
-                name: i.name,
-                url: i.url,
-                sub: i.sub,
-                title: i.title,
-                cta: i.cta,
-                size: i.size,
-                letter: i.letter,
-                color: i.color,
-                image_url: i.image_url,
-                image_style: i.image_style,
-                image_radius: i.image_radius,
-                is_folder: i.is_folder,
-                iframe_preview: i.iframe_preview,
-                sort_order: i.sort_order,
-                grid_x: i.grid_x,
-                grid_y: i.grid_y,
-                font_size: i.font_size,
-                text_align: i.text_align,
-                folder_items: items,
-            }
+            let read_only = !writable.contains(&i.group_id);
+            icon_view(i, items, read_only)
         })
         .collect();
-
-    let widget_views: Vec<WidgetView> = widgets
+    let widget_views = widgets
         .into_iter()
-        .map(|w| WidgetView {
-            read_only: !can_edit(w.group_id),
-            id: w.id,
-            group_id: w.group_id,
-            widget: w.widget_type,
-            w_span: w.w_span,
-            w_row: w.w_row,
-            config: w.config,
-            sort_order: w.sort_order,
-            grid_x: w.grid_x,
-            grid_y: w.grid_y,
+        .map(|w| {
+            let read_only = !writable.contains(&w.group_id);
+            widget_view(w, read_only)
         })
         .collect();
 
@@ -273,10 +235,12 @@ pub async fn ensure_prefs(state: &Arc<AppState>, user_id: Uuid) -> AppResult<Use
     if let Some(p) = existing {
         return Ok(p);
     }
-    let created: UserPreferences =
-        sqlx::query_as("INSERT INTO user_preferences (user_id) VALUES ($1) RETURNING *")
-            .bind(user_id)
-            .fetch_one(&state.pg)
-            .await?;
+    let created: UserPreferences = sqlx::query_as(
+        "INSERT INTO user_preferences (user_id) VALUES ($1)
+         ON CONFLICT(user_id) DO UPDATE SET user_id=EXCLUDED.user_id RETURNING *",
+    )
+    .bind(user_id)
+    .fetch_one(&state.pg)
+    .await?;
     Ok(created)
 }

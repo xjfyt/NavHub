@@ -1,0 +1,10 @@
+# Optional configuration for installations using a host-managed config.toml.
+services:
+  navhub:
+    volumes:
+      - type: bind
+        source: ./config.toml
+        target: /app/config.toml
+        read_only: true
+        bind:
+          create_host_path: false

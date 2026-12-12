@@ -1,6 +1,6 @@
 use crate::{
     error::{AppError, AppResult},
-    handlers::util,
+    handlers::{layout, util},
     models::{Group, SessionUser, Widget, WidgetCreate, WidgetUpdate, WidgetView},
     state::AppState,
 };
@@ -25,21 +25,21 @@ pub async fn create(
     Extension(user): Extension<SessionUser>,
     Json(body): Json<WidgetCreate>,
 ) -> AppResult<(StatusCode, Json<WidgetView>)> {
-    let g = load_group(&state, body.group_id).await?;
-    if !util::group_writable_by(&g, &user) {
-        return Err(AppError::Forbidden("not_owner"));
-    }
+    let mut tx = state.pg.begin().await?;
+    let order = layout::next_order(&mut tx, &user, body.group_id).await?;
     let w: Widget = sqlx::query_as(
         "INSERT INTO widgets (group_id, widget_type, w_span, w_row, config, sort_order) \
-         VALUES ($1,$2,$3,$4,$5, COALESCE((SELECT MAX(sort_order)+1 FROM widgets WHERE group_id=$1),0)) RETURNING *",
+         VALUES ($1,$2,$3,$4,$5, $6) RETURNING *",
     )
     .bind(body.group_id)
     .bind(&body.widget)
     .bind(body.w_span)
     .bind(body.w_row)
     .bind(&body.config)
-    .fetch_one(&state.pg)
+    .bind(order)
+    .fetch_one(&mut *tx)
     .await?;
+    tx.commit().await?;
     util::audit(
         &state,
         Some(&user),
@@ -83,7 +83,7 @@ pub async fn update(
            config = COALESCE($4, config), \
            sort_order = COALESCE($5, sort_order), \
            updated_at = now() \
-         WHERE id = $6 RETURNING *",
+         WHERE id = $6 AND group_id = $7 RETURNING *",
     )
     .bind(body.group_id)
     .bind(body.w_span)
@@ -91,8 +91,10 @@ pub async fn update(
     .bind(body.config.as_ref())
     .bind(body.sort_order)
     .bind(id)
-    .fetch_one(&state.pg)
-    .await?;
+    .bind(existing.group_id)
+    .fetch_optional(&state.pg)
+    .await?
+    .ok_or(AppError::NotFound)?;
     Ok(Json(into_view(w, false)))
 }
 
@@ -110,14 +112,18 @@ pub async fn delete(
     if !util::group_writable_by(&g, &user) {
         return Err(AppError::Forbidden("not_owner"));
     }
-    sqlx::query("DELETE FROM widgets WHERE id = $1")
+    let deleted = sqlx::query("DELETE FROM widgets WHERE id = $1 AND group_id = $2")
         .bind(id)
+        .bind(existing.group_id)
         .execute(&state.pg)
         .await?;
+    if deleted.rows_affected() == 0 {
+        return Err(AppError::NotFound);
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
-fn into_view(w: Widget, read_only: bool) -> WidgetView {
+pub(crate) fn into_view(w: Widget, read_only: bool) -> WidgetView {
     WidgetView {
         id: w.id,
         group_id: w.group_id,

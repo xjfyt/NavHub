@@ -21,7 +21,9 @@ export function SourceSelector({
       }}
     >
       {SOURCE_OPTIONS.map((opt) => (
-        <div
+        <button
+          type="button"
+          aria-pressed={sourceMode === opt.id}
           key={opt.id}
           className={"source-opt " + (sourceMode === opt.id ? "active" : "")}
           onClick={() => onSourceModeChange(opt.id)}
@@ -51,7 +53,7 @@ export function SourceSelector({
           >
             {opt.name}
           </span>
-        </div>
+        </button>
       ))}
     </div>
   );

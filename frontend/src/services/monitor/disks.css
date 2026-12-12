@@ -1,0 +1,113 @@
+.drive-summary,
+.drive-result,
+.drive-meter,
+.drive-row dl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.drive-summary {
+  flex-wrap: wrap;
+  margin: 0 2px 14px;
+  font-size: 12px;
+  color: var(--mon-muted);
+}
+.drive-summary strong {
+  font-size: 15px;
+  color: var(--text);
+}
+.drive-grid {
+  align-items: start;
+}
+.drive-mark {
+  color: var(--mon-blue);
+  flex: none;
+}
+.drive-grid .mon-row small {
+  white-space: nowrap;
+}
+.drive-row,
+.drive-empty {
+  padding: 13px;
+  margin: 13px 0;
+  border-radius: 13px;
+  background: var(--mon-slab);
+}
+.drive-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--mon-muted);
+  padding: 24px 10px;
+  font-size: 12px;
+}
+.drive-empty b {
+  color: var(--text);
+  font-weight: 550;
+}
+.drive-chip {
+  color: var(--mon-blue);
+  background: var(--mon-card);
+  border: 1px solid var(--mon-line);
+  padding: 4px 6px;
+  font-size: 11px;
+  font-weight: 650;
+  border-radius: 7px;
+}
+.drive-row .mon-row strong {
+  font-size: 14px;
+}
+.drive-row dl {
+  margin: 14px 0;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.drive-row dt,
+.drive-meter {
+  color: var(--mon-muted);
+  font-size: 11.5px;
+}
+.drive-row dd {
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.drive-meter {
+  margin: 8px 0;
+}
+.drive-meter b {
+  min-width: 34px;
+  text-align: right;
+  color: var(--text);
+}
+.drive-meter meter {
+  appearance: none;
+  border: 0;
+  background: var(--mon-track);
+  flex: 1;
+  min-width: 20px;
+  height: 6px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.drive-meter meter::-webkit-meter-bar {
+  border: 0;
+  background: var(--mon-track);
+  height: 6px;
+}
+.drive-meter meter::-webkit-meter-optimum-value {
+  background: var(--tone);
+  border-radius: 8px;
+}
+.drive-meter meter::-moz-meter-bar {
+  background: var(--tone);
+  border-radius: 8px;
+}
+.drive-result {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.drive-result small:first-child {
+  color: var(--tone);
+}

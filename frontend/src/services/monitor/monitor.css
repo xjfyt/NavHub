@@ -1,0 +1,522 @@
+.mon-root {
+  --mon-card: #192e49;
+  --mon-line: #a5c6f126;
+  --mon-track: #a2c2ea23;
+  --mon-slab: #11253f;
+  --mon-blue: #77adff;
+  --mon-green: #41d2a1;
+  --mon-violet: #b397ff;
+  --mon-amber: #ffbc67;
+  --mon-bad: #ff8392;
+  --mon-muted: #97adca;
+  --mon-quiet: #92a7c4;
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+html[data-mode="light"] .mon-root {
+  --mon-card: #ffffffed;
+  --mon-line: #c6d6eb9c;
+  --mon-track: #e7eefa;
+  --mon-slab: #f2f6fc;
+  --mon-blue: #296ee8;
+  --mon-green: #079d79;
+  --mon-violet: #885dda;
+  --mon-amber: #c9730a;
+  --mon-bad: #d33651;
+  --mon-muted: #5f7490;
+  --mon-quiet: #889fbe;
+}
+.mon-root [data-tone="ok"],
+.mon-root [data-tone="memory"] {
+  --tone: var(--mon-green);
+}
+.mon-root [data-tone="warn"] {
+  --tone: var(--mon-amber);
+}
+.mon-root [data-tone="bad"] {
+  --tone: var(--mon-bad);
+}
+.mon-root [data-tone="quiet"] {
+  --tone: var(--mon-quiet);
+}
+.mon-root [data-tone="disk"] {
+  --tone: var(--mon-violet);
+}
+.mon-root [data-tone="cpu"] {
+  --tone: var(--mon-blue);
+}
+.mon-root button {
+  color: inherit;
+  cursor: pointer;
+}
+.mon-root button:disabled {
+  cursor: default;
+}
+.mon-root small,
+.mon-root time {
+  font-size: 11.5px;
+  color: var(--mon-muted);
+}
+.mon-banner {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 19px 0;
+  overflow: hidden;
+  color: white;
+  background:
+    radial-gradient(ellipse 48% 140% at 100% 110%, #2c9eed, transparent),
+    linear-gradient(110deg, #163c76, #225ac0 55%, #1d57ab);
+  box-shadow:
+    0 6px 18px #10468a18,
+    inset 0 1px 1px #ffffff22;
+  border-radius: 19px;
+}
+.mon-wave {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 90%;
+  height: 100%;
+  stroke: #bee9ff36;
+  stroke-width: 0.9;
+  fill: none;
+  z-index: -1;
+}
+.mon-banner > div {
+  padding: 0 clamp(14px, 3cqi, 48px);
+}
+.mon-banner > div + div {
+  border-left: 1px solid #ffffff2e;
+}
+.mon-banner span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #d9eaff;
+  font-size: 12px;
+  font-weight: 500;
+}
+.mon-banner > div:last-child svg.mon-upload {
+  transform: rotate(180deg);
+}
+.mon-banner b {
+  display: block;
+  font-size: clamp(18px, 2.15cqi, 27px);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  font-weight: 600;
+  margin-top: 8px;
+}
+.mon-controls,
+.mon-controls > div,
+.mon-controls label,
+.mon-root .mon-controls button,
+.mon-row,
+.mon-server,
+.mon-values,
+.mon-io,
+.mon-dock,
+.mon-card footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mon-controls {
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.mon-controls > div {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--mon-line);
+  border-radius: 12px;
+  background: var(--mon-track);
+  margin-right: auto;
+}
+.mon-root .mon-controls button,
+.mon-controls label,
+.mon-root select,
+.mon-empty button {
+  font: inherit;
+  font-weight: 550;
+  padding: 0 12px;
+  min-height: 33px;
+  border-radius: 10px;
+  border: 1px solid var(--mon-line);
+  color: var(--text-soft);
+  background: var(--mon-card);
+}
+.mon-controls label {
+  font-weight: 400;
+}
+.mon-controls input {
+  width: 130px;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  outline: none;
+  font: inherit;
+  background: transparent;
+}
+.mon-controls label:focus-within {
+  outline: 2px solid var(--mon-blue);
+}
+.mon-root select {
+  max-width: 170px;
+}
+.mon-controls > div button[type] {
+  background: none;
+  border-color: transparent;
+  min-height: 29px;
+  border-radius: 9px;
+  padding: 0 18px;
+}
+.mon-controls > div button[aria-pressed="true"] {
+  color: var(--mon-blue);
+  background: var(--mon-card);
+  box-shadow: 0 1px 4px #1331601a;
+}
+.mon-root .mon-controls button:hover,
+.mon-empty button:hover {
+  color: var(--mon-blue);
+}
+.mon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 319px), 1fr));
+  gap: 14px;
+}
+.mon-card,
+.mon-empty {
+  background: var(--mon-card);
+  border-radius: 19px;
+  border: 1px solid var(--mon-line);
+  padding: 17px 18px 12px;
+  min-width: 0;
+  box-shadow:
+    0 5px 16px #1b426509,
+    0 1px 2px #1b426507;
+}
+.mon-empty {
+  padding: 34px;
+  text-align: center;
+  color: var(--text-soft);
+}
+.mon-empty h3 {
+  margin: 0.6em 0;
+  color: var(--text);
+}
+.mon-server strong,
+.mon-row strong {
+  font-size: 15px;
+  font-weight: 650;
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mon-symbol {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--mon-blue);
+  background: color-mix(in srgb, var(--mon-blue) 10%, transparent);
+  flex: none;
+}
+.mon-pill {
+  font-size: 11px;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  color: var(--tone);
+  border-radius: 24px;
+  white-space: nowrap;
+}
+.mon-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.mon-rings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 19px 0 20px;
+}
+.mon-ring {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mon-ring span {
+  display: grid;
+  place-items: center;
+  width: clamp(37px, 3.9cqi, 50px);
+  position: relative;
+  flex: none;
+}
+.mon-ring svg {
+  width: 100%;
+}
+.mon-ring b {
+  position: absolute;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.mon-ring strong,
+.mon-io b {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.mon-ring small {
+  display: block;
+  white-space: nowrap;
+  font-size: 10.5px;
+  margin-top: 4px;
+}
+.mon-io,
+.mon-values,
+.mon-card footer {
+  justify-content: space-between;
+}
+.mon-io {
+  background: var(--mon-slab);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-size: 11px;
+  color: var(--mon-muted);
+}
+.mon-io b {
+  margin-top: 5px;
+  white-space: nowrap;
+}
+.mon-plot {
+  margin: 0 0 10px;
+}
+.mon-values {
+  font-size: 12px;
+  font-weight: 600;
+}
+.mon-values time {
+  font-size: 11px;
+  font-weight: 400;
+}
+.mon-in {
+  color: var(--mon-blue);
+}
+.mon-out {
+  color: var(--mon-green);
+}
+.mon-canvas {
+  margin-top: 4px;
+  height: 62px;
+  cursor: crosshair;
+}
+.mon-canvas svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mon-nodata {
+  height: 90px;
+  display: grid;
+  place-items: center;
+  color: var(--mon-muted);
+}
+.mon-network {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+}
+.mon-wide {
+  margin: 22px 0 8px;
+}
+.mon-wide .mon-canvas {
+  height: 150px;
+  margin-block: 10px;
+}
+.mon-dock {
+  width: 100%;
+  padding: 14px 0 12px;
+  font-size: 12px;
+}
+.mon-dock:not(:disabled):hover {
+  color: var(--mon-blue);
+}
+.mon-dock span {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  margin-inline: 4px;
+}
+.mon-dock i {
+  display: block;
+  height: 15px;
+  flex: 1;
+  max-width: 14px;
+  background: var(--tone);
+  border-radius: 3px;
+}
+.mon-card footer {
+  font-size: 11.5px;
+  color: var(--mon-muted);
+  border-top: 1px solid var(--mon-line);
+  padding-top: 10px;
+}
+.mon-table .mon-row {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.mon-scroll {
+  overflow: auto;
+}
+.mon-table table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.mon-table :is(th, td) {
+  padding: 10px;
+  border-top: 1px solid var(--mon-line);
+}
+.mon-table th {
+  background: var(--mon-slab);
+  font-weight: 550;
+  color: var(--text-soft);
+}
+.mon-table td:first-child {
+  font-weight: 600;
+}
+.mon-table tr:hover {
+  background: var(--mon-slab);
+}
+.mon-checks {
+  margin-top: 14px;
+}
+.mon-checks > div:last-child {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 2px 30px;
+  margin: 10px -6px 0;
+}
+.mon-checks button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 30% auto 1fr 72px;
+  gap: 10px;
+  padding: 8px 7px;
+  text-align: left;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+.mon-checks button:hover {
+  background: var(--mon-slab);
+}
+.mon-checks button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mon-checks i {
+  display: block;
+  background: var(--mon-track);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.mon-checks b {
+  display: block;
+  height: 6px;
+  border-radius: inherit;
+  background: var(--tone);
+  min-width: 2px;
+}
+.mon-checks strong {
+  color: var(--tone);
+  text-align: right;
+  font-size: 12px;
+}
+@container workbench (max-width:800px) {
+  .mon-banner {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px 0;
+  }
+  .mon-banner > div:nth-child(even) {
+    border-left: 0;
+  }
+  .mon-controls > div button[type] {
+    padding: 0 12px;
+  }
+  .mon-ring {
+    flex-direction: column;
+    text-align: center;
+  }
+  .mon-ring span {
+    width: 46px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mon-card {
+    animation: mon-appear 0.24s cubic-bezier(0.2, 0.76, 0.36, 1);
+  }
+  .mon-ring circle {
+    transition:
+      stroke-dasharray 0.5s ease,
+      stroke 0.25s;
+  }
+  .mon-checks b {
+    transition: width 0.32s ease;
+  }
+  @keyframes mon-appear {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}
+.mon-resource {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.mon-resource i {
+  order: -1;
+  width: 42px;
+  height: 5px;
+  display: block;
+  border-radius: 3px;
+  background: var(--mon-track);
+  overflow: hidden;
+}
+.mon-resource b {
+  height: 100%;
+  display: block;
+  background: var(--mon-blue);
+  border-radius: 3px;
+}
+td:nth-child(6) .mon-resource b {
+  background: var(--mon-green);
+}
+.mon-stale {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 14px;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+.mon-stale svg {
+  color: var(--mon-amber);
+}

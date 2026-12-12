@@ -1,0 +1,537 @@
+/* Keep the console palette independent of wallpaper tint and custom desktop colours. */
+html .admin-root {
+  --text: #e5edff;
+  --text-soft: #a6b8d6;
+  --accent: #94bbff;
+  --admin-card-bg: #19263d;
+  --admin-bg: #10192a;
+  --admin-sidebar: #16243b;
+  --admin-danger: #ff9ba8;
+  --admin-success: #58d7bd;
+  --admin-shade: #0b142280;
+  --admin-brand: #457cf2;
+  --admin-border-str: color-mix(in srgb, var(--text) 18%, transparent);
+  --admin-border: color-mix(in srgb, var(--text) 10%, transparent);
+  --admin-border-soft: color-mix(in srgb, var(--text) 7%, transparent);
+  --admin-hover-soft: color-mix(in srgb, var(--accent) 7%, transparent);
+  --admin-border-slight: color-mix(in srgb, var(--text) 4%, transparent);
+  --danger: var(--admin-danger);
+  --glass-border-soft: var(--admin-border);
+  --glass-border: var(--admin-border-str);
+  display: flex;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at 90% -30%, #518aed26, transparent 60%),
+    var(--admin-bg);
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+html[data-mode="light"] .admin-root {
+  --text: #182d50;
+  --text-soft: #556b8a;
+  --accent: #235ccc;
+  --admin-bg: #eef4fd;
+  --admin-card-bg: #fbfdff;
+  --admin-sidebar: #e3eeff;
+  --admin-danger: #b12e48;
+  --admin-success: #047461;
+  --admin-shade: #365f9b0d;
+  --admin-brand: #3069df;
+  --admin-border-str: #c4d4ed;
+  --admin-border: #d8e4f6;
+  --admin-border-soft: #e2ebf8;
+  --admin-hover-soft: #eaf2ff;
+  --admin-border-slight: #f1f6fe;
+  color-scheme: light;
+}
+html .admin-root .admin-side {
+  width: 218px;
+  background: linear-gradient(
+    154deg,
+    var(--admin-sidebar) 12%,
+    color-mix(in srgb, var(--admin-card-bg) 65%, var(--admin-sidebar)) 74%,
+    var(--admin-sidebar)
+  );
+  border-color: var(--admin-border);
+}
+.admin-root .admin-side h1 {
+  gap: 12px;
+  margin: 11px 8px 31px;
+  letter-spacing: -0.025em;
+  font-size: 19px;
+}
+.admin-side h1 img {
+  border-radius: 12px;
+  box-shadow: 0 5px 11px #37568b26;
+}
+.admin-side :is(h1 span, .admin-account div) {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.admin-side small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  margin-top: 3px;
+  color: var(--text-soft);
+}
+.admin-root .admin-side button.admin-nav {
+  color: var(--text-soft);
+  padding: 0 16px;
+  gap: 13px;
+  font-size: 14px;
+  height: 45px;
+  border-radius: 12px;
+}
+.admin-root .admin-side button.admin-nav.active {
+  color: var(--accent);
+  font-weight: 650;
+}
+.admin-root .admin-side button.admin-nav:hover {
+  background: var(--admin-hover-soft);
+  color: var(--text);
+}
+.admin-root .admin-side .admin-selection {
+  height: 45px;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--admin-brand) 15%, var(--admin-card-bg)),
+    color-mix(in srgb, var(--admin-brand) 8%, var(--admin-card-bg))
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--admin-brand) 15%, transparent);
+  border-radius: 12px;
+}
+.admin-root .super-chip {
+  background: none;
+  padding: 0;
+  display: flex;
+  margin-left: auto;
+  color: var(--accent);
+}
+.admin-account {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: auto;
+  padding: 22px 10px 15px;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--admin-border-str);
+}
+.admin-account > span {
+  display: grid;
+  place-items: center;
+  height: 33px;
+  width: 33px;
+  flex: none;
+  border-radius: 50%;
+  color: white;
+  background: linear-gradient(140deg, #699bfb, #345cce);
+}
+.admin-root .admin-side .admin-return {
+  margin-top: 7px;
+  flex-shrink: 0;
+}
+.admin-root .admin-main {
+  flex: 1;
+  padding: 34px clamp(22px, 3.4vw, 64px);
+  scrollbar-color: var(--admin-border-str) transparent;
+}
+.admin-page {
+  max-width: 1410px;
+  margin: auto;
+}
+.admin-page .admin-head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.admin-page .admin-head h2 {
+  font-size: 25px;
+  letter-spacing: -0.02em;
+  font-weight: 680;
+  line-height: 1.4;
+}
+.admin-root .admin-head :is(.sub, .adm-tab-note) {
+  margin-top: 5px;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+.admin-root .admin-page :is(.admin-card, .admin-table, .widget.glass-strong) {
+  background: var(--admin-card-bg);
+  border: 1px solid var(--admin-border);
+  box-shadow: 0 5px 18px var(--admin-shade);
+  border-radius: 18px;
+  color: var(--text);
+}
+.admin-page .admin-card-head {
+  border-color: var(--admin-border-soft);
+  padding: 17px 22px;
+}
+.admin-page .admin-card-head h3 {
+  font-weight: 640;
+  font-size: 16px;
+}
+.admin-root .admin-page .admin-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+.admin-root .admin-page .admin-table th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: var(--text-soft);
+  background: var(--admin-hover-soft);
+  border-color: var(--admin-border);
+}
+.admin-root .admin-page .admin-table td {
+  border-color: var(--admin-border-soft);
+  padding-block: 15px;
+  overflow-wrap: anywhere;
+}
+.admin-root .admin-page .admin-table tr:hover td {
+  background: var(--admin-border-slight);
+}
+.admin-root .role-badge {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: var(--accent);
+  padding: 4px 10px;
+}
+.admin-root .role-admin {
+  color: var(--admin-success);
+}
+.admin-root .role-guest {
+  color: var(--text-soft);
+}
+html[data-mode="light"] .admin-root .role-superadmin {
+  color: #6349b3;
+}
+.admin-root .admin-page .pill-btn {
+  background: var(--admin-card-bg);
+  border: 1px solid var(--admin-border-str);
+  color: var(--accent);
+  height: 36px;
+  border-radius: 10px;
+  font-weight: 550;
+}
+.admin-root .admin-page .pill-btn:hover {
+  background: var(--admin-hover-soft);
+  border-color: var(--accent);
+}
+.admin-root .admin-page .pill-btn.primary {
+  background: var(--admin-brand);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 3px 8px #245bcc22;
+}
+.admin-root .admin-page .pill-btn.primary:hover {
+  background: #2358c3;
+}
+.admin-root .admin-page .pill-btn.danger {
+  background: color-mix(in srgb, var(--admin-danger) 10%, transparent);
+  color: var(--admin-danger);
+  border-color: transparent;
+}
+.admin-root
+  .admin-page
+  :is(input, select, textarea):not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="file"]
+  ) {
+  background-color: var(--admin-card-bg);
+  border: 1px solid var(--admin-border-str);
+  color: var(--text);
+  font-family: inherit;
+  border-radius: 10px;
+  min-height: 37px;
+  padding: 8px 12px;
+}
+.admin-root .admin-page :is(input, select, textarea, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.admin-root :is(button, input, textarea, select):disabled {
+  opacity: 0.57;
+  cursor: default;
+}
+.admin-root :is(input, textarea)::placeholder {
+  color: var(--text-soft);
+  opacity: 0.88;
+}
+.admin-root button {
+  cursor: pointer;
+}
+.dashboard-refresh,
+.section-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+.admin-root .section-link {
+  color: var(--accent);
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  padding: 3px;
+}
+.section-link:hover {
+  text-decoration: underline;
+}
+.admin-page .admin-stats {
+  margin-bottom: 18px;
+}
+.admin-root .admin-page .metric {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  text-align: left;
+  padding: 20px 22px;
+  font-size: 14px;
+  background: linear-gradient(
+    150deg,
+    var(--admin-card-bg) 50%,
+    color-mix(in srgb, var(--admin-sidebar) 55%, var(--admin-card-bg))
+  );
+}
+.metric strong {
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.22;
+}
+.metric i {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.metric small,
+.role-donut small,
+.activity-list :is(time, small) {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.insights {
+  display: grid;
+  grid-template-columns: 1.27fr 1fr;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.insights > * {
+  min-width: 0;
+}
+.resource-meters {
+  display: grid;
+  padding: 10px 22px 14px;
+}
+.resource-meters button {
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 11px 0;
+  font-size: 13px;
+}
+.resource-meters button:hover {
+  color: var(--accent);
+}
+.resource-meters b {
+  float: right;
+  font-size: 13px;
+  font-weight: 550;
+}
+.resource-meters em {
+  color: var(--admin-danger);
+  font-style: normal;
+}
+.resource-meters .meter {
+  display: block;
+  background: var(--admin-border-soft);
+  height: 7px;
+  border-radius: 10px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left;
+}
+.role-overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 23px;
+  gap: 18px;
+}
+.role-donut {
+  position: relative;
+  width: 136px;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+.role-donut i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  mask-image: radial-gradient(circle, transparent 52%, black 53%);
+}
+.role-donut strong {
+  font-size: 25px;
+}
+.role-key {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  line-height: 2.45;
+}
+.role-key i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.role-key b {
+  margin-left: auto;
+  padding-left: 26px;
+}
+.activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 22px;
+}
+.activity-list li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 13px;
+  min-height: 45px;
+}
+.activity-list li + li {
+  border-top: 1px solid var(--admin-border-soft);
+}
+.activity-list :is(svg, b) {
+  color: var(--accent);
+  font-size: 12px;
+}
+.activity-list span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activity-list small {
+  max-width: 29%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-no-data {
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  color: var(--text-soft);
+  font-size: 14px;
+  padding: 33px 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .metric {
+    transition:
+      translate 0.24s var(--nh-spring),
+      box-shadow 0.2s;
+  }
+  .admin-root .admin-page .metric:hover {
+    translate: 0 -3px;
+    box-shadow: 0 9px 25px #254b8a1c;
+  }
+  .meter i {
+    animation: admin-fill 520ms var(--nh-settle);
+  }
+  .role-donut i {
+    animation: nh-appear 410ms var(--nh-settle);
+  }
+}
+@media (max-width: 1120px) {
+  .admin-root .admin-side {
+    width: 183px;
+  }
+  .metric i {
+    width: 30px;
+    height: 30px;
+    right: 10px;
+    top: 13px;
+  }
+  .role-overview {
+    padding: 24px 12px;
+    gap: 9px;
+  }
+  .role-donut {
+    width: 115px;
+  }
+  .role-key b {
+    padding-left: 10px;
+  }
+}
+@media (max-width: 960px) {
+  .insights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .role-overview {
+    justify-content: center;
+    gap: 36px;
+  }
+  .admin-root .admin-page .admin-table {
+    overflow-x: auto;
+  }
+}
+@media (max-width: 740px) {
+  .admin-account,
+  .dashboard-refresh time {
+    display: none;
+  }
+  .admin-root .admin-side button.admin-nav.active {
+    background: var(--admin-card-bg);
+  }
+  .admin-root .admin-side .admin-return {
+    margin: 0;
+    order: -1;
+    position: sticky;
+    left: 0;
+    background: var(--admin-sidebar);
+  }
+  .admin-root .admin-side button.admin-nav {
+    gap: 6px;
+  }
+  .admin-page .admin-card-head {
+    padding: 13px 15px;
+  }
+  .activity-list {
+    padding: 0 14px;
+  }
+}
+
+.admin-root .admin-page h2,
+.admin-root .admin-side h1 {
+  color: var(--text);
+}

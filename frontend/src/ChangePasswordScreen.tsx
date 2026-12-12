@@ -63,7 +63,8 @@ export function ChangePasswordScreen(props: { onDone: () => void }) {
           </div>
 
           <div className="nh-login-pane">
-            <label className="nh-login-field">
+            <label className="nh-login-field" htmlFor="ChangePasswordScreen0">
+              <span className="sr-only">当前密码</span>
               <svg
                 className="nh-login-field-icon"
                 width="16"
@@ -79,6 +80,7 @@ export function ChangePasswordScreen(props: { onDone: () => void }) {
                 <path d="M7 11V7a5 5 0 0110 0v4" />
               </svg>
               <input
+                id="ChangePasswordScreen0"
                 className="nh-login-input"
                 type="password"
                 placeholder="当前密码"
@@ -87,7 +89,8 @@ export function ChangePasswordScreen(props: { onDone: () => void }) {
                 autoComplete="current-password"
               />
             </label>
-            <label className="nh-login-field">
+            <label className="nh-login-field" htmlFor="ChangePasswordScreen1">
+              <span className="sr-only">新密码</span>
               <svg
                 className="nh-login-field-icon"
                 width="16"
@@ -103,6 +106,7 @@ export function ChangePasswordScreen(props: { onDone: () => void }) {
                 <path d="M7 11V7a5 5 0 0110 0v4" />
               </svg>
               <input
+                id="ChangePasswordScreen1"
                 className="nh-login-input"
                 type="password"
                 placeholder="新密码（至少 8 位）"
@@ -111,7 +115,8 @@ export function ChangePasswordScreen(props: { onDone: () => void }) {
                 autoComplete="new-password"
               />
             </label>
-            <label className="nh-login-field">
+            <label className="nh-login-field" htmlFor="ChangePasswordScreen2">
+              <span className="sr-only">确认新密码</span>
               <svg
                 className="nh-login-field-icon"
                 width="16"
@@ -126,6 +131,7 @@ export function ChangePasswordScreen(props: { onDone: () => void }) {
                 <path d="M20 6L9 17l-5-5" />
               </svg>
               <input
+                id="ChangePasswordScreen2"
                 className="nh-login-input"
                 type="password"
                 placeholder="再次确认新密码"

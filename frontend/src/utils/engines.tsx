@@ -54,10 +54,11 @@ export const EngineLogo = ({
   if (engine.builtin) {
     const iconSrc = ENGINE_ICON_SRC[engine.id];
     if (iconSrc) {
+      const src = import.meta.env.BASE_URL + iconSrc.slice(1);
       return (
         <img
           className="wt-logo-img"
-          src={iconSrc}
+          src={src}
           alt=""
           width={s}
           height={s}

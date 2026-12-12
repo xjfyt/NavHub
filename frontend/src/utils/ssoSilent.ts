@@ -14,7 +14,12 @@ export function sanitizeReturnTo(raw: string | null | undefined): string {
   if (!raw) return "/";
   const t = raw.trim();
   if (!t.startsWith("/") || t.startsWith("//")) return "/";
-  if (t.includes("\\") || t.includes("\n") || t.includes("\r") || t.includes("\0")) {
+  if (
+    t.includes("\\") ||
+    t.includes("\n") ||
+    t.includes("\r") ||
+    t.includes("\0")
+  ) {
     return "/";
   }
   if (t.includes("://")) return "/";
@@ -35,7 +40,10 @@ export function buildLoginUrl(opts?: {
 }): string {
   const params = new URLSearchParams();
   if (opts?.silent) params.set("prompt", "none");
-  params.set("return_to", sanitizeReturnTo(opts?.returnTo ?? currentReturnTo()));
+  params.set(
+    "return_to",
+    sanitizeReturnTo(opts?.returnTo ?? currentReturnTo()),
+  );
   return `/auth/login?${params.toString()}`;
 }
 
@@ -172,7 +180,9 @@ export function beginSilentReauth(returnTo?: string): boolean {
 }
 
 /** 管理后台 overlay 内的 401 不得整页 prompt=none，否则会拆掉 overlay。 */
-export function shouldSkipSilentReauthForPath(path: string | undefined): boolean {
+export function shouldSkipSilentReauthForPath(
+  path: string | undefined,
+): boolean {
   if (!path) return false;
   const p = path.split("?")[0];
   return p.startsWith("/api/admin") || p.includes("/api/admin/");

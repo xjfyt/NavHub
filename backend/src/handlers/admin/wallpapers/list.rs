@@ -24,34 +24,39 @@ pub async fn list_wallpapers(
     let (limit, offset) =
         crate::handlers::util::clamp_page(q.limit.unwrap_or(50), q.offset.unwrap_or(0));
 
-    let (items, total) = if let Some(sid) = q.source_id {
-        let total: i64 =
-            sqlx::query_scalar("SELECT COUNT(*) FROM remote_wallpapers WHERE source_id = $1")
-                .bind(sid)
-                .fetch_one(&state.pg)
-                .await?;
-        let rows = sqlx::query_as::<_, RemoteWallpaper>(
-            "SELECT * FROM remote_wallpapers WHERE source_id = $1 ORDER BY fetched_at DESC LIMIT $2 OFFSET $3",
-        )
-        .bind(sid)
-        .bind(limit)
-        .bind(offset)
-        .fetch_all(&state.pg)
+    let search = q.search.as_deref().map(str::trim).filter(|v| !v.is_empty());
+    let media = q.media_type.as_deref().filter(|v| !v.is_empty());
+    if !matches!(media, None | Some("image" | "video")) {
+        return Err(AppError::BadRequest("invalid mediaType".into()));
+    }
+    // Both statements use the same predicate. Search treats % and _ as text.
+    macro_rules! filtered {
+        () => {
+            "FROM remote_wallpapers
+        WHERE ($1::uuid IS NULL OR source_id = $1)
+          AND ($2::text IS NULL OR media_type = $2)
+          AND ($3::text IS NULL OR strpos(lower(title), lower($3)) > 0
+                                  OR strpos(lower(author), lower($3)) > 0)"
+        };
+    }
+    let total = sqlx::query_scalar::<_, i64>(concat!("SELECT COUNT(*) ", filtered!()))
+        .bind(q.source_id)
+        .bind(media)
+        .bind(search)
+        .fetch_one(&state.pg)
         .await?;
-        (rows, total)
-    } else {
-        let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM remote_wallpapers")
-            .fetch_one(&state.pg)
-            .await?;
-        let rows = sqlx::query_as::<_, RemoteWallpaper>(
-            "SELECT * FROM remote_wallpapers ORDER BY fetched_at DESC LIMIT $1 OFFSET $2",
-        )
-        .bind(limit)
-        .bind(offset)
-        .fetch_all(&state.pg)
-        .await?;
-        (rows, total)
-    };
+    let items = sqlx::query_as::<_, RemoteWallpaper>(concat!(
+        "SELECT * ",
+        filtered!(),
+        " ORDER BY fetched_at DESC, id DESC LIMIT $4 OFFSET $5"
+    ))
+    .bind(q.source_id)
+    .bind(media)
+    .bind(search)
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(&state.pg)
+    .await?;
     Ok(Json(AdminWallpaperListResponse { items, total }))
 }
 

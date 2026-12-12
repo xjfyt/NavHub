@@ -1,7 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useWidgetConfig } from "../hooks/useWidgetConfig";
-import { formatClock, greetingByHour, hourInZone } from "./clockFormat";
-import { widgetTier } from "./widgetTier";
+import {
+  CLOCK_ZONES,
+  formatClock,
+  greetingByHour,
+  hourInZone,
+} from "./clockFormat";
 import type { WidgetProps } from "./types";
 
 interface ClockConfig {
@@ -13,102 +17,104 @@ interface ClockConfig {
 
 const DEFAULTS: ClockConfig = { hour12: false, timeZone: "Asia/Shanghai" };
 
-/** 可选世界时区(label 用于 detail 多时区面板与编辑器下拉)。 */
-export const CLOCK_ZONES: { tz: string; label: string }[] = [
-  { tz: "Asia/Shanghai", label: "北京" },
-  { tz: "", label: "系统时区" },
-  { tz: "UTC", label: "UTC" },
-  { tz: "Asia/Tokyo", label: "东京" },
-  { tz: "America/New_York", label: "纽约" },
-  { tz: "America/Los_Angeles", label: "洛杉矶" },
-  { tz: "Europe/London", label: "伦敦" },
-  { tz: "Europe/Paris", label: "巴黎" },
-];
+function useTimeZone(tz?: string) {
+  return useMemo(() => {
+    if (!tz) return undefined;
+    try {
+      return new Intl.DateTimeFormat("zh-CN", {
+        timeZone: tz,
+      }).resolvedOptions().timeZone;
+    } catch {
+      return undefined;
+    }
+  }, [tz]);
+}
+const ticks = Array.from({ length: 60 }, (_, i) => (
+  <line
+    key={i}
+    x1="50"
+    y1="5"
+    x2="50"
+    y2={i % 5 === 0 ? 11 : 7}
+    transform={`rotate(${6 * i} 50 50)`}
+    stroke="currentColor"
+    strokeWidth={i % 5 === 0 ? 2.2 : 1}
+    opacity={i % 5 === 0 ? 0.95 : 0.4}
+  />
+));
 
 export const ClockWidget = ({ w }: WidgetProps<ClockConfig> = {}) => {
   const { config } = useWidgetConfig<ClockConfig>(w, DEFAULTS);
-  const hour12 = config.hour12 ?? false;
-  const timeZone = config.timeZone || undefined;
-  // WIDGET-7: 小尺寸隐藏模拟表盘、收敛日期为短格式,避免溢出/裁切。
-  const tier = widgetTier(w?.wSpan, w?.wRow);
-
+  const zone = useTimeZone(config.timeZone);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-
-  const h = hourInZone(now, timeZone);
-  const greeting = greetingByHour(h);
-  const timeStr = formatClock(now, { hour12, timeZone, seconds: true });
-
-  // 日期/星期按所选时区显示(本地时区直接用 Date 取值)。
-  // 小尺寸用短格式(月/日 周X),避免「2026 年 5 月 29 日 星期五」过长换行。
-  const dateStr = new Intl.DateTimeFormat("zh-CN", {
-    ...(tier === "sm"
-      ? { month: "numeric", day: "numeric", weekday: "short" }
-      : { year: "numeric", month: "long", day: "numeric", weekday: "long" }),
-    ...(timeZone ? { timeZone } : {}),
-  }).format(now);
-
-  // 模拟指针仍按所选时区的时/分。
-  const m = (() => {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      minute: "2-digit",
-      hour12: false,
-      ...(timeZone ? { timeZone } : {}),
-    }).formatToParts(now);
-    return Number(
-      parts.find((p) => p.type === "minute")?.value ?? now.getMinutes(),
-    );
-  })();
-
-  const zoneLabel = !timeZone
-    ? "系统时区"
-    : (CLOCK_ZONES.find((z) => z.tz === timeZone)?.label ?? timeZone);
-
+  const [clock, date] = useMemo(
+    () => [
+      new Intl.DateTimeFormat("en-GB", {
+        hourCycle: "h23",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        timeZone: zone,
+      }),
+      new Intl.DateTimeFormat("zh-CN", {
+        month: "long",
+        day: "numeric",
+        weekday: "short",
+        timeZone: zone,
+      }),
+    ],
+    [zone],
+  );
+  const [hh, mm, ss] = clock.format(now).split(":");
+  const hours = Number(hh);
+  const city = zone
+    ? (CLOCK_ZONES.find((z) => z.tz === zone)?.label ?? zone)
+    : "本地";
   return (
-    <div className="widget w-clock">
-      <div className="widget-header">
-        <span className="widget-title">{greeting}</span>
-        <span className="muted mono" style={{ fontSize: 10 }}>
-          {zoneLabel}
-        </span>
-      </div>
-      <div className="face">
-        <div>
-          <div>
-            <span className="t">{timeStr}</span>
+    <div className="desk-card desk-clock">
+      <div className="clock-face">
+        <svg viewBox="0 0 100 100" aria-hidden strokeLinecap="round">
+          <circle cx="50" cy="50" r="50" fill="currentColor" opacity=".07" />
+          {ticks}
+          <g stroke="currentColor">
+            <path
+              d="M50 50V27"
+              transform={`rotate(${30 * hours + Number(mm) / 2} 50 50)`}
+              strokeWidth="4.5"
+            />
+            <path
+              d="M50 50V15"
+              transform={`rotate(${6 * Number(mm) + Number(ss) / 10} 50 50)`}
+              strokeWidth="3"
+            />
+          </g>
+          <path
+            d="M50 59V10"
+            transform={`rotate(${6 * Number(ss)} 50 50)`}
+            stroke="var(--mark)"
+            strokeWidth="1.5"
+          />
+          <circle cx="50" cy="50" r="3" fill="var(--mark)" />
+        </svg>
+        <div className="clock-stamp">
+          <div className="clock-city">
+            {city} ·{" "}
+            {config.hour12
+              ? hours < 12
+                ? "上午"
+                : "下午"
+              : greetingByHour(hours)}
           </div>
-          <div className="d">{dateStr}</div>
+          <time dateTime={now.toISOString()}>
+            {config.hour12 ? hours % 12 || 12 : hh}:{mm}
+            <small>{ss}</small>
+          </time>
+          <span>{date.format(now)}</span>
         </div>
-        {tier !== "sm" && (
-          <div className="analog">
-            <div className="dot" />
-            <span
-              style={{
-                transform: `translateX(-50%) rotate(${(h % 12) * 30 + m * 0.5}deg)`,
-                width: 2,
-                height: 14,
-                background: "#fff",
-                position: "absolute",
-                left: "50%",
-                bottom: "50%",
-              }}
-            />
-            <span
-              style={{
-                transform: `translateX(-50%) rotate(${m * 6}deg)`,
-                width: 1.5,
-                height: 20,
-                background: "#ffd7a5",
-                position: "absolute",
-                left: "50%",
-                bottom: "50%",
-              }}
-            />
-          </div>
-        )}
       </div>
     </div>
   );
@@ -117,7 +123,7 @@ export const ClockWidget = ({ w }: WidgetProps<ClockConfig> = {}) => {
 export const ClockDetail = ({ w }: WidgetProps<ClockConfig> = {}) => {
   const { config } = useWidgetConfig<ClockConfig>(w, DEFAULTS);
   const hour12 = config.hour12 ?? false;
-  const primaryTz = config.timeZone || undefined;
+  const primaryTz = useTimeZone(config.timeZone);
 
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -134,7 +140,7 @@ export const ClockDetail = ({ w }: WidgetProps<ClockConfig> = {}) => {
       <div style={{ textAlign: "center", padding: "16px 0" }}>
         <div
           style={{
-            fontSize: 56,
+            fontSize: "clamp(26px, 8vw, 56px)",
             fontWeight: 700,
             letterSpacing: "-0.03em",
             fontVariantNumeric: "tabular-nums",

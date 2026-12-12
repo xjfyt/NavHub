@@ -1,0 +1,32 @@
+.widget-edit-dialog.glass-strong {
+  background: rgba(24, 32, 48, 0.96);
+}
+html[data-mode="light"] .widget-edit-dialog.glass-strong {
+  background: rgba(249, 251, 255, 0.97);
+}
+.widget-edit-dialog .wcc-label {
+  font-size: 13px;
+  letter-spacing: 0;
+  margin-bottom: 7px;
+}
+.widget-edit-dialog .wcc-form .wcc-btn-cancel {
+  margin-left: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--glass-border-soft);
+}
+.widget-edit-dialog .wcc-form .wcc-btn-cancel[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  border-color: color-mix(in srgb, var(--text) 25%, transparent);
+  font-weight: 600;
+}
+.widget-edit-dialog .wcc-input {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border-color: color-mix(in srgb, var(--text) 12%, transparent);
+}
+.widget-edit-dialog .wcc-input:focus {
+  border-color: var(--accent);
+}
+.widget-edit-dialog .wcc-btn-add:disabled {
+  opacity: 0.42;
+  cursor: default;
+}

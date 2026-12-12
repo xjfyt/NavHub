@@ -3,7 +3,8 @@ import { api, ApiError } from "./api";
 import type { AuthStatus, Me, Workspace } from "./types";
 import { LoginScreen } from "./LoginScreen";
 import { WorkspaceScreen } from "./WorkspaceScreen";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
+import { Notifications } from "./components/Notifications";
 
 import { ChangePasswordScreen } from "./ChangePasswordScreen";
 import { mergeGuestTweaks } from "./utils/guestTweaks";
@@ -77,6 +78,7 @@ function writeSwr(payload: SwrPayload) {
 function clearSwr() {
   try {
     window.localStorage.removeItem(SWR_KEY);
+    window.localStorage.removeItem("navhub_last_wallpaper");
   } catch (_e) {
     /* ignore */
   }
@@ -102,6 +104,15 @@ function emptyWorkspace(): Workspace {
 }
 
 export function App() {
+  return (
+    <>
+      <AppContent />
+      <Notifications />
+    </>
+  );
+}
+
+function AppContent() {
   // Always start in "ready" so the Shell mounts on the first frame.
   // - If we have an SWR snapshot, paint it immediately (best UX on repeat visits).
   // - Otherwise, paint the empty skeleton — the Shell handles zero groups/icons
@@ -383,7 +394,6 @@ export function App() {
           onClose={() => setWantLogin(false)}
         />
       ) : null}
-      <Toaster position="top-center" richColors />
     </>
   );
 }

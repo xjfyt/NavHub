@@ -1,340 +1,87 @@
-# 一、小组件设计规范
+# 小组件系统
 
-> **对应代码**：`frontend/src/widgets/`、`backend/src/handlers/widgets/`
-> **维护提示**：小组件规范变更时同步更新本文档。
+> **维护提示** — 增减小组件、调整交互、修改尺寸映射或保存与缓存策略时同步更新本文档。
+> **最后验证** — 2026-12-12（核对注册表、尺寸映射、天气接口、自动保存队列及单元测试）
 
-NavHub 的小组件（widget）承担"随手可查、随手可改"的轻量面板职责。本文定义所有内置与后续新增小组件必须满足的设计与实现规范，确保体验一致、易用、可扩展。
+## 一、添加与使用
 
-## 1、三条基本原则（用户强制要求）
+桌面空白处右击，选择「添加小组件」。左侧列表与右侧预览联动，分类内可搜索名称、别名、简介或英文标识。点击「小 / 中 / 大」查看卡片尺寸，在底部选定可编辑的分类，点击卡片上的「添加」。只读演示中隐藏添加操作。
 
-### 1.1 可交互
+![组件库中的尺寸预览和分类选择](../../assets/navhub-widgets.png)
 
-小组件不是单纯的信息橱窗。每个小组件在自身磁贴内至少提供一种用户可直接操作的能力：
-- 输入/写入：如待办、便签。
-- 控制/状态切换：如音乐播放、番茄钟启停。
-- 数据切换：如热搜切换来源、一言换一句。
-- 链接跳转：如热搜条目跳到原站。
-- 无控制型小组件（时钟、年进度）至少在点击时有反馈（打开详情）。
+共 62 种卡片。「精选」是跨分类选单。带「试用」按钮的 45 种可以在预览中打开详情，试用改动不会保存。组件库只在预览靠近可视区域时挂载磁贴，避免同时启动所有组件。
 
-### 1.2 点击展开详情
+| 分类 | 组件 |
+|---|---|
+| 效率工具 | 番茄钟、待办、便签、日历、习惯养成、Markdown 笔记、搜索、嵌入网页、翻译、思维导图、智能文本、办公辅助、数据图表 |
+| [实时资讯](03-feeds.md) | 股票、NBA 赛事、足球赛事、新闻、热搜、天气、汇率、精品应用、今日站点、系统状态、[服务概览](../07-services/06-spaces.md) |
+| [生活日历](02-life.md) | 时钟、生日、节日、纪念日、倒计时、年进度、历史上的今日、世界时钟、全屏时钟 |
+| [AI 创作](04-tools.md) | AI 助手、AI PPT、AI 写作、智能图像处理、AI 一键绘图 |
+| 即时工具 | [计算器](05-calculator.md)、单位换算、视频工具、音频工具、图片工具、文本工具、数字工具、加密工具 |
+| [设计工具](04-tools.md) | 小红书模板、图片模板、图片编辑器、PPT 模板、证件照、H5 网页模板 |
+| [文档工具](04-tools.md) | 论文助手、文档对话、PDF 工具箱、文档处理、文档转换 |
+| [休闲娱乐](02-life.md) | 赛博木鱼、一言、电影日历、星光记忆、音乐 |
 
-小组件磁贴本身即为可点击区域——鼠标点击磁贴任意空白处即打开详情 Modal：
-- 在注册表提供 `renderDetail`，Shell/NavView 会自动给该磁贴加上 `.expandable` 样式与 `onClick` 处理器；右上角 hover 显示 `⤢` 小提示图标纯作视觉提示。
-- 弹出**居中 Modal**，背后遮罩；点击遮罩或 `Esc` 关闭。
-- 展示"更多详情"：比磁贴更大、更完整的数据视图，信息密度更高、可编辑能力更强。
-- Modal 宽度建议 `min(720px, 90vw)`，高度自适应不超过 `80vh`，内部可滚动。
-- **内部交互控件（按钮、输入框、超链接、可编辑区域）必须 `e.stopPropagation()` 或使用原生 `<button>/<a>/<input>/<textarea>`**，否则点击会穿透触发展开。NavView 对常见原生标签已做自动排除；非原生的 `<div onClick>` 务必 `stopPropagation`。
-- 若小组件"本身即是完整交互"（计算器、嵌入网页），不要提供 `renderDetail` —— 无 `renderDetail` 的磁贴不会点击展开，右键/内部交互仍正常。
+预览只展示示例。添加后创建独立实例，不会复制示例中的待办、笔记、城市或事件。搜索条固定在页面上方，选择器不提供尺寸切换。
 
-### 1.3 用户配置持久化
+### 1、日期与时间
 
-任何用户可修改的状态都必须通过 `useWidgetConfig` 写入 `widgets.config` JSONB 字段：
-- 本地即时更新 + 600ms 防抖持久化。
-- 登录用户：写入数据库，跨设备/跨刷新保留。
-- 游客用户：纯内存，页面刷新丢失（且不触发 401）。
-- 不得把用户数据放在 `useState`/`localStorage` 里绕过统一持久化。
+- 时钟默认使用北京时间。设置中可切换系统时区和 12 或 24 小时制。表盘、时间和日期使用同一时区。旧配置中无法识别的时区回退到浏览器本地时区。
+- 小号日历显示今天和本周，中号与大号展示月历。点击「今」清除手动选择的年月，此后随本地日期自动翻月。标记涵盖公历和农历节日，不提供调休安排。
+- 倒计时需填写日期。磁贴按本地自然日计算，跨夏令时也只计一天。详情按实际经过或剩余时长拆成天、小时和分钟，同一天内两个数字可能不同。
+- 番茄钟默认专注 25 分钟、休息 5 分钟。环形刻度显示剩余比例。桌面与详情共用计时状态，工作与休息时长写入设置。计时进度只在当前页面实例内保留，最后一个视图卸载后计时器释放。
 
-### 1.4 必须注册到小组件目录（可添加、可搜索）
+### 2、快速操作
 
-每个小组件必须在 `frontend/src/widgets/index.tsx` 的 `WIDGET_REGISTRY` 注册，否则"添加小组件"弹窗里不会出现，用户无法使用：
+- 待办在输入框按回车或点加号添加，输入法选词时不提交。展开详情可筛选未完成项、清除已完成项。
+- 单位换算支持长度、质量、温度和存储容量。交换按钮将当前结果作为新输入并交换单位。`GB` 与 `GiB` 分别按十进制和二进制计算。结果最多取 12 位有效数字。换算在浏览器内完成，输入与结果不上传。
+- 天气磁贴右上角切换摄氏或华氏。展开后沿水平方向查看逐时天气和温度曲线。预览使用示例数据，不请求天气接口。
 
-- 必填 `id`（英文小写，短横线分隔）、`name`（中文短名）、`description`（≤ 40 字的一句话介绍）、`icon`（Lucide 图标名）、`span`（1 或 2）、`render`。
-- 名称与描述同时作为**搜索关键字**：用户在 `WidgetCatalogModal` 搜索框输入时会匹配 `name` 和 `description`（命中任一即展示）。因此描述里要自然覆盖用户可能用的关键词（如番茄钟描述里带"计时器"、"专注"等）。
-- 在 `DEMO_CONFIG` 提供一份代表性的默认配置，目录里缩略预览更真实。
-- 新组件增加后，在本文的"新增小组件清单"里打勾确认注册与搜索命中。
+## 二、实现与兼容
 
----
+### 1、桌面布局
 
-## 2、扩展规范（基于原则衍生）
+[注册表](../../../frontend/src/widgets/index.tsx) 中的 `defaultSize` 决定首选尺寸。`snapWidgetSize` 识别历史尺寸，桌面通过 [useNavDnd](../../../frontend/src/hooks/useNavDnd.ts) 将其映射到当前网格。升级保留既有的 `widget_type`、`config`、排序和尺寸字段，新增单位换算使用 `converter` 标识，无需新增数据库列。
 
-### 2.1 统一结构
+| 尺寸 | 存储值 `wSpan × wRow` | 桌面占格 | 布局特点 |
+|---|---|---|---|
+| 小 | 6 × 3 | 3 × 1 | 横向紧凑排列 |
+| 中 | 6 × 6 | 2 × 2 | 纵向排列，适合列表和月历 |
+| 大 | 12 × 5 | 4 × 2 | 宽版，可展示更多信息 |
 
-每个小组件必须使用标准外层骨架：
+[卡片样式](../../../frontend/src/widgets/cards.css) 使用命名容器 `desk`，根据磁贴实际宽高排列内容。数字采用等宽数字字形。明暗模式读取 `html[data-mode]`。仍沿用 `.widget` 的组件可通过 `widgetTier` 调整信息密度。
 
-```tsx
-<div className="widget w-<kind>">
-  <div className="widget-header">
-    <span className="widget-title">{主标题}</span>
-    <span className="muted mono" style={{ fontSize: 10 }}>{副状态}</span>
-  </div>
-  {主体内容}
-</div>
+### 2、交互与保存
+
+[NavView](../../../frontend/src/components/NavView.tsx) 负责分发磁贴点击。提供 `renderDetail` 且用户启用展开时，点击空白区域打开详情。按钮、输入框、文本域、下拉框、链接和带 `data-nobubble` 的区域不触发展开。右键菜单的编辑入口由 `editable` 和当前用户权限决定。
+
+[useWidgetConfig](../../../frontend/src/hooks/useWidgetConfig.ts) 合并默认配置和已有字段。[保存队列](../../../frontend/src/widgets/configQueue.ts) 按实例标识合并 600 毫秒内的多次编辑。磁贴和详情共享待保存草稿，同一实例只允许一个在途写请求。关闭详情或卸载时会触发保存，设置面板提交前等待较早的修改写完。网络中断或强制关闭浏览器仍可能丢失尚未送达的更改。游客、只读实例与目录预览不发送保存请求。
+
+### 3、天气数据
+
+[天气接口](../../../backend/src/handlers/widgets/weather.rs) 通过 `/api/widgets/weather` 为已登录用户提供天气。未指定城市时默认查询北京。若已设置和风天气密钥，优先请求和风天气，失败时尝试 Open-Meteo。两者都不可用时返回 `source=static`，温度显示为空，客户端允许重试。
+
+- 服务端 Redis 缓存成功响应 30 分钟。忽略旧版本缓存中的 `static` 数据，避免显示固定的 23° 占位温度。
+- [WeatherWidget](../../../frontend/src/widgets/WeatherWidget.tsx) 通过 `useWidgetData` 按城市复用请求，30 分钟刷新一次，遇到旧服务端的占位响应按请求失败处理。
+- 逐时数据最多返回 24 条。上游缺测、旧版服务或升级前的有效缓存可能返回较少记录。磁贴按空间显示最近几条，详情按实际条数绘图，不补造数据。
+
+## 三、扩展与验证
+
+### 1、新组件接入
+
+1. 在 `frontend/src/widgets/` 添加磁贴，按需提供独立详情。注册 `id`、`name`、`description`、`icon`、`defaultSize` 和 `render`。按需补充 `renderDetail` 与 `editable`。
+2. 在 [目录](../../../frontend/src/widgets/catalog.ts) 配置分类与搜索别名，按需添加 `DEMO_CONFIG` 示例。需要设置的组件在 [编辑面板](../../../frontend/src/components/WidgetEditModal.tsx) 增加表单。新增配置字段提供默认值，保留未知字段。
+3. 远端数据通过 `useWidgetData` 处理加载、失败、重试与空数据。带密钥的请求放在后端。交互控件优先使用原生元素，提供可访问名称与可见的键盘焦点。
+4. 检查三个尺寸、窄屏、明暗模式、长文本、只读分类、无结果搜索和从旧数据升级。确认磁贴内操作不会意外触发拖拽或展开。
+
+### 2、回归命令
+
+在仓库根目录运行下列命令。第二条使用纽约时区复核夏令时切换日的计算。
+
+```sh
+(cd frontend && npm test && npm run build && node scripts/widgets.mjs)
+(cd frontend && TZ=America/New_York npx vitest run src/widgets)
+(cd backend && cargo test --locked handlers::widgets::weather)
 ```
 
-- `widget-title` 短、明确，支持动态（如"热搜 · 微博"）。
-- 副状态只显示一类信息：状态标签（`LOADING` / `UPDATED` / `ERROR`）或计数（`12/20`、`DAY 158`）。
-
-### 2.2 加载 / 错误 / 空三态
-
-异步加载的小组件必须分别处理：
-- **Loading**：副状态显示 `LOADING`；主体区展示骨架或灰色占位（不要空白）。
-- **Error**：副状态显示 `ERROR`；主体显示简短的 `error.message`，不要堆栈。
-- **Empty**：无数据时不显示 `0` 或空壳，而是文字提示"点击齿轮添加…"等下一步引导。
-
-### 2.3 交互层级与事件冒泡
-
-- 磁贴内**所有交互控件**（按钮、输入框、超链接）必须 `e.stopPropagation()`，或直接用原生 `<button>/<a>/<input>/<textarea>/<select>` —— NavView 的点击分发会自动排除这些原生标签，防止误触发"展开"。
-- 自定义 `<div onClick>` / `<span onClick>` 写法请务必 `e.stopPropagation()`（也可加 `data-nobubble` 属性走自动排除通道）。
-- 展开提示 `⤢` 仅作视觉提示，`opacity: 0` → `hover` 时浮现，不承担点击职责。
-- 右键菜单由 Shell 的 `onCtxTile` 统一处理，包含"编辑（齿轮）"、"调整大小"、"删除"等。
-
-### 2.4 数据刷新节奏
-
-使用 `useWidgetData` 时，`refreshMs` 按数据新鲜度挑选：
-- 天气：30 分钟
-- 热搜：5 分钟
-- 一言：仅用户主动刷新（不自动轮询）
-- 汇率等（未来）：1 小时
-- 时间类（时钟、倒计时、年进度）：1 秒 / 1 分钟本地 `setInterval`
-- 禁止 < 30 秒轮询，除非业务强制。
-
-### 2.5 外部 API 调用约定
-
-- 优先走**后端代理**（`/api/widgets/*`），统一添加 Redis 缓存、隐藏 API key。
-- 仅"官方支持 CORS 且无敏感 key"的接口允许浏览器直连（如 `hitokoto.cn`）。
-- 后端代理必须 Redis 缓存，TTL 与刷新节奏挂钩（刷新 5 分钟 → 缓存 ≥ 5 分钟）。
-
-### 2.6 尺寸与排版
-
-- 默认 `span: 1`（正方形），内容密集型（热搜、音乐、一言）可 `span: 2`。
-- `widget-big` 数字类（计时器、温度）用 `font-variant-numeric: tabular-nums` 保证等宽跳变。
-- 详情 Modal 不用 `widget` 外层 class，改用 `wcc-backdrop` + `glass-strong`，与编辑 Modal 风格一致。
-
-### 2.7 游客（未登录）模式
-
-- `useWidgetConfig` 自动跳过持久化请求，无 401。
-- `useWidgetData` 如命中 401（部分需要登录的接口），应捕获错误并显示"登录后可用"。
-- 不得因游客状态报红或卡死。
-
-### 2.8 可访问性
-
-- 按钮必须是 `<button>`（不是 `<div onClick>`），带 `title` 或 `aria-label`。
-- 展开 Modal 支持 `Esc` 关闭；焦点在打开时进入 Modal 内。
-- 色彩对比度 ≥ 4.5:1，状态不仅用颜色区分（还应有文字/图标）。
-
-### 2.9 可编辑（gear）与可展开（maximize）的选择
-
-| 能力 | 字段 | 触发 |
-|-----|-----|-----|
-| 改 config | `editable: true` | 右键菜单"编辑" → `WidgetEditModal` |
-| 看详情 | `renderDetail: (w) => ReactNode` | 磁贴右上角 `⤢` → `WidgetDetailModal` |
-
-两个字段相互独立：
-- 时钟：`renderDetail` 有、`editable` 无。
-- 番茄钟：都有（可改时长、可看本日轮次统计）。
-- 计算器：都无。
-
----
-
-## 3、注册约定
-
-`frontend/src/widgets/index.tsx` 每个条目：
-
-```ts
-{
-  id: "foo",
-  icon: "star",
-  name: "示例",
-  description: "给用户看到的一句话介绍，≤ 40 字。",
-  span: 1,                       // 1 | 2
-  editable?: boolean,            // 有无齿轮编辑
-  render: (w) => <FooWidget w={w} />,
-  renderDetail?: (w) => <FooDetail w={w} />,
-}
-```
-
-同时在 `DEMO_CONFIG` 里给目录预览提供一份代表性配置。
-
----
-
-## 4、新增小组件清单（Checklist）
-
-开发任何新小组件前对照这份清单，全部打勾再提交：
-
-- [ ] 使用 `.widget` + `.widget-header` 骨架
-- [ ] 至少一种磁贴内交互，或者有 `renderDetail`
-- [ ] 用 `useWidgetConfig` 持久化配置（如无配置可跳过）
-- [ ] 使用 `useWidgetData`（远端数据）或本地 `setInterval`（时间类）
-- [ ] 处理 Loading / Error / Empty 三态
-- [ ] 交互控件 `e.stopPropagation()`
-- [ ] 登录用户与游客都不报错
-- [ ] 注册到 `WIDGET_REGISTRY`，并填 `DEMO_CONFIG`（未注册 = 添加弹窗看不到）
-- [ ] `name` / `description` 包含用户搜索可能输入的关键词（中文 + 同义词）
-- [ ] 在 `WidgetCatalogModal` 的搜索框输入关键词能命中该 widget
-- [ ] 若 `editable`，在 `WidgetEditModal` 里加子表单
-- [ ] 若 `renderDetail`，详情 Modal 与磁贴信息层级有区分（详情 > 磁贴）
-- [ ] `npx tsc --noEmit` & `npx vite build` 通过
-
----
-
-## 5、参考实现
-
-- 最小可交互示例：`widgets/HitokotoWidget.tsx`
-- 可编辑 + 数据拉取：`widgets/WeatherWidget.tsx`
-- 可编辑 + 持久状态：`widgets/TodoWidget.tsx`
-- 纯展示 + 本地计时：`widgets/YearProgressWidget.tsx`
-- 可展开详情：`widgets/PomodoroWidget.tsx` (参见 `renderDetail`)
-
----
-- 上一篇：[04-frontend/02-migration.md](../04-frontend/02-migration.md)
-- 下一篇：[06-grid/01-overview.md](../06-grid/01-overview.md)
-- 返回索引：[docs/README.md](../../README.md)# 小组件设计规范
-
-NavHub 的小组件（widget）承担"随手可查、随手可改"的轻量面板职责。本文定义所有内置与后续新增小组件必须满足的设计与实现规范，确保体验一致、易用、可扩展。
-
-## 三条基本原则（用户强制要求）
-
-### 1. 可交互
-小组件不是单纯的信息橱窗。每个小组件在自身磁贴内至少提供一种用户可直接操作的能力：
-- 输入/写入：如待办、便签。
-- 控制/状态切换：如音乐播放、番茄钟启停。
-- 数据切换：如热搜切换来源、一言换一句。
-- 链接跳转：如热搜条目跳到原站。
-- 无控制型小组件（时钟、年进度）至少在点击时有反馈（打开详情）。
-
-### 2. 点击展开详情
-小组件磁贴本身即为可点击区域——鼠标点击磁贴任意空白处即打开详情 Modal：
-- 在注册表提供 `renderDetail`，Shell/NavView 会自动给该磁贴加上 `.expandable` 样式与 `onClick` 处理器；右上角 hover 显示 `⤢` 小提示图标纯作视觉提示。
-- 弹出**居中 Modal**，背后遮罩；点击遮罩或 `Esc` 关闭。
-- 展示"更多详情"：比磁贴更大、更完整的数据视图，信息密度更高、可编辑能力更强。
-- Modal 宽度建议 `min(720px, 90vw)`，高度自适应不超过 `80vh`，内部可滚动。
-- **内部交互控件（按钮、输入框、超链接、可编辑区域）必须 `e.stopPropagation()` 或使用原生 `<button>/<a>/<input>/<textarea>`**，否则点击会穿透触发展开。NavView 对常见原生标签已做自动排除；非原生的 `<div onClick>` 务必 `stopPropagation`。
-- 若小组件"本身即是完整交互"（计算器、嵌入网页），不要提供 `renderDetail` —— 无 `renderDetail` 的磁贴不会点击展开，右键/内部交互仍正常。
-
-### 3. 用户配置持久化
-任何用户可修改的状态都必须通过 `useWidgetConfig` 写入 `widgets.config` JSONB 字段：
-- 本地即时更新 + 600ms 防抖持久化。
-- 登录用户：写入数据库，跨设备/跨刷新保留。
-- 游客用户：纯内存，页面刷新丢失（且不触发 401）。
-- 不得把用户数据放在 `useState`/`localStorage` 里绕过统一持久化。
-
-### 4. 必须注册到小组件目录（可添加、可搜索）
-每个小组件必须在 `frontend/src/widgets/index.tsx` 的 `WIDGET_REGISTRY` 注册，否则"添加小组件"弹窗里不会出现，用户无法使用：
-
-- 必填 `id`（英文小写，短横线分隔）、`name`（中文短名）、`description`（≤ 40 字的一句话介绍）、`icon`（Lucide 图标名）、`span`（1 或 2）、`render`。
-- 名称与描述同时作为**搜索关键字**：用户在 `WidgetCatalogModal` 搜索框输入时会匹配 `name` 和 `description`（命中任一即展示）。因此描述里要自然覆盖用户可能用的关键词（如番茄钟描述里带"计时器"、"专注"等）。
-- 在 `DEMO_CONFIG` 提供一份代表性的默认配置，目录里缩略预览更真实。
-- 新组件增加后，在本文的"新增小组件清单"里打勾确认注册与搜索命中。
-
----
-
-## 扩展规范（基于原则衍生）
-
-### 5. 统一结构
-每个小组件必须使用标准外层骨架：
-
-```tsx
-<div className="widget w-<kind>">
-  <div className="widget-header">
-    <span className="widget-title">{主标题}</span>
-    <span className="muted mono" style={{ fontSize: 10 }}>{副状态}</span>
-  </div>
-  {主体内容}
-</div>
-```
-
-- `widget-title` 短、明确，支持动态（如"热搜 · 微博"）。
-- 副状态只显示一类信息：状态标签（`LOADING` / `UPDATED` / `ERROR`）或计数（`12/20`、`DAY 158`）。
-
-### 6. 加载 / 错误 / 空三态
-异步加载的小组件必须分别处理：
-- **Loading**：副状态显示 `LOADING`；主体区展示骨架或灰色占位（不要空白）。
-- **Error**：副状态显示 `ERROR`；主体显示简短的 `error.message`，不要堆栈。
-- **Empty**：无数据时不显示 `0` 或空壳，而是文字提示"点击齿轮添加…"等下一步引导。
-
-### 7. 交互层级与事件冒泡
-- 磁贴内**所有交互控件**（按钮、输入框、超链接）必须 `e.stopPropagation()`，或直接用原生 `<button>/<a>/<input>/<textarea>/<select>` —— NavView 的点击分发会自动排除这些原生标签，防止误触发"展开"。
-- 自定义 `<div onClick>` / `<span onClick>` 写法请务必 `e.stopPropagation()`（也可加 `data-nobubble` 属性走自动排除通道）。
-- 展开提示 `⤢` 仅作视觉提示，`opacity: 0` → `hover` 时浮现，不承担点击职责。
-- 右键菜单由 Shell 的 `onCtxTile` 统一处理，包含"编辑（齿轮）"、"调整大小"、"删除"等。
-
-### 8. 数据刷新节奏
-使用 `useWidgetData` 时，`refreshMs` 按数据新鲜度挑选：
-- 天气：30 分钟
-- 热搜：5 分钟
-- 一言：仅用户主动刷新（不自动轮询）
-- 汇率等（未来）：1 小时
-- 时间类（时钟、倒计时、年进度）：1 秒 / 1 分钟本地 `setInterval`
-- 禁止 < 30 秒轮询，除非业务强制。
-
-### 9. 外部 API 调用约定
-- 优先走**后端代理**（`/api/widgets/*`），统一添加 Redis 缓存、隐藏 API key。
-- 仅"官方支持 CORS 且无敏感 key"的接口允许浏览器直连（如 `hitokoto.cn`）。
-- 后端代理必须 Redis 缓存，TTL 与刷新节奏挂钩（刷新 5 分钟 → 缓存 ≥ 5 分钟）。
-
-### 10. 尺寸与排版
-- 默认 `span: 1`（正方形），内容密集型（热搜、音乐、一言）可 `span: 2`。
-- `widget-big` 数字类（计时器、温度）用 `font-variant-numeric: tabular-nums` 保证等宽跳变。
-- 详情 Modal 不用 `widget` 外层 class，改用 `wcc-backdrop` + `glass-strong`，与编辑 Modal 风格一致。
-
-### 11. 游客（未登录）模式
-- `useWidgetConfig` 自动跳过持久化请求，无 401。
-- `useWidgetData` 如命中 401（部分需要登录的接口），应捕获错误并显示"登录后可用"。
-- 不得因游客状态报红或卡死。
-
-### 12. 可访问性
-- 按钮必须是 `<button>`（不是 `<div onClick>`），带 `title` 或 `aria-label`。
-- 展开 Modal 支持 `Esc` 关闭；焦点在打开时进入 Modal 内。
-- 色彩对比度 ≥ 4.5:1，状态不仅用颜色区分（还应有文字/图标）。
-
-### 13. 可编辑（gear）与可展开（maximize）的选择
-| 能力 | 字段 | 触发 |
-|-----|-----|-----|
-| 改 config | `editable: true` | 右键菜单"编辑" → `WidgetEditModal` |
-| 看详情 | `renderDetail: (w) => ReactNode` | 磁贴右上角 `⤢` → `WidgetDetailModal` |
-
-两个字段相互独立：
-- 时钟：`renderDetail` 有、`editable` 无。
-- 番茄钟：都有（可改时长、可看本日轮次统计）。
-- 计算器：都无。
-
----
-
-## 注册约定
-
-`frontend/src/widgets/index.tsx` 每个条目：
-
-```ts
-{
-  id: "foo",
-  icon: "star",
-  name: "示例",
-  description: "给用户看到的一句话介绍，≤ 40 字。",
-  span: 1,                       // 1 | 2
-  editable?: boolean,            // 有无齿轮编辑
-  render: (w) => <FooWidget w={w} />,
-  renderDetail?: (w) => <FooDetail w={w} />,
-}
-```
-
-同时在 `DEMO_CONFIG` 里给目录预览提供一份代表性配置。
-
----
-
-## 新增小组件清单（Checklist）
-
-开发任何新小组件前对照这份清单，全部打勾再提交：
-
-- [ ] 使用 `.widget` + `.widget-header` 骨架
-- [ ] 至少一种磁贴内交互，或者有 `renderDetail`
-- [ ] 用 `useWidgetConfig` 持久化配置（如无配置可跳过）
-- [ ] 使用 `useWidgetData`（远端数据）或本地 `setInterval`（时间类）
-- [ ] 处理 Loading / Error / Empty 三态
-- [ ] 交互控件 `e.stopPropagation()`
-- [ ] 登录用户与游客都不报错
-- [ ] 注册到 `WIDGET_REGISTRY`，并填 `DEMO_CONFIG`（未注册 = 添加弹窗看不到）
-- [ ] `name` / `description` 包含用户搜索可能输入的关键词（中文 + 同义词）
-- [ ] 在 `WidgetCatalogModal` 的搜索框输入关键词能命中该 widget
-- [ ] 若 `editable`，在 `WidgetEditModal` 里加子表单
-- [ ] 若 `renderDetail`，详情 Modal 与磁贴信息层级有区分（详情 > 磁贴）
-- [ ] `npx tsc --noEmit` & `npx vite build` 通过
-
----
-
-## 参考实现
-
-- 最小可交互示例：`widgets/HitokotoWidget.tsx`
-- 可编辑 + 数据拉取：`widgets/WeatherWidget.tsx`
-- 可编辑 + 持久状态：`widgets/TodoWidget.tsx`
-- 纯展示 + 本地计时：`widgets/YearProgressWidget.tsx`
-- 可展开详情：`widgets/PomodoroWidget.tsx` (参见 `renderDetail`)
+相关模块见[前端迁移](../04-frontend/02-migration.md)和[网格布局](../06-grid/01-overview.md)。

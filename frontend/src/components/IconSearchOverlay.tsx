@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { Modal } from "./Modal";
+import { useState } from "react";
 import type { GroupView, IconView } from "../types";
 import { DEFAULT_ICON_COLORS } from "../constants/design";
 import { Icon } from "./Icon";
+import { SiteImage } from "./SiteImage";
 import { parseBuiltinIconUrl } from "../utils/iconSources";
 
 type SortMode = "group" | "name" | "manual";
@@ -19,18 +21,8 @@ export const IconSearchOverlay = ({
   onOpenIcon: (icon: IconView) => void;
   onActivateGroup: (groupId: string) => void;
 }) => {
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortMode>("manual");
-
-  useEffect(() => {
-    inputRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const groupMap = new Map(groups.map((group) => [group.id, group]));
   const normalized = query.trim().toLowerCase();
@@ -75,85 +67,80 @@ export const IconSearchOverlay = ({
   };
 
   return (
-    <div
-      className="icon-search-overlay"
-      onClick={onClose}
-      onContextMenu={(e) => e.preventDefault()}
-      role="dialog"
-      aria-modal="true"
+    <Modal
+      title="搜索图标"
+      onClose={onClose}
+      overlayClassName="icon-search-overlay"
+      className="icon-search-shell glass-strong"
     >
-      <div
-        className="icon-search-shell glass-strong"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="icon-search-top">
-          <div className="icon-search-input-wrap">
-            <Icon name="search" size={26} stroke={2} />
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索图标"
-            />
-          </div>
-
-          <div className="icon-search-toolbar">
-            <div className="icon-search-title">
-              <span>图标搜索</span>
-              <span className="icon-search-count">{rows.length}</span>
-            </div>
-            <div className="icon-search-sort">
-              <button
-                className={
-                  "icon-search-sort-btn" + (sort === "manual" ? " active" : "")
-                }
-                onClick={() => setSort("manual")}
-              >
-                当前顺序
-              </button>
-              <button
-                className={
-                  "icon-search-sort-btn" + (sort === "name" ? " active" : "")
-                }
-                onClick={() => setSort("name")}
-              >
-                名称
-              </button>
-              <button
-                className={
-                  "icon-search-sort-btn" + (sort === "group" ? " active" : "")
-                }
-                onClick={() => setSort("group")}
-              >
-                分类
-              </button>
-            </div>
-          </div>
+      <div className="icon-search-top">
+        <div className="icon-search-input-wrap">
+          <Icon name="search" size={26} stroke={2} />
+          <input
+            data-initial-focus
+            aria-label="搜索图标"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="搜索图标"
+          />
         </div>
 
-        <div className="icon-search-results">
-          {rows.length === 0 ? (
-            <div className="icon-search-empty">
-              <div className="icon-search-empty-title">没有匹配的图标</div>
-              <div className="icon-search-empty-sub">
-                试试名称、分类、备注或链接关键字。
-              </div>
-            </div>
-          ) : (
-            <div className="icon-search-grid">
-              {rows.map(({ icon, group }) => (
-                <SearchResultCard
-                  key={icon.id}
-                  icon={icon}
-                  groupName={group?.name || "未分类"}
-                  onClick={() => open(icon)}
-                />
-              ))}
-            </div>
-          )}
+        <div className="icon-search-toolbar">
+          <div className="icon-search-title">
+            <span>图标搜索</span>
+            <span className="icon-search-count">{rows.length}</span>
+          </div>
+          <div className="icon-search-sort">
+            <button
+              className={
+                "icon-search-sort-btn" + (sort === "manual" ? " active" : "")
+              }
+              onClick={() => setSort("manual")}
+            >
+              当前顺序
+            </button>
+            <button
+              className={
+                "icon-search-sort-btn" + (sort === "name" ? " active" : "")
+              }
+              onClick={() => setSort("name")}
+            >
+              名称
+            </button>
+            <button
+              className={
+                "icon-search-sort-btn" + (sort === "group" ? " active" : "")
+              }
+              onClick={() => setSort("group")}
+            >
+              分类
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+
+      <div className="icon-search-results">
+        {rows.length === 0 ? (
+          <div className="icon-search-empty">
+            <div className="icon-search-empty-title">没有匹配的图标</div>
+            <div className="icon-search-empty-sub">
+              试试名称、分类、备注或链接关键字。
+            </div>
+          </div>
+        ) : (
+          <div className="icon-search-grid">
+            {rows.map(({ icon, group }) => (
+              <SearchResultCard
+                key={icon.id}
+                icon={icon}
+                groupName={group?.name || "未分类"}
+                onClick={() => open(icon)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </Modal>
   );
 };
 
@@ -194,17 +181,15 @@ const SearchResultCard = ({
           >
             <Icon name={builtin} size={28} stroke={1.8} />
           </div>
-        ) : icon.imageUrl && plainImage ? (
-          <img
-            className={"icon-search-art-image plain " + radiusClass}
-            src={icon.imageUrl}
-            alt={icon.name || ""}
-          />
         ) : icon.imageUrl ? (
-          <img
-            className={"icon-search-art-image framed " + radiusClass}
-            src={icon.imageUrl}
-            alt={icon.name || ""}
+          <SiteImage
+            key={icon.imageUrl}
+            item={icon}
+            className={
+              "icon-search-art-image " +
+              (plainImage ? "plain " : "framed ") +
+              radiusClass
+            }
           />
         ) : (
           <div

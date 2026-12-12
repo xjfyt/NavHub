@@ -47,7 +47,10 @@ pub async fn weather(
         let cached: Option<String> = conn.get(&cache_key).await.unwrap_or(None);
         if let Some(c) = cached {
             if let Ok(v) = serde_json::from_str::<WeatherResp>(&c) {
-                return Ok(Json(v));
+                // Ignore cached fallback temperatures from earlier versions.
+                if v.source != "static" {
+                    return Ok(Json(v));
+                }
             }
         }
     }
@@ -80,6 +83,9 @@ pub async fn weather(
                 static_weather(&city)
             })
     };
+    if out.source == "static" {
+        return Ok(Json(out));
+    }
     if let Ok(payload) = serde_json::to_string(&out) {
         if let Ok(mut conn) = state.redis.get().await {
             let _: Result<(), _> = conn.set_ex(&cache_key, payload, 1800).await;
@@ -91,7 +97,7 @@ pub async fn weather(
 fn static_weather(city: &str) -> WeatherResp {
     WeatherResp {
         city: city.to_string(),
-        temp: "23°".into(),
+        temp: "—".into(),
         cond: "暂无数据".into(),
         humidity: "—".into(),
         wind: "—".into(),
@@ -155,7 +161,7 @@ async fn fetch_open_meteo(
     let temp = current
         .get("temperature_2m")
         .and_then(|x| x.as_f64())
-        .unwrap_or(0.0);
+        .ok_or_else(|| anyhow::anyhow!("no current temperature"))?;
     let apparent = current
         .get("apparent_temperature")
         .and_then(|x| x.as_f64())
@@ -179,6 +185,21 @@ async fn fetch_open_meteo(
 
     let (cond_text, emoji) = wmo_info(code);
 
+    let hours = open_meteo_hours(&fv);
+
+    Ok(WeatherResp {
+        city: display_city,
+        temp: format!("{:.0}°", temp),
+        cond: format!("{emoji} {} · 体感 {:.0}°", cond_text, apparent),
+        humidity: format!("{:.0}%", humidity),
+        wind: format!("{} {:.1}km/h", wind_dir_label(wind_dir), wind_speed),
+        aqi: "—".into(),
+        hours,
+        source: "open-meteo".into(),
+    })
+}
+
+fn open_meteo_hours(fv: &serde_json::Value) -> Vec<WeatherHour> {
     let mut hours: Vec<WeatherHour> = Vec::new();
     if let (Some(times), Some(temps), Some(codes)) = (
         fv.pointer("/hourly/time").and_then(|x| x.as_array()),
@@ -194,34 +215,29 @@ async fn fetch_open_meteo(
         let start = times
             .iter()
             .position(|t| t.as_str().map(|s| s >= cur_t).unwrap_or(false))
-            .unwrap_or(0);
-        for i in start..(start + 5).min(times.len()) {
+            .unwrap_or(times.len());
+        for i in start..(start + 24).min(times.len()) {
             let t = times.get(i).and_then(|x| x.as_str()).unwrap_or("");
             let hh = t
                 .split('T')
                 .nth(1)
                 .and_then(|s| s.split(':').next())
                 .unwrap_or("--");
-            let te = temps.get(i).and_then(|x| x.as_f64()).unwrap_or(0.0);
-            let co = codes.get(i).and_then(|x| x.as_i64()).unwrap_or(0) as u16;
+            let Some(te) = temps.get(i).and_then(|x| x.as_f64()) else {
+                continue;
+            };
+            let Some(co) = codes.get(i).and_then(|x| x.as_i64()) else {
+                continue;
+            };
             hours.push(WeatherHour {
                 h: hh.to_string(),
                 t: format!("{:.0}°", te),
-                i: wmo_info(co).1.to_string(),
+                i: wmo_info(co as u16).1.to_string(),
             });
         }
     }
 
-    Ok(WeatherResp {
-        city: display_city,
-        temp: format!("{:.0}°", temp),
-        cond: format!("{emoji} {} · 体感 {:.0}°", cond_text, apparent),
-        humidity: format!("{:.0}%", humidity),
-        wind: format!("{} {:.1}km/h", wind_dir_label(wind_dir), wind_speed),
-        aqi: "—".into(),
-        hours,
-        source: "open-meteo".into(),
-    })
+    hours
 }
 
 async fn fetch_hefeng(
@@ -268,7 +284,10 @@ async fn fetch_hefeng(
     let now = v
         .get("now")
         .ok_or_else(|| anyhow::anyhow!("no 'now' in hefeng resp"))?;
-    let temp = now.get("temp").and_then(|x| x.as_str()).unwrap_or("0");
+    let temp = now
+        .get("temp")
+        .and_then(|x| x.as_str())
+        .ok_or_else(|| anyhow::anyhow!("no current temperature"))?;
     let apparent = now.get("feelsLike").and_then(|x| x.as_str()).unwrap_or("0");
     let cond = now.get("text").and_then(|x| x.as_str()).unwrap_or("—");
     let humidity = now.get("humidity").and_then(|x| x.as_str()).unwrap_or("0");
@@ -285,14 +304,16 @@ async fn fetch_hefeng(
 
     let mut hours: Vec<WeatherHour> = Vec::new();
     if let Some(arr) = hv.get("hourly").and_then(|h| h.as_array()) {
-        for it in arr.iter().take(5) {
+        for it in arr.iter().take(24) {
             let t = it.get("fxTime").and_then(|x| x.as_str()).unwrap_or("");
             let hh = t
                 .split('T')
                 .nth(1)
                 .and_then(|s| s.split(':').next())
                 .unwrap_or("--");
-            let te = it.get("temp").and_then(|x| x.as_str()).unwrap_or("0");
+            let Some(te) = it.get("temp").and_then(|x| x.as_str()) else {
+                continue;
+            };
             let c_text = it.get("text").and_then(|x| x.as_str()).unwrap_or("—");
             hours.push(WeatherHour {
                 h: hh.to_string(),
@@ -369,5 +390,38 @@ fn wind_dir_label(deg: f64) -> &'static str {
         248..=292 => "西",
         293..=337 => "西北",
         _ => "—",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn hourly_forecast_crosses_midnight_and_skips_missing_samples() {
+        let times: Vec<_> = (0..48)
+            .map(|i| format!("2026-06-0{}T{:02}:00", 1 + i / 24, i % 24))
+            .collect();
+        let mut payload = json!({
+            "current":{"time":"2026-06-01T21:15"},
+            "hourly":{"time":times, "temperature_2m":vec![20;48], "weather_code":vec![1;48]}
+        });
+        let hours = open_meteo_hours(&payload);
+        assert_eq!(hours.len(), 24);
+        assert_eq!(hours[0].h, "22");
+        assert_eq!(hours[23].h, "21");
+        payload["hourly"]["temperature_2m"][23] = serde_json::Value::Null;
+        assert_eq!(open_meteo_hours(&payload).len(), 23);
+        payload["current"]["time"] = json!("2026-06-03T00:00");
+        assert!(open_meteo_hours(&payload).is_empty());
+    }
+
+    #[test]
+    fn fallback_has_no_measured_temperature() {
+        let fallback = static_weather("北京");
+        assert_eq!(fallback.source, "static");
+        assert_eq!(fallback.temp, "—");
+        assert!(fallback.hours.is_empty());
     }
 }

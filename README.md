@@ -1,282 +1,103 @@
 # NavHub
 
-NavHub 是一款开源、自托管的个人导航主页，适合部署在家庭实验室、内网或 VPS 上。
+> **对应代码**
+> - `frontend/src/components/Shell.tsx` — 导航桌面
+> - `backend/src/main.rs` — 应用入口
+>
+> **维护提示** — 主要功能、工具链、部署方式调整时同步更新
+> **最后验证** — 2026-12-12（本地源码构建与旧版镜像升级）
 
-<p align="center">
-  <img src="./docs/assets/navhub-home.png" alt="NavHub 导航主页效果" width="100%" />
-</p>
+NavHub 是开源、自托管的导航桌面与 Homelab 服务工作台。把常用网站放进 Dock，回家切到内网入口，出门走外网。网站打不开时，可以沿依赖图查看服务响应、主机负载和 Docker 容器事件。
 
-<p align="center">可自定义壁纸、分类、图标、文件夹与小组件的导航工作台</p>
+**[在线演示](https://xjfyt.github.io/NavHub/)** · **[图文上手](docs/02-getting-started/04-first-workspace.md)** · [容器部署](docs/07-deployment/01-docker.md) · [旧版升级](docs/07-deployment/04-upgrade.md) · [文档中心](docs/README.md)
 
-## 一、功能特性
+![默认桌面上的 AI 网站、分类侧栏和底部快捷栏](docs/assets/navhub-home.png)
 
-- **多种图标样式**：方形、长条、大格、圆形，支持自定义颜色、字体、对齐
-- **内置图标库**：全面接入 Iconify 集合，支持多数据源管理、前端模糊搜索、防抖与图库重命名
-- **文件夹**：2×2 / 3×3 网格预览，支持拖拽排序与合并
-- **小组件**：时钟、天气、搜索等，三档固定尺寸自适应
-- **壁纸库**：内置 Bing / Wikimedia / NASA / Unsplash / Wallhaven / Pexels / Pixabay 多来源，支持随机轮换及响应式网格适配
-- **分类导航**：多分类侧栏，拖拽跨分类移动（悬停切换并实时预览）
-- **SSO**：支持 OIDC 兼容的单点登录（Casdoor / Authentik 等）
-- **多用户**：多租户数据隔离，超级管理员后台
-- **S3 存储**：图片上传及系统托管基于 S3 兼容的对象存储
+打开演示后，按 `Alt + L` 搜索网站，或点侧栏的脉搏图标试用服务中心。演示使用模拟数据，刷新即可还原。登录、自有服务接入与管理后台需要[自行部署](#三快速部署)。[演示说明](docs/07-deployment/05-pages.md)
 
-## 二、技术栈
+## 一、导航桌面
 
-| 层 | 技术 |
+- **开箱即用**　AI 首页、技术论坛、常用工具、影音娱乐和开发资源各有 8 个网站，图标随镜像提供。升级后保留原有布局，可从「精选导航」选择要导入的分类。
+- **图标与文件夹**　输入域名后优先匹配本地品牌，再尝试[发现站点图标](docs/04-modules/03-api/02-site-icons.md)。拖到图标边缘让位，停留在中心合并，悬停左侧分类跨组移动。也能[批量整理和撤销](docs/04-modules/06-grid/01-overview.md)。
+- **启动器与 Dock**　点击头像上方的四格或 Dock 最左端的彩色九宫格，搜索全部网站。清空搜索后可拖动排序、创建文件夹。Dock 优先显示固定网站，再按本机使用频率补位。[启动器操作](docs/04-modules/04-frontend/06-launchpad.md)
+- **小组件与壁纸**　右击空白处打开[小组件库](docs/04-modules/05-widgets/01-overview.md)，62 种卡片中有 45 种可试用。「偏好设置 → 背景与壁纸」内置四款[动态壁纸](docs/04-modules/04-frontend/04-wallpapers.md)，切换时保留原画面直到新图或视频首帧就绪。
+- **账号与后台**　支持 OIDC 单点登录、个人数据隔离和分角色管理。管理员从头像菜单进入[管理后台](docs/04-modules/04-frontend/05-admin.md)，可推送分类、管理资源和查阅审计。
+
+![启动器中的网站、搜索和分页](docs/assets/navhub-launchpad.png)
+
+## 二、服务中心
+
+右击网站选择「加入服务中心」，或按 `Alt + K` 搜索网站、服务、空间和操作。服务可按[工作空间](docs/04-modules/07-services/06-spaces.md)整理。配置健康检查后，能对照内外网的可达性、响应时间和近 30 天可用率。
+
+![合成数据演示服务详情与可用率](docs/assets/navhub-services.png)
+
+### 1、管理员监控
+
+![合成主机的资源用量、网络速率与 Docker 状态](docs/assets/navhub-monitor.png)
+
+| 想了解什么 | 从这里开始 |
 |---|---|
-| 前端 | React 18 + TypeScript + Vite + @dnd-kit |
-| 后端 | Rust 1.95 + Axum 0.7 + SQLx |
-| 数据库 | PostgreSQL 15 |
-| 缓存 | Redis 7 |
+| 主机和容器的运行状态 | [部署独立采集器](docs/04-modules/07-services/08-collector.md) · [资源、网络与流量](docs/04-modules/07-services/09-monitor.md) · [Docker 事件](docs/04-modules/07-services/10-docker-events.md) |
+| 哪些服务可以接入 | [只读集成](docs/04-modules/07-services/03-connectors.md) · [Docker 清单导入](docs/04-modules/07-services/07-inventory.md) · [项目图标识别](docs/04-modules/07-services/12-brands.md) |
+| 故障影响与恢复进度 | [依赖图](docs/04-modules/07-services/05-portal.md) · [磁盘健康](docs/04-modules/07-services/13-disks.md) · [趋势与备份](docs/04-modules/07-services/14-trends.md) · [证书与告警](docs/04-modules/07-services/15-alerts.md) |
 
----
+![监控面板上的证书剩余天数与续签优先级，使用模拟数据](docs/assets/navhub-certificates.png)
+
+### 2、谁能看到服务
+
+自托管环境默认不公开服务，不接入 Docker Socket，也不主动采集主机。服务中心仅限登录成员，个人入口默认私有。管理员可共享服务摘要，内网入口须单独授权。主机监控仅管理员本人可见。
+
+若只允许管理员和指定的已关联 SSO 账号进入，在 `config.toml` 的 `[services]` 中设置 `allowed_user_ids`。启用名单后，公开状态页同时停用，其他用户仍可登录导航桌面。省略该项时沿用原有登录成员规则。[配置示例与验收](docs/02-getting-started/04-first-workspace.md#三限制服务中心访问)
 
 ## 三、快速部署
 
-NavHub 现已全面统一为一体化容器，由 Rust 后端同时处理 API 及前端静态资源的托管。默认超级管理员账号：`superadmin` / `superadmin`（首次登录强制修改密码）。
+下面的命令从当前仓库构建一体化镜像，启动 NavHub、PostgreSQL 和 Redis。准备 Docker Compose v2 和一个 S3 兼容桶。桌面内置品牌图标随镜像提供，上传头像、图库及壁纸缓存需要有效的对象存储配置。
 
-### 1、使用 docker-compose 启动所有服务
+### 1、首次安装
 
-如果您希望一键拉起包括 NavHub、PostgreSQL 和 Redis 在内的所有基础组件，可以使用 `docker-compose.yaml`：
+在仓库根目录准备配置。现有文件会保留。
 
-```yaml
-services:
-  navhub:
-    image: ghcr.io/xjfyt/navhub:latest
-    restart: unless-stopped
-    ports:
-      # 应用监听 8088,两侧端口须一致
-      - "8088:8088"
-    environment:
-      - NAVHUB__DATABASE__HOST=postgres
-      - NAVHUB__DATABASE__USER=navhub
-      - NAVHUB__DATABASE__PASSWORD=your_password
-      - NAVHUB__DATABASE__DATABASE=navhub
-      - NAVHUB__REDIS__HOST=redis
-    volumes:
-      - ./config.toml:/app/config.toml:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  postgres:
-    image: postgres:15-alpine
-    restart: unless-stopped
-    environment:
-      - POSTGRES_USER=navhub
-      - POSTGRES_PASSWORD=your_password
-      - POSTGRES_DB=navhub
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U navhub"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-volumes:
-  postgres_data:
-  redis_data:
+```sh
+test -f .env || cp .env.example .env
+test -f config.toml || cp config.example.toml config.toml
 ```
 
-### 2、使用纯 Docker 命令接入外部服务
+本机试用时，在 `.env` 中设置 `NAVHUB_PUBLISH=127.0.0.1:8088` 和数据库密码，更新 `config.toml` 的 `server.public_url`、`superadmin.password` 和 `storage.s3`。保留容器监听地址 `0.0.0.0:8088`。Compose 会用环境变量指定数据库及 Redis 地址。
 
-如果您已经有了外部的 PostgreSQL、Redis 和 Nginx，且存储采用外部 S3 / MinIO，您可以仅启动 NavHub 的应用容器，配置均由挂载的 `config.toml` 提供。
-
-**(1) 准备 `config.toml`**
-
-创建 `config.toml` 并填入您外部基础设施的连接信息：
-
-```toml
-[server]
-host = "0.0.0.0"
-port = 8088
-
-[database]
-host = "192.168.1.100"  # 外部 PostgreSQL IP
-port = 5432
-user = "navhub"
-password = "your_password"
-database = "navhub"
-
-[redis]
-host = "192.168.1.101"  # 外部 Redis IP
-port = 6379
-password = "your_password"
-db = 0
-
-[storage.s3]
-endpoint = "https://minio.example.com"
-region = "us-east-1"
-bucket = "navigation"
-access_key = "replace-me"
-secret_key = "replace-me"
+```sh
+docker compose -f docker-compose.yaml -f docker-compose.config.yaml up -d --build --wait
+curl -fsS http://127.0.0.1:8088/api/readyz
 ```
 
-**(2) 启动应用容器**
+打开 [NavHub](http://localhost:8088)，点击侧栏头像登录。初始管理员默认为 `superadmin`，首次登录须修改初始密码。部署说明见 [Docker 部署](docs/07-deployment/01-docker.md)。
 
-由于镜像内已包含前端，您只需启动这 1 个容器：
+### 2、使用发布镜像
 
-```bash
-docker run -d \
-  --name navhub \
-  --restart unless-stopped \
-  -p 8088:8088 \
-  -v $(pwd)/config.toml:/app/config.toml:ro \
-  ghcr.io/xjfyt/navhub:v0.2.5
+[GitHub Releases](https://github.com/xjfyt/NavHub/releases) 对应的容器镜像由 GitHub Actions 构建。已有 PostgreSQL、Redis 和 S3 的环境可在对应镜像发布后拉取固定版本。容器内的 `127.0.0.1` 指向容器自身，需在配置中填入它能访问的数据库与缓存地址。
+
+```sh
+docker pull ghcr.io/xjfyt/navhub:v0.3.0
 ```
 
-**(3) 配置您的外部 Nginx**
-
-在您的外部 Nginx 中，将所有请求代理给这单一容器：
-
-```nginx
-server {
-    listen 80;
-    server_name navhub.example.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:8088;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
-
----
+使用 [Docker 部署指南](docs/07-deployment/01-docker.md)中的挂载和网络设置启动。**旧版请先备份数据库、对象存储和配置**，再按[升级与回退](docs/07-deployment/04-upgrade.md)验证登录、旧桌面和服务权限。已有部署请保持原 Compose 项目名和数据卷。
 
 ## 四、本地开发
 
-### 1、环境依赖
+前端采用 React 19、TypeScript 6 和 Vite 8，后端采用 Rust、Axum 和 SQLx。默认 Compose 使用 PostgreSQL 15 和 Redis 7。开发前按[构建说明](docs/02-getting-started/01-build.md)准备工具链，在 `config.toml` 指定本机可访问的依赖服务。
 
-| 工具 | 版本要求 |
-|---|---|
-| Rust | ≥ 1.95.0（通过 `rustup` 安装） |
-| Node.js | ≥ 20 |
-| pnpm / npm | 任意 |
-| PostgreSQL | ≥ 15 |
-| Redis | ≥ 7 |
-
-**安装 Rust：**
-
-```bash
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-source ~/.cargo/env
-```
-
-项目 `backend/rust-toolchain.toml` 会自动使用 1.95.0，无需手动配置。
-
-**安装前端依赖：**
-
-```bash
-cd frontend && npm install
-```
-
-### 2、配置
-
-```bash
-cp config.example.toml config.toml
-# 修改 config.toml 中的数据库连接、Redis 地址、外部 S3 等
-```
-
-### 3、一键启动（开发模式）
-
-```bash
+```sh
+(cd frontend && npm ci)
 ./dev.sh
 ```
 
-并行启动后端（端口 `8088`，热重载）与前端开发服务器（端口 `5173`，Vite HMR）。
+访问 [Vite 开发页](http://127.0.0.1:5173)。更多信息见[分开运行](docs/02-getting-started/02-run-and-deploy.md)、[配置覆盖](docs/03-config/01-config-file.md)和[本地验收](docs/08-progress/01-local-validation.md)。
 
-- 开发访问：http://127.0.0.1:5173
-- 后端 API：http://127.0.0.1:8088
-
-### 4、单独运行
-
-```bash
-# 仅后端
-cd backend && cargo run
-
-# 仅前端
-cd frontend && npm run dev
+```sh
+(cd frontend && npm run lint && npm run build)
+(cd backend && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked)
+python3 scripts/check-docs.py
 ```
 
----
-
-## 五、类型检查 / Lint
-
-```bash
-# 前端 TypeScript 检查
-cd frontend && npm run lint
-
-# 后端编译检查
-cd backend && cargo check
-
-# Clippy（Rust Linter）
-cd backend && cargo clippy
-```
-
----
-
-## 六、手动构建
-
-### 1、前端
-
-```bash
-cd frontend
-npm run build
-# 产物输出到 frontend/dist/
-```
-
-### 2、后端
-
-```bash
-cd backend
-cargo build --release
-# 二进制输出到 backend/target/release/navhub
-```
-
-### 3、构建 Docker 镜像
-
-```bash
-# 构建一体化镜像
-docker build -t navhub:local .
-
-# 多架构（需要 Docker Buildx + QEMU）
-docker buildx build \
-  --platform linux/amd64,linux/arm64 \
-  -t navhub:local .
-```
-
----
-
-## 七、环境变量覆盖配置
-
-所有 `config.toml` 中的配置项均可通过环境变量覆盖，格式为 `NAVHUB__<SECTION>__<KEY>`：
-
-```bash
-NAVHUB__DATABASE__HOST=postgres
-NAVHUB__DATABASE__PASSWORD=secret
-NAVHUB__SERVER__PORT=9000
-NAVHUB__APP__LOG_LEVEL=debug
-```
-
----
-
-## 八、License
+## 五、许可证
 
 MIT

@@ -17,6 +17,7 @@ export function usePinnedWallpaper(tweaks: Tweaks) {
   const configuredUrl = tweaks.wallpaperUrl;
   const posterUrl = tweaks.wallpaperPosterUrl;
   const needsResolution =
+    import.meta.env.MODE !== "demo" &&
     tweaks.backgroundMode === "wallpaper" &&
     tweaks.wallpaperShuffle === false &&
     !!wallpaperId &&

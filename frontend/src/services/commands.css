@@ -1,0 +1,75 @@
+.command-window {
+  width: min(635px, calc(100vw - 32px));
+  padding: 14px;
+}
+.command-query,
+.command-results button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  padding: 12px;
+}
+.command-query {
+  border-bottom: 1px solid var(--svc-line);
+  margin-bottom: 8px;
+}
+.command-query input {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  background: transparent;
+  color: inherit;
+  outline: none;
+  border: none;
+}
+.command-query button {
+  background: none;
+  padding: 3px 8px;
+  border: 1px solid var(--svc-line);
+  color: var(--text-soft);
+  border-radius: 7px;
+  cursor: pointer;
+}
+.command-results {
+  max-height: min(50dvh, 420px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.command-results button {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.command-results b,
+.command-results span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.command-results button b {
+  font-weight: 550;
+  font-size: 14px;
+}
+.command-results button span {
+  margin-left: auto;
+  max-width: 42%;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.command-results button svg {
+  flex: none;
+}
+.command-results button[aria-selected="true"],
+.command-results button:hover {
+  background: var(--svc-hover);
+}
+.command-window p {
+  color: var(--text-soft);
+  font-size: 14px;
+  text-align: center;
+  padding: 14px;
+}

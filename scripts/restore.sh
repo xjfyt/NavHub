@@ -14,17 +14,8 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [[ -f "${here}/../.env" ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "${here}/../.env"
-  set +a
-fi
-
-PG_HOST="${PG_HOST:-localhost}"
-PG_PORT="${PG_PORT:-5432}"
-PG_USER="${PG_USER:-navhub}"
-PG_DATABASE="${PG_DATABASE:-navhub}"
+source "${here}/db-env.sh"
+umask 077
 USE_DOCKER_COMPOSE="${USE_DOCKER_COMPOSE:-0}"
 
 dump="${1:-}"
@@ -54,7 +45,7 @@ fi
 echo "==> 开始恢复…"
 # --clean --if-exists 先删后建,保证可重复恢复;-1 单事务,失败则整体回滚。
 if [[ "${USE_DOCKER_COMPOSE}" == "1" ]]; then
-  PGPASSWORD="${PG_PASSWORD}" docker compose exec -T postgres \
+  PGPASSWORD="${PG_PASSWORD}" docker compose exec -T -e PGPASSWORD postgres \
     pg_restore -U "${PG_USER}" -d "${PG_DATABASE}" --clean --if-exists -1 < "${dump}"
 else
   PGPASSWORD="${PG_PASSWORD}" pg_restore \

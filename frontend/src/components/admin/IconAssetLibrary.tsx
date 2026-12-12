@@ -1,3 +1,5 @@
+import { friendlyUiError } from "../../widgets/widgetErrors";
+import { useAdminLoader } from "./useAdminLoader";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "../../api";
 import { toast } from "sonner";
@@ -29,8 +31,7 @@ export const AdminIconAssetLibrary = () => {
   const [libIcons, setLibIcons] = useState<LibraryIconView[]>([]);
   const [iconTotal, setIconTotal] = useState(0);
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
-  const [loadingSources, setLoadingSources] = useState(false);
-  const [loadingIcons, setLoadingIcons] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [fetching, setFetching] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -46,59 +47,43 @@ export const AdminIconAssetLibrary = () => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
+      if (searchQuery !== debouncedSearchQuery) {
+        setIconPage(0);
+        setDebouncedSearchQuery(searchQuery);
+      }
     }, 400);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, debouncedSearchQuery]);
 
-  const loadSources = useCallback(async () => {
-    setLoadingSources(true);
-    try {
-      const data = await api.admin.iconAssetSources();
-      setSources(data);
-    } catch {
-      toast.error("加载图标来源失败");
-    } finally {
-      setLoadingSources(false);
-    }
-  }, []);
-
-  const loadIcons = useCallback(
-    async (sourceId: string | null, page = 0, search = "") => {
-      setLoadingIcons(true);
-      try {
-        if (sourceId === "user_uploads") {
-          const data = await api.admin.getUserUploads(search);
-          setLibIcons(data);
-          setIconTotal(data.length);
-          setIcons([]);
-        } else {
-          const data = await api.admin.remoteIconAssets({
-            sourceId: sourceId ?? undefined,
-            limit: PAGE_SIZE,
-            offset: page * PAGE_SIZE,
-            search: search || undefined,
-          });
-          setIcons(data.items);
-          setIconTotal(data.total);
-          setLibIcons([]);
-        }
-      } catch {
-        toast.error("加载图标列表失败");
-      } finally {
-        setLoadingIcons(false);
-      }
-    },
-    [],
+  const { loading: loadingSources, reload: loadSources } = useAdminLoader(
+    api.admin.iconAssetSources,
+    setSources,
+    () => toast.error("加载图标来源失败"),
   );
-
-  useEffect(() => {
-    loadSources();
-  }, [loadSources]);
-
-  useEffect(() => {
-    loadIcons(selectedSourceId, iconPage, debouncedSearchQuery);
-  }, [selectedSourceId, iconPage, debouncedSearchQuery, loadIcons]);
+  const fetchIcons = useCallback(async () => {
+    if (selectedSourceId === "user_uploads") {
+      const uploads = await api.admin.getUserUploads(debouncedSearchQuery);
+      return { items: [], uploads, total: uploads.length };
+    }
+    const data = await api.admin.remoteIconAssets({
+      sourceId: selectedSourceId ?? undefined,
+      limit: PAGE_SIZE,
+      offset: iconPage * PAGE_SIZE,
+      search: debouncedSearchQuery || undefined,
+    });
+    return { ...data, uploads: [] };
+  }, [selectedSourceId, iconPage, debouncedSearchQuery]);
+  const { loading: loadingIcons, reload: loadIcons } = useAdminLoader(
+    fetchIcons,
+    (data) => {
+      if (iconPage > 0 && iconPage * PAGE_SIZE >= data.total)
+        setIconPage(Math.max(0, Math.ceil(data.total / PAGE_SIZE) - 1));
+      setIcons(data.items);
+      setLibIcons(data.uploads);
+      setIconTotal(data.total);
+    },
+    () => toast.error("加载图标列表失败"),
+  );
 
   const handleTriggerFetch = async (source: IconAssetSourceView) => {
     setFetching(source.id);
@@ -130,7 +115,7 @@ export const AdminIconAssetLibrary = () => {
         if (curTotal === lastTotal) stableRounds += 1;
         else stableRounds = 0;
         lastTotal = curTotal;
-        loadIcons(selectedSourceId, iconPage, debouncedSearchQuery);
+        loadIcons();
       } catch {
         /* 忽略单次轮询失败 */
       }
@@ -178,6 +163,8 @@ export const AdminIconAssetLibrary = () => {
       await api.admin.deleteIconAssetSource(id);
       setSources((prev) => prev.filter((s) => s.id !== id));
       if (selectedSourceId === id) setSelectedSourceId(null);
+      setIconPage(0);
+      loadIcons();
       toast.success("已删除");
     } catch {
       toast.error("删除失败");
@@ -199,7 +186,15 @@ export const AdminIconAssetLibrary = () => {
         await api.admin.deleteRemoteIconAsset(id);
         setIcons((prev) => prev.filter((w) => w.id !== id));
       }
-      setIconTotal((t) => Math.max(0, t - 1));
+      if (
+        (selectedSourceId === "user_uploads"
+          ? libIcons.length
+          : icons.length) === 1 &&
+        iconPage > 0
+      )
+        setIconPage((p) => p - 1);
+      loadIcons();
+      loadSources();
       toast.success("已删除");
     } catch {
       toast.error("删除失败");
@@ -210,7 +205,7 @@ export const AdminIconAssetLibrary = () => {
     const files = e.target.files;
     if (!files || files.length === 0 || !selectedSourceId) return;
 
-    setLoadingIcons(true);
+    setUploading(true);
     // UX-18: 逐文件统计成功/失败,不再吞错也不再无脑「上传成功」。
     const perFile: BatchItemResult[] = [];
     const userUploadItems: Awaited<ReturnType<typeof api.upload>>[] = [];
@@ -236,15 +231,15 @@ export const AdminIconAssetLibrary = () => {
           });
         }
         perFile.push({ ok: true });
-      } catch (err: any) {
+      } catch (err) {
         console.error("Upload failed for " + files[i].name, err);
-        perFile.push({ ok: false, error: err?.message || "上传失败" });
+        perFile.push({ ok: false, error: friendlyUiError(err, "上传失败") });
       }
     }
 
     try {
       if (selectedSourceId === "user_uploads") {
-        if (userUploadItems.length > 0) loadIcons("user_uploads", 0);
+        if (userUploadItems.length > 0) loadIcons();
         const summary = summarizeBatch(perFile);
         if (summary.fail === 0) {
           toast.success(formatBatchSummary(summary, "个"));
@@ -257,7 +252,7 @@ export const AdminIconAssetLibrary = () => {
           selectedSourceId,
           remoteUploadItems,
         );
-        loadIcons(selectedSourceId, 0);
+        loadIcons();
         const failCount = perFile.filter((r) => !r.ok).length;
         const duplicates = remoteUploadItems.length - added;
         const dupHint = duplicates > 0 ? `(去重跳过 ${duplicates} 个)` : "";
@@ -275,11 +270,11 @@ export const AdminIconAssetLibrary = () => {
         const summary = summarizeBatch(perFile);
         toast.error(formatBatchSummary(summary, "个"));
       }
-    } catch (err: any) {
-      toast.error("入库失败：" + (err?.message || "未知错误"));
+    } catch (err) {
+      toast.error(friendlyUiError(err, "入库失败"));
     }
 
-    setLoadingIcons(false);
+    setUploading(false);
     e.target.value = "";
   };
 
@@ -322,6 +317,7 @@ export const AdminIconAssetLibrary = () => {
         toast.success("已添加来源");
       }
       setShowAddForm(false);
+      loadSources();
       setEditingId(null);
       setForm(defaultForm());
     } catch {
@@ -331,10 +327,6 @@ export const AdminIconAssetLibrary = () => {
     }
   };
 
-  const editingSource = editingId
-    ? sources.find((s) => s.id === editingId)
-    : null;
-
   if (showAddForm) {
     return (
       <SourceForm
@@ -342,7 +334,6 @@ export const AdminIconAssetLibrary = () => {
         setForm={setForm}
         submitting={submitting}
         editingId={editingId}
-        editingSource={editingSource}
         onSubmit={handleSubmitForm}
         onCancel={() => {
           setShowAddForm(false);
@@ -353,38 +344,19 @@ export const AdminIconAssetLibrary = () => {
   }
 
   return (
-    <div>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: 20,
-        }}
-      >
+    <div className="al-library">
+      <div className="admin-head">
         <div>
-          <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 4 }}>
-            内置图标库管理
-          </h2>
-          <p style={{ fontSize: 13, color: "var(--text-soft)" }}>
-            配置第三方图标抓取来源，系统会自动拉取并在全站通用。
-          </p>
+          <h2>内置图标库管理</h2>
+          <div className="sub">管理在线图标集合与用户上传的图标。</div>
         </div>
         <button
+          type="button"
+          className="pill-btn primary"
           onClick={() => {
             setShowAddForm(true);
             setEditingId(null);
             setForm(defaultForm());
-          }}
-          style={{
-            padding: "8px 16px",
-            background: "var(--accent)",
-            color: "var(--text-inv)",
-            border: "none",
-            borderRadius: 8,
-            fontSize: 13,
-            cursor: "pointer",
-            fontWeight: 600,
           }}
         >
           + 添加来源
@@ -396,6 +368,10 @@ export const AdminIconAssetLibrary = () => {
         loading={loadingSources}
         selectedSourceId={selectedSourceId}
         fetching={fetching}
+        onSelect={(src) => {
+          setSelectedSourceId(selectedSourceId === src.id ? null : src.id);
+          setIconPage(0);
+        }}
         onToggleEnabled={handleToggleEnabled}
         onTriggerFetch={handleTriggerFetch}
         onEdit={openEditForm}
@@ -408,7 +384,7 @@ export const AdminIconAssetLibrary = () => {
         libIcons={libIcons}
         iconTotal={iconTotal}
         selectedSourceId={selectedSourceId}
-        loading={loadingIcons}
+        loading={loadingIcons || uploading}
         iconPage={iconPage}
         searchQuery={searchQuery}
         onSelectSource={(sourceId) => {
@@ -435,6 +411,7 @@ export const AdminIconAssetLibrary = () => {
               ),
             );
             setRenamingIcon(null);
+            if (debouncedSearchQuery) loadIcons();
           }}
         />
       )}

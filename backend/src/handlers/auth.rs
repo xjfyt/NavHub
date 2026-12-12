@@ -14,7 +14,6 @@ use axum::{
     response::{IntoResponse, Redirect, Response},
     Extension, Json,
 };
-use rand::Rng;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -42,10 +41,7 @@ pub async fn login(
         return Err(AppError::Forbidden("sso_disabled"));
     }
     // 127.0.0.1 vs localhost 会令 nh_oauth cookie 无法随 redirect_uri 回传。
-    if let Some(host) = headers
-        .get(header::HOST)
-        .and_then(|v| v.to_str().ok())
-    {
+    if let Some(host) = headers.get(header::HOST).and_then(|v| v.to_str().ok()) {
         if let Some(origin) = oidc::oidc_loopback_canonical_origin(host, &sso.redirect_uri) {
             let mut params = vec![format!(
                 "return_to={}",
@@ -148,8 +144,10 @@ async fn callback_inner(
     let code = match q.code {
         Some(c) => c,
         None if flow.silent => {
-            return Ok(Redirect::temporary(&oidc::interactive_fallback_url(&flow.return_to))
-                .into_response());
+            return Ok(
+                Redirect::temporary(&oidc::interactive_fallback_url(&flow.return_to))
+                    .into_response(),
+            );
         }
         None => return Err(AppError::BadRequest("missing code".into())),
     };
@@ -158,8 +156,10 @@ async fn callback_inner(
         .ok_or_else(|| AppError::BadRequest("missing state".into()))?;
     if st != flow.state {
         if flow.silent {
-            return Ok(Redirect::temporary(&oidc::interactive_fallback_url(&flow.return_to))
-                .into_response());
+            return Ok(
+                Redirect::temporary(&oidc::interactive_fallback_url(&flow.return_to))
+                    .into_response(),
+            );
         }
         return Err(AppError::Forbidden("oauth_state_mismatch"));
     }
@@ -371,10 +371,7 @@ pub struct StatusResp {
     pub default_creds_hint: bool,
 }
 
-pub async fn status(
-    State(state): State<Arc<AppState>>,
-    headers: HeaderMap,
-) -> AppResult<Response> {
+pub async fn status(State(state): State<Arc<AppState>>, headers: HeaderMap) -> AppResult<Response> {
     let sso = state.current_sso().await;
     let mut stale_cookie = false;
     let (authed, must_change, sso_session) = match session::extract_sid(&headers) {
@@ -442,20 +439,25 @@ fn sso_email_bind_allowed(email_verified: Option<bool>) -> bool {
     matches!(email_verified, Some(true))
 }
 
-/// 已验证邮箱可以绑定任何同邮箱的本地账号。
+/// 启用服务白名单时，只允许已验证邮箱首次绑定，禁止借同邮箱替换原 SSO 主体。
+/// 未配置名单时保留旧版本的首次绑定和账号迁移行为。
 /// 未验证时只允许绑定「配置文件里的超管邮箱」且该账号还没有 `casdoor_id`。
 /// Casdoor 自建用户经常不发 `email_verified=true`，否则操作者自己的首次 SSO 绑定会被拒绝，
 /// 前端又会立刻静默重试，把登录限流打满。
 fn sso_may_bind_existing(
+    restricted: bool,
     email_verified: Option<bool>,
     existing_email: &str,
     existing_casdoor_id: Option<&str>,
     operator_email: &str,
 ) -> bool {
+    let unlinked = existing_casdoor_id.map(str::is_empty).unwrap_or(true);
+    if restricted {
+        return unlinked && sso_email_bind_allowed(email_verified);
+    }
     if sso_email_bind_allowed(email_verified) {
         return true;
     }
-    let unlinked = existing_casdoor_id.map(str::is_empty).unwrap_or(true);
     let operator = operator_email.trim();
     unlinked && !operator.is_empty() && existing_email.eq_ignore_ascii_case(operator)
 }
@@ -500,6 +502,9 @@ async fn upsert_sso_user(
     display_name: Option<&str>,
     avatar: Option<&str>,
 ) -> AppResult<User> {
+    if sub.trim().is_empty() {
+        return Err(AppError::Forbidden("sso_missing_subject"));
+    }
     // 1. match by casdoor_id
     if let Some(u) = sqlx::query_as::<_, User>(
         "SELECT id, username, email, display_name, avatar_url, role, password_hash, casdoor_id, \
@@ -536,7 +541,9 @@ async fn upsert_sso_user(
         // admin's email must not silently inherit that account. We reject rather
         // than fall through to a fresh insert because `email` is UNIQUE — a
         // fall-through would only produce an opaque 500.
+        let restricted = state.cfg.services.allowed_user_ids.is_some();
         if !sso_may_bind_existing(
+            restricted,
             email_verified,
             &u.email,
             u.casdoor_id.as_deref(),
@@ -545,20 +552,32 @@ async fn upsert_sso_user(
             tracing::warn!(
                 email = %email,
                 sub = %sub,
-                "refusing SSO bind to existing account: email not verified by IdP (AUTH-2)"
+                "refusing SSO bind to existing account (AUTH-2)"
             );
-            return Err(AppError::Forbidden("sso_email_unverified"));
+            return Err(AppError::Forbidden(
+                if restricted && sso_email_bind_allowed(email_verified) {
+                    "sso_subject_mismatch"
+                } else {
+                    "sso_email_unverified"
+                },
+            ));
         }
-        sqlx::query(
+        // Check the binding again atomically in case two callbacks raced.
+        let updated = sqlx::query(
             "UPDATE users SET casdoor_id=$1, display_name=COALESCE($2, display_name), \
-             avatar_url=COALESCE($3, avatar_url), last_seen_at=now(), updated_at=now() WHERE id=$4",
+             avatar_url=COALESCE($3, avatar_url), last_seen_at=now(), updated_at=now() WHERE id=$4 \
+             AND (NOT $5::boolean OR NULLIF(casdoor_id, '') IS NULL OR casdoor_id=$1)",
         )
         .bind(sub)
         .bind(display_name)
         .bind(avatar)
         .bind(u.id)
+        .bind(restricted)
         .execute(&state.pg)
         .await?;
+        if updated.rows_affected() != 1 {
+            return Err(AppError::Forbidden("sso_subject_mismatch"));
+        }
         return fetch_user(state, u.id).await;
     }
     // 3. create new user as 'user' (or superadmin if the gated first-SSO-bind
@@ -602,7 +621,6 @@ async fn upsert_sso_user(
     }
     fetch_user(state, id).await
 }
-
 
 fn sanitize_sso_username(raw: &str) -> String {
     let t = raw.trim();
@@ -649,7 +667,7 @@ async fn insert_sso_user_unique(
         let uname = if attempt == 0 {
             base.clone()
         } else {
-            format!("{base}-{:04x}", rand::thread_rng().gen::<u16>())
+            format!("{base}-{:04x}", rand::random::<u16>())
         };
         let result = sqlx::query_as::<_, (uuid::Uuid,)>(
             "INSERT INTO users (id, username, email, display_name, avatar_url, role, casdoor_id, last_seen_at) \
@@ -780,20 +798,37 @@ mod tests {
     }
 
     #[test]
+    fn restricted_service_accounts_cannot_be_rebound_by_email() {
+        let email = "admin@example.com";
+        assert!(!sso_may_bind_existing(
+            true,
+            Some(true),
+            email,
+            Some("other"),
+            email
+        ));
+        assert!(!sso_may_bind_existing(true, None, email, None, email));
+        assert!(sso_may_bind_existing(true, Some(true), email, None, email));
+    }
+
+    #[test]
     fn unverified_email_binds_only_unlinked_operator_account() {
         assert!(sso_may_bind_existing(
+            false,
             None,
             "Admin@Example.com",
             None,
             "admin@example.com"
         ));
         assert!(!sso_may_bind_existing(
+            false,
             None,
             "other@example.com",
             None,
             "admin@example.com"
         ));
         assert!(!sso_may_bind_existing(
+            false,
             Some(false),
             "admin@example.com",
             Some("already-linked"),
@@ -804,6 +839,7 @@ mod tests {
 
     fn sso_may_bind_allowed_via_verified() -> bool {
         sso_may_bind_existing(
+            false,
             Some(true),
             "other@example.com",
             Some("linked"),

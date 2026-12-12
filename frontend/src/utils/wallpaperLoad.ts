@@ -1,150 +1,69 @@
-import { imageHasPixels } from "./wallpaperDisplay";
-
 export const IMAGE_RETRY_DELAYS_MS = [1_000, 3_000, 8_000, 15_000];
 export const IMAGE_LOAD_TIMEOUT_MS = 20_000;
-export const IMAGE_DECODE_TIMEOUT_MS = 8_000;
 export const VIDEO_READY_TIMEOUT_MS = 12_000;
 
-function abortError(): Error {
-  const e = new Error("aborted");
-  e.name = "AbortError";
-  return e;
+export function wallpaperScope(userId?: string, mediaType = "", sourceId = "") {
+  return JSON.stringify([userId || "guest", mediaType, sourceId]);
 }
 
-export function isAbortError(e: unknown): boolean {
-  return e instanceof Error && e.name === "AbortError";
+// Old saved entries often point "thumbnail" to the full original.
+export function previewUrl(
+  id?: string,
+  url?: string,
+  poster?: string,
+  type?: string,
+) {
+  if (poster && poster !== url) return poster;
+  if (type !== "video" && id && /^remote-[a-f0-9-]{36}$/i.test(id))
+    return "/api/wallpapers/" + id.slice(7) + "/preview";
+  return undefined;
 }
 
-/** 解码完成才算成功；0×0 / error / 超时都失败，不能当成 loaded。 */
-export function loadWallpaperImage(
-  url: string,
-  signal?: AbortSignal,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (typeof window === "undefined") {
-      reject(new Error("no window"));
-      return;
-    }
-    const img = new window.Image();
-    img.decoding = "async";
-    let settled = false;
-    let loadTimer: number | undefined;
-    let decodeTimer: number | undefined;
-
-    const cleanup = () => {
-      img.onload = null;
-      img.onerror = null;
-      if (loadTimer !== undefined) window.clearTimeout(loadTimer);
-      if (decodeTimer !== undefined) window.clearTimeout(decodeTimer);
-      signal?.removeEventListener("abort", onAbort);
-    };
-    const fail = (err: Error) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      img.src = "";
-      reject(err);
-    };
-    const ok = () => {
-      if (settled) return;
-      if (!imageHasPixels(img)) {
-        fail(new Error("empty image"));
-        return;
-      }
-      settled = true;
-      cleanup();
-      resolve();
-    };
-    const onAbort = () => fail(abortError());
-
-    img.onload = () => {
-      if (loadTimer !== undefined) window.clearTimeout(loadTimer);
-      const decode = img.decode
-        ? img.decode().then(ok, () => {
-            // decode 失败但 onload 已触发且有像素：仍可绘制。
-            ok();
-          })
-        : Promise.resolve().then(ok);
-      void decode;
-      decodeTimer = window.setTimeout(() => {
-        if (!settled && imageHasPixels(img)) ok();
-      }, IMAGE_DECODE_TIMEOUT_MS);
-    };
-    img.onerror = () => fail(new Error("image error"));
-    loadTimer = window.setTimeout(() => {
-      fail(new Error("image timeout"));
-    }, IMAGE_LOAD_TIMEOUT_MS);
-    if (signal) {
-      if (signal.aborted) {
-        onAbort();
-        return;
-      }
-      signal.addEventListener("abort", onAbort);
-    }
-    img.src = url;
-  });
+// Keep the original asset identity for shuffle, retries and preference sync.
+export function screenUrl(
+  poster: string | undefined,
+  width: number,
+  height: number,
+  saveData = false,
+) {
+  if (!poster || !/^\/api\/wallpapers\/[a-f0-9-]{36}\/preview$/i.test(poster))
+    return;
+  if (saveData || Math.max(width, height) <= 1024)
+    return poster + "?size=screen";
 }
 
-export function loadWallpaperVideo(
-  url: string,
-  signal?: AbortSignal,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (typeof document === "undefined") {
-      reject(new Error("no document"));
-      return;
-    }
-    const video = document.createElement("video");
-    video.preload = "auto";
-    video.muted = true;
-    video.playsInline = true;
-    let settled = false;
-    let timer: number | undefined;
-
-    const cleanup = () => {
-      video.onloadeddata = null;
-      video.onerror = null;
-      if (timer !== undefined) window.clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-      video.removeAttribute("src");
-      video.load();
-    };
-    const fail = (err: Error) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      reject(err);
-    };
-    const ok = () => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      resolve();
-    };
-    const onAbort = () => fail(abortError());
-
-    video.onloadeddata = () => ok();
-    video.onerror = () => fail(new Error("video error"));
-    timer = window.setTimeout(
-      () => fail(new Error("video timeout")),
-      VIDEO_READY_TIMEOUT_MS,
-    );
-    if (signal) {
-      if (signal.aborted) {
-        onAbort();
-        return;
-      }
-      signal.addEventListener("abort", onAbort);
-    }
-    video.src = url;
-  });
+const VIDEO_FRAME_KEY = "navhub_video_frame_v1";
+export function readVideoFrame(url: string) {
+  try {
+    const entry = JSON.parse(sessionStorage.getItem(VIDEO_FRAME_KEY) || "null");
+    if (
+      entry?.url === url &&
+      /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(entry.frame)
+    )
+      return String(entry.frame);
+  } catch {
+    /* tab storage unavailable */
+  }
 }
-
-export async function loadWallpaperAsset(
-  url: string,
-  mediaType: "image" | "video",
-  signal?: AbortSignal,
-): Promise<void> {
-  if (mediaType === "video") return loadWallpaperVideo(url, signal);
-  return loadWallpaperImage(url, signal);
+export function rememberVideoFrame(video: HTMLVideoElement, url: string) {
+  // Only same-origin uploads, one thumbnail per tab. Do not persist signed URLs.
+  if (
+    !/^\/uploads\/[a-z0-9_.%/-]+$/i.test(url) ||
+    !video.videoWidth ||
+    !video.videoHeight
+  )
+    return;
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(320 / video.videoWidth, 240 / video.videoHeight, 1);
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const frame = canvas.toDataURL("image/jpeg", 0.68);
+    sessionStorage.setItem(VIDEO_FRAME_KEY, JSON.stringify({ url, frame }));
+  } catch {
+    /* cross-origin media or storage unavailable */
+  }
 }

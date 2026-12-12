@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  bundledPool,
+  BUNDLED_SOURCE,
   normalizeShuffleInterval,
   type WallpaperPreset,
 } from "../constants/wallpapers";
@@ -10,145 +12,176 @@ import {
   pickRandomFromPool,
   shouldPickOnPoolLoad,
 } from "../utils/wallpaperDisplay";
-import { isAbortError, loadWallpaperAsset } from "../utils/wallpaperLoad";
+import { previewUrl, wallpaperScope } from "../utils/wallpaperLoad";
 
 const POOL_RETRY_DELAYS_MS = [5_000, 15_000, 30_000];
 
-/**
- * 随机壁纸轮播。
- * 从 /api/wallpapers 抽池；下一张解码完成前不替换当前画面。
- * 池为空时保持已显示的壁纸，不宣称仍在轮换。
- */
-export function useWallpaperShuffle(tweaks: Tweaks) {
-  const [poolEmpty, setPoolEmpty] = useState(false);
-  const [shufflePreset, setShufflePreset] = useState<WallpaperPreset | null>(
-    () => {
+// Selection is immediate. Background owns decoding, transitions and cancellation.
+export function useWallpaperShuffle(tweaks: Tweaks, userId?: string) {
+  const shuffleEnabled =
+    tweaks.wallpaperShuffle !== false && tweaks.backgroundMode !== "theme";
+  const interval = normalizeShuffleInterval(tweaks.wallpaperShuffleInterval);
+  const mediaType = tweaks.wallpaperShuffleMediaType || "";
+  const sourceId =
+    import.meta.env.MODE === "demo"
+      ? BUNDLED_SOURCE
+      : tweaks.wallpaperShuffleSource || "";
+  const scope = wallpaperScope(userId, mediaType, sourceId);
+  const [shufflePreset, setPreset] = useState<WallpaperPreset | null>(() => {
+    try {
+      const raw = localStorage.getItem("navhub_last_wallpaper");
+      if (!raw || JSON.parse(raw)?.scope !== scope) return null;
+      return parseCachedWallpaperPreset(raw);
+    } catch {
+      return null;
+    }
+  });
+  const pool = useRef<WallpaperPreset[]>([]);
+  const current = useRef(shufflePreset);
+  const failed = useRef(new Set<string>());
+  const previousScope = useRef(scope);
+  const pinnedBeforeShuffle = useRef<string | undefined>(undefined);
+  const select = useCallback((next: WallpaperPreset | null) => {
+    if (!next || next.assetUrl === current.current?.assetUrl) return false;
+    current.current = next;
+    setPreset(next);
+    return true;
+  }, []);
+  const nextPreset = useCallback(() => {
+    const candidates = pool.current.filter(
+      (p) => !failed.current.has(p.assetUrl),
+    );
+    return select(pickRandomFromPool(candidates, current.current?.id ?? null));
+  }, [select]);
+  const onReady = useCallback(
+    (url: string) => {
+      if (url !== current.current?.assetUrl) return;
       try {
-        const cached = parseCachedWallpaperPreset(
-          window.localStorage.getItem("navhub_last_wallpaper"),
-        );
-        if (!cached) window.localStorage.removeItem("navhub_last_wallpaper");
-        return cached;
-      } catch {
-        return null;
-      }
-    },
-  );
-
-  useEffect(() => {
-    if (shufflePreset) {
-      try {
-        window.localStorage.setItem(
+        localStorage.setItem(
           "navhub_last_wallpaper",
-          JSON.stringify(shufflePreset),
+          JSON.stringify({ ...current.current, scope }),
         );
       } catch {
         /* quota */
       }
-    }
-  }, [shufflePreset]);
-  const poolRef = useRef<WallpaperPreset[]>([]);
-  const lastIdRef = useRef<string | null>(shufflePreset?.id ?? null);
-  const commitGenRef = useRef(0);
-
-  const shuffleEnabled =
-    tweaks.wallpaperShuffle !== false && tweaks.backgroundMode !== "theme";
-  const shuffleIntervalSec = normalizeShuffleInterval(
-    tweaks.wallpaperShuffleInterval,
+    },
+    [scope],
+  );
+  const onFailed = useCallback(
+    (url: string) => {
+      if (url !== current.current?.assetUrl) return false;
+      failed.current.add(url);
+      // Bound fallback work during an outage.
+      return failed.current.size <= 3 && nextPreset();
+    },
+    [nextPreset],
   );
 
-  const mediaType =
-    (tweaks.wallpaperShuffleMediaType as "" | "image" | "video") || "";
-  const sourceId = tweaks.wallpaperShuffleSource || "";
-
-  const commitWhenReady = useCallback(async (next: WallpaperPreset | null) => {
-    if (!next) return false;
-    const gen = ++commitGenRef.current;
-    try {
-      await loadWallpaperAsset(next.assetUrl, next.mediaType);
-      if (gen !== commitGenRef.current) return false;
-      lastIdRef.current = next.id;
-      setShufflePreset(next);
-      return true;
-    } catch (e) {
-      if (isAbortError(e)) return false;
-      return false;
-    }
-  }, []);
-
   useEffect(() => {
-    if (!shuffleEnabled) return;
+    if (!shuffleEnabled) {
+      pinnedBeforeShuffle.current = tweaks.wallpaperUrl;
+      return;
+    }
+    const pinnedUrl = pinnedBeforeShuffle.current;
+    pinnedBeforeShuffle.current = undefined;
     let alive = true;
     let retryTimer: number | undefined;
-    let retryIndex = 0;
-
-    const loadPool = () => {
+    let retries = 0;
+    const changed = previousScope.current !== scope;
+    previousScope.current = scope;
+    pool.current = [];
+    failed.current.clear();
+    const params = {
+      limit: 100,
+      mediaType: mediaType || undefined,
+      sourceId: sourceId || undefined,
+    };
+    const load = () => {
       api
-        .wallpapers({
-          limit: 100,
-          mediaType: mediaType || undefined,
-          sourceId: sourceId || undefined,
-        })
+        .wallpapers(params)
         .then((resp) => {
           if (!alive) return;
-          const pool = resp.items.map(remoteToPreset);
-          poolRef.current = pool;
-          setPoolEmpty(pool.length === 0);
-          if (shouldPickOnPoolLoad(!!lastIdRef.current, pool.length)) {
-            void commitWhenReady(pickRandomFromPool(pool, lastIdRef.current));
+          pool.current = resp.items.map(remoteToPreset);
+          const cached = current.current;
+          if (
+            shouldPickOnPoolLoad(
+              !!cached && !changed && !failed.current.has(cached.assetUrl),
+              pool.current.length,
+            )
+          ) {
+            nextPreset();
+          } else if (cached) {
+            const fresh = pool.current.find((p) => p.id === cached.id);
+            if (
+              fresh &&
+              (fresh.assetUrl !== cached.assetUrl ||
+                fresh.posterUrl !== cached.posterUrl)
+            ) {
+              current.current = fresh;
+              setPreset(fresh);
+            }
+          }
+          // Include older images without holding up the first selection.
+          if (resp.total > 100) {
+            const offset =
+              100 *
+              (1 +
+                Math.floor(Math.random() * (Math.ceil(resp.total / 100) - 1)));
+            void api
+              .wallpapers({ ...params, offset })
+              .then((more) => {
+                if (alive) pool.current.push(...more.items.map(remoteToPreset));
+              })
+              .catch(() => {});
           }
         })
         .catch(() => {
           if (!alive) return;
-          poolRef.current = [];
-          setPoolEmpty(true);
-          const delay = POOL_RETRY_DELAYS_MS[retryIndex++];
-          if (delay !== undefined)
-            retryTimer = window.setTimeout(loadPool, delay);
+          const delay = POOL_RETRY_DELAYS_MS[retries++];
+          if (delay !== undefined) retryTimer = window.setTimeout(load, delay);
         });
     };
-
-    loadPool();
+    if (sourceId === BUNDLED_SOURCE) {
+      pool.current = bundledPool(mediaType);
+      const previous = current.current;
+      // Entering shuffle from a pinned wallpaper should change the picture
+      // even on the first click or when the cached selection is the same.
+      if (pinnedUrl && (!previous || previous.assetUrl === pinnedUrl)) {
+        const pinned = pool.current.find((p) => p.assetUrl === pinnedUrl);
+        select(pickRandomFromPool(pool.current, pinned?.id ?? null));
+      } else if (
+        changed ||
+        !pool.current.some((p) => p.assetUrl === previous?.assetUrl)
+      )
+        nextPreset();
+    } else load();
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      failed.current.clear();
+      nextPreset();
+    }, interval * 1000);
     return () => {
       alive = false;
-      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+      clearTimeout(retryTimer);
+      clearInterval(timer);
     };
-  }, [shuffleEnabled, mediaType, sourceId, commitWhenReady]);
-
-  useEffect(() => {
-    if (!shuffleEnabled) return;
-    let alive = true;
-    let inFlight = false;
-    const tick = () => {
-      if (!alive || inFlight) return;
-      const next = pickRandomFromPool(poolRef.current, lastIdRef.current);
-      if (!next) return;
-      inFlight = true;
-      void commitWhenReady(next).finally(() => {
-        inFlight = false;
-      });
-    };
-    const timer = window.setInterval(tick, shuffleIntervalSec * 1000);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-    };
-  }, [shuffleEnabled, shuffleIntervalSec, commitWhenReady]);
-
-  const shuffleActive = shuffleEnabled && !!shufflePreset;
-
-  const nextPreset = useCallback(async () => {
-    const next = pickRandomFromPool(poolRef.current, lastIdRef.current);
-    if (!next) return false;
-    return commitWhenReady(next);
-  }, [commitWhenReady]);
-
+  }, [
+    shuffleEnabled,
+    scope,
+    mediaType,
+    sourceId,
+    interval,
+    nextPreset,
+    select,
+    tweaks.wallpaperUrl,
+  ]);
   return {
     shufflePreset,
     shuffleEnabled,
-    shuffleActive,
+    shuffleActive: shuffleEnabled && !!shufflePreset,
     nextPreset,
-    poolEmpty,
+    onReady,
+    onFailed,
   };
 }
 
@@ -164,6 +197,11 @@ function remoteToPreset(w: RemoteWallpaperItem): WallpaperPreset {
     mediaType: w.mediaType,
     assetUrl: w.url,
     thumbUrl: w.thumbnailUrl ?? w.url,
-    posterUrl: w.thumbnailUrl ?? undefined,
+    posterUrl: previewUrl(
+      "remote-" + w.id,
+      w.url,
+      w.thumbnailUrl ?? undefined,
+      w.mediaType,
+    ),
   };
 }

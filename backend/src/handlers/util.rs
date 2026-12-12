@@ -294,7 +294,7 @@ pub fn verify_sha256(bytes: &[u8], expected_hex: &str) -> bool {
 mod tests {
     use super::*;
     use crate::models::Role;
-    use chrono::Utc;
+    use time::OffsetDateTime;
 
     fn session(id: Uuid, role: Role) -> SessionUser {
         SessionUser {
@@ -322,8 +322,8 @@ mod tests {
             push_target_user_id: target_user,
             push_allow_edit: allow_edit,
             sort_order: 0,
-            created_at: Utc::now(),
-            updated_at: Utc::now(),
+            created_at: OffsetDateTime::now_utc(),
+            updated_at: OffsetDateTime::now_utc(),
             owner_name: None,
         }
     }
@@ -340,8 +340,8 @@ mod tests {
             push_target_user_id: None,
             push_allow_edit: false,
             sort_order: 0,
-            created_at: Utc::now(),
-            updated_at: Utc::now(),
+            created_at: OffsetDateTime::now_utc(),
+            updated_at: OffsetDateTime::now_utc(),
             owner_name: None,
         }
     }

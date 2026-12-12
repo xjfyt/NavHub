@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useCallback,
-  type FormEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   GroupView,
   IconFontSize,
@@ -14,21 +7,19 @@ import {
   IconSize,
   IconTextAlign,
   IconView,
-  LibraryIconView,
 } from "../types";
 import { Icon } from "./Icon";
-import { Modal } from "./Modal";
+import { Modal, ModalClose } from "./Modal";
 import { api } from "../api";
 import { toast } from "sonner";
 import { friendlyUiError } from "../widgets/widgetErrors";
 import {
   buildBuiltinIconUrl,
   inferNameFromUrl,
-  mergeFaviconCandidates,
   normalizeSiteUrl,
   parseBuiltinIconUrl,
-  pickPreferredFavicon,
 } from "../utils/iconSources";
+import { useSiteIcons } from "../hooks/useSiteIcons";
 import { stripExt, toBuiltinIconName } from "./add-icon-modal/helpers";
 import { PreviewPanel } from "./add-icon-modal/PreviewPanel";
 import { SourceSelector } from "./add-icon-modal/SourceSelector";
@@ -51,12 +42,14 @@ export function AddIconModal({
   onClose,
   onSave,
   initialIcon,
+  folderItem = false,
 }: {
   groups: GroupView[];
   defaultGroupId: string;
   onClose: () => void;
   onSave: (body: AddIconPayload) => void | Promise<void>;
   initialIcon?: IconView;
+  folderItem?: boolean;
 }) {
   const editableGroups = useMemo(
     () => groups.filter((g) => !g.readOnly),
@@ -72,6 +65,12 @@ export function AddIconModal({
     if (!initialIcon) return "url";
     if (initialIcon.letter) return "letter";
     if (parseBuiltinIconUrl(initialIcon.imageUrl)) return "builtin";
+    if (
+      normalizeSiteUrl(initialIcon.url || "") &&
+      (initialIcon.imageUrl?.startsWith("/brands/") ||
+        initialIcon.imageUrl?.startsWith("/api/favicon?"))
+    )
+      return "url";
     if (initialIcon.imageUrl) return "upload";
     return "url";
   };
@@ -100,13 +99,6 @@ export function AddIconModal({
   const [librarySelectedUrl, setLibrarySelectedUrl] = useState<string | null>(
     sourceMode === "library" ? initialIcon?.imageUrl || null : null,
   );
-  const [libraries, setLibraries] = useState<any[]>([]);
-  const [libraryIcons, setLibraryIcons] = useState<LibraryIconView[]>([]);
-  const [activeLibraryId, setActiveLibraryId] =
-    useState<string>("user_uploads");
-  const [librariesLoaded, setLibrariesLoaded] = useState(false);
-  const [fetchingLibs, setFetchingLibs] = useState(false);
-
   const [imageStyle, setImageStyle] = useState<IconImageStyle>(
     initialIcon?.imageStyle || "plain",
   );
@@ -119,145 +111,23 @@ export function AddIconModal({
   const [textAlign, setTextAlign] = useState<IconTextAlign>(
     initialIcon?.textAlign || "center",
   );
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+  const firstInput = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
-
-  const [autoImageUrls, setAutoImageUrls] = useState<
-    { url: string; source: string }[]
-  >([]);
-  const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(
-    new Set(),
-  );
-  const [selectedAutoImageUrl, setSelectedAutoImageUrl] = useState<
-    string | null
-  >(null);
-  const [isSearchingUrl, setIsSearchingUrl] = useState(false);
-  const [searchNote, setSearchNote] = useState<string | null>(null);
-
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  const loadLibraryIcons = useCallback((id: string, search: string) => {
-    if (id === "user_uploads") {
-      api.admin
-        .getUserUploads(search)
-        .then(setLibraryIcons)
-        .catch(console.error);
-    } else {
-      api.admin
-        .remoteIconAssets({
-          sourceId: id,
-          limit: 1000,
-          search: search || undefined,
-        })
-        .then((res) => {
-          setLibraryIcons(
-            res.items.map((r) => ({
-              id: r.id,
-              libraryId: r.sourceId,
-              name: r.title || "icon",
-              url: r.storageKey ? `/uploads/${r.storageKey}` : r.originalUrl,
-              sha256: "",
-              uploaderId: null,
-              uploaderName: null,
-              size: 0,
-              contentType: "image/svg+xml",
-              createdAt: r.fetchedAt,
-              updatedAt: r.fetchedAt,
-            })),
-          );
-        })
-        .catch(console.error);
-    }
+    firstInput.current?.focus();
   }, []);
 
-  useEffect(() => {
-    if (sourceMode === "library" && !librariesLoaded && !fetchingLibs) {
-      setFetchingLibs(true);
-      api.admin
-        .iconAssetSources()
-        .then((res) => {
-          setLibraries(res);
-          setLibrariesLoaded(true);
-          setFetchingLibs(false);
-          loadLibraryIcons(activeLibraryId, debouncedSearchQuery);
-        })
-        .catch(() => setFetchingLibs(false));
-    }
-  }, [
-    sourceMode,
-    librariesLoaded,
-    fetchingLibs,
-    activeLibraryId,
-    loadLibraryIcons,
-    debouncedSearchQuery,
-  ]);
-
-  useEffect(() => {
-    if (sourceMode === "library" && librariesLoaded) {
-      loadLibraryIcons(activeLibraryId, debouncedSearchQuery);
-    }
-  }, [
-    debouncedSearchQuery,
-    activeLibraryId,
-    sourceMode,
-    librariesLoaded,
-    loadLibraryIcons,
-  ]);
-
-  const handleLibClick = (id: string) => {
-    if (id === activeLibraryId) return;
-    setActiveLibraryId(id);
-    loadLibraryIcons(id, debouncedSearchQuery);
-  };
-
   const normalizedUrl = normalizeSiteUrl(url);
-  const inferredName = inferNameFromUrl(url);
-
-  useEffect(() => {
-    if (!normalizedUrl || sourceMode !== "url") return;
-    setIsSearchingUrl(true);
-    setSearchNote(null);
-    let isCancelled = false;
-    api
-      .faviconSearch(normalizedUrl)
-      .then((res) => {
-        if (isCancelled) return;
-        const merged = mergeFaviconCandidates(res);
-        setAutoImageUrls(merged);
-        setFailedImageUrls(new Set());
-        setSelectedAutoImageUrl(pickPreferredFavicon(merged));
-        setSearchNote(
-          merged.length > 0
-            ? `找到 ${merged.length} 个站点图标，点击选择。`
-            : "没有找到站点图标。可以改用上传、内置库，或在左侧填写回退字符。",
-        );
-      })
-      .catch((e: unknown) => {
-        if (isCancelled) return;
-        setAutoImageUrls([]);
-        setFailedImageUrls(new Set());
-        setSelectedAutoImageUrl(null);
-        const msg = e instanceof Error ? e.message : "";
-        setSearchNote(
-          /private/i.test(msg)
-            ? "服务器拒绝抓取内网地址。请在配置中允许内网图标，或改用上传。"
-            : "站点图标检索失败。可以改用上传、内置库，或在左侧填写回退字符。",
-        );
-      })
-      .finally(() => {
-        if (!isCancelled) setIsSearchingUrl(false);
-      });
-    return () => {
-      isCancelled = true;
-    };
-  }, [normalizedUrl, sourceMode]);
-  const effectiveName = name.trim() || inferredName;
+  const siteIcons = useSiteIcons(
+    url,
+    sourceMode === "url",
+    initialIcon?.url,
+    initialIcon?.imageUrl,
+  );
+  const inferredName = siteIcons.brandName || inferNameFromUrl(url);
+  const effectiveName = nameTouched
+    ? name.trim() || inferredName
+    : inferredName;
   const effectiveImageUrl =
     sourceMode === "upload"
       ? uploadedImageUrl
@@ -266,13 +136,8 @@ export function AddIconModal({
         : sourceMode === "library"
           ? librarySelectedUrl
           : sourceMode === "url"
-            ? selectedAutoImageUrl
+            ? siteIcons.selected
             : null;
-
-  useEffect(() => {
-    if (nameTouched) return;
-    setName(inferredName);
-  }, [inferredName, nameTouched]);
 
   const preview: IconView = {
     id: "__preview__",
@@ -299,7 +164,9 @@ export function AddIconModal({
     readOnly: false,
   };
 
+  const invalidUrl = url.trim() && !normalizedUrl && url !== initialIcon?.url;
   const canSave =
+    !invalidUrl &&
     effectiveName.trim().length > 0 &&
     !!groupId &&
     !uploading &&
@@ -310,7 +177,8 @@ export function AddIconModal({
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
     if (!canSave) {
-      if (!effectiveName.trim()) toast.error("请填写名称");
+      if (invalidUrl) toast.error("请输入有效的 HTTP 或 HTTPS 链接");
+      else if (!effectiveName.trim()) toast.error("请填写名称");
       else if (!groupId) toast.error("请选择分类");
       else if (uploading) toast.error("图标还在上传，请稍候");
       else if (sourceMode === "upload" && !uploadedImageUrl)
@@ -322,16 +190,19 @@ export function AddIconModal({
     }
     setSaving(true);
     try {
+      const imageUrl =
+        effectiveImageUrl ||
+        (!letter.trim() && sourceMode === "url" ? siteIcons.pendingUrl : null);
       await onSave({
         groupId,
         name: effectiveName.trim(),
         url: normalizedUrl || url.trim() || null,
         sub: sub.trim() || null,
         size,
-        letter: effectiveImageUrl ? null : letter.trim() || null,
+        letter: imageUrl ? null : letter.trim() || null,
         color,
         iframePreview,
-        imageUrl: effectiveImageUrl,
+        imageUrl,
         imageStyle,
         imageRadius,
         fontSize,
@@ -351,7 +222,8 @@ export function AddIconModal({
     try {
       const uploaded = await api.upload(file);
       setUploadedImageUrl(uploaded.url);
-      if (!nameTouched && !name.trim()) {
+      if (!nameTouched && !effectiveName) {
+        setNameTouched(true);
         setName(stripExt(file.name));
       }
     } catch (err) {
@@ -376,10 +248,10 @@ export function AddIconModal({
             {initialIcon ? "编辑图标" : "添加图标"}
           </span>
         </div>
-        <button
+        <ModalClose
           type="button"
           className="modal-close"
-          onClick={onClose}
+
           aria-label="关闭"
           style={{
             background: "transparent",
@@ -389,7 +261,7 @@ export function AddIconModal({
           }}
         >
           <Icon name="close" size={20} />
-        </button>
+        </ModalClose>
       </div>
 
       <form onSubmit={submit} style={{ display: "contents" }}>
@@ -408,7 +280,7 @@ export function AddIconModal({
           <PreviewPanel
             preview={preview}
             size={size}
-            onSizeChange={setSize}
+            onSizeChange={folderItem ? undefined : setSize}
             color={color}
             onColorChange={setColor}
             letter={letter}
@@ -430,8 +302,8 @@ export function AddIconModal({
                 <input
                   id="ai-name"
                   aria-label="名称"
-                  autoFocus
-                  value={name}
+                  ref={initialIcon ? firstInput : undefined}
+                  value={nameTouched ? name : inferredName}
                   onChange={(e) => {
                     setNameTouched(true);
                     setName(e.target.value);
@@ -445,21 +317,27 @@ export function AddIconModal({
               <label htmlFor="ai-url">链接</label>
               <input
                 id="ai-url"
+                ref={initialIcon ? undefined : firstInput}
+                autoCapitalize="none"
+                spellCheck={false}
+                inputMode="url"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://..."
+                placeholder="github.com"
               />
             </div>
 
-            <div className="field" style={{ marginBottom: 0 }}>
-              <label htmlFor="ai-sub">副标题</label>
-              <input
-                id="ai-sub"
-                value={sub}
-                onChange={(e) => setSub(e.target.value)}
-                placeholder="显示在大图模式下方 (选填)"
-              />
-            </div>
+            {!folderItem && (
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor="ai-sub">副标题</label>
+                <input
+                  id="ai-sub"
+                  value={sub}
+                  onChange={(e) => setSub(e.target.value)}
+                  placeholder="显示在大图模式下方 (选填)"
+                />
+              </div>
+            )}
 
             <div
               className="field"
@@ -473,20 +351,7 @@ export function AddIconModal({
                 onSourceModeChange={setSourceMode}
               />
 
-              {sourceMode === "url" && (
-                <UrlSourcePanel
-                  normalizedUrl={normalizedUrl}
-                  isSearchingUrl={isSearchingUrl}
-                  searchNote={searchNote}
-                  autoImageUrls={autoImageUrls}
-                  failedImageUrls={failedImageUrls}
-                  selectedAutoImageUrl={selectedAutoImageUrl}
-                  onSelectAutoImageUrl={setSelectedAutoImageUrl}
-                  onImageError={(failedUrl) =>
-                    setFailedImageUrls((prev) => new Set(prev).add(failedUrl))
-                  }
-                />
-              )}
+              {sourceMode === "url" && <UrlSourcePanel {...siteIcons.panel} />}
 
               {sourceMode === "upload" && (
                 <UploadSourcePanel
@@ -509,18 +374,13 @@ export function AddIconModal({
 
               {sourceMode === "library" && (
                 <LibrarySourcePanel
-                  libraries={libraries}
-                  activeLibraryId={activeLibraryId}
-                  onLibClick={handleLibClick}
-                  searchQuery={searchQuery}
-                  onSearchQueryChange={setSearchQuery}
-                  libraryIcons={libraryIcons}
                   librarySelectedUrl={librarySelectedUrl}
                   onSelectLibraryIcon={setLibrarySelectedUrl}
                 />
               )}
 
               <AppearancePicker
+                folderItem={folderItem}
                 showImageOptions={sourceMode !== "letter"}
                 imageStyle={imageStyle}
                 onImageStyleChange={setImageStyle}
@@ -533,69 +393,79 @@ export function AddIconModal({
               />
             </div>
 
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                cursor: "pointer",
-                marginTop: "auto",
-                fontSize: 13,
-                color: "var(--text-soft)",
-                paddingBottom: 4,
-              }}
-              onClick={() => setIframePreview((v) => !v)}
-            >
-              <div className={"switch " + (iframePreview ? "on" : "")} />
-              内嵌弹窗打开
-            </label>
+            {!folderItem && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={iframePreview}
+                style={{
+                  display: "flex",
+                  background: "none",
+                  border: 0,
+                  alignItems: "center",
+                  gap: 8,
+                  cursor: "pointer",
+                  marginTop: "auto",
+                  fontSize: 13,
+                  color: "var(--text-soft)",
+                  paddingBottom: 4,
+                }}
+                onClick={() => setIframePreview((v) => !v)}
+              >
+                <span className={"switch " + (iframePreview ? "on" : "")} />
+                内嵌弹窗打开
+              </button>
+            )}
           </div>
         </div>
 
         <div className="wcc-foot" style={{ marginTop: "auto" }}>
-          <div className="wcc-dest">
-            <span>添加至</span>
-            <div
-              className="wcc-dest-select glass"
-              style={{
-                padding: "6px 12px",
-                borderRadius: "8px",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                cursor: "pointer",
-                border: "1px solid var(--glass-border-soft)",
-              }}
-            >
-              <Icon name="folder" size={14} color="var(--text-soft)" />
-              <select
-                value={groupId}
-                onChange={(e) => setGroupId(e.target.value)}
+          {!folderItem && (
+            <div className="wcc-dest">
+              <span>添加至</span>
+              <div
+                className="wcc-dest-select glass"
                 style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "var(--text)",
-                  outline: "none",
-                  appearance: "none",
-                  paddingRight: "8px",
-                  fontWeight: 500,
-                  fontSize: "13px",
+                  padding: "6px 12px",
+                  borderRadius: "8px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  cursor: "pointer",
+                  border: "1px solid var(--glass-border-soft)",
                 }}
               >
-                {editableGroups.map((g) => (
-                  <option key={g.id} value={g.id} style={{ color: "black" }}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-              <Icon name="chevron-down" size={12} color="var(--text-soft)" />
+                <Icon name="folder" size={14} color="var(--text-soft)" />
+                <select
+                  value={groupId}
+                  onChange={(e) => setGroupId(e.target.value)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: "var(--text)",
+                    outline: "none",
+                    appearance: "none",
+                    paddingRight: "8px",
+                    fontWeight: 500,
+                    fontSize: "13px",
+                  }}
+                >
+                  {editableGroups.map((g) => (
+                    <option key={g.id} value={g.id} style={{ color: "black" }}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="chevron-down" size={12} color="var(--text-soft)" />
+              </div>
             </div>
-          </div>
-          <button type="button" className="wcc-btn-cancel" onClick={onClose}>
+          )}
+          <ModalClose type="button" className="wcc-btn-cancel">
             取消
-          </button>
+          </ModalClose>
           <button
             type="submit"
+            disabled={saving}
             className={"wcc-btn-add" + (canSave && !saving ? "" : " disabled")}
             style={{ minWidth: 96, minHeight: 36 }}
           >

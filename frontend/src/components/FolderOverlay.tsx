@@ -1,70 +1,61 @@
+import { RecordDockVisit } from "../utils/dockActivity";
 import React, { useEffect, useState } from "react";
-import { IconView } from "../types";
+import { FolderItemView, IconView } from "../types";
 import { DEFAULT_ICON_COLORS } from "../constants/design";
 import { Icon } from "./Icon";
+import { SiteImage } from "./SiteImage";
 import { parseBuiltinIconUrl, safeHttpUrl } from "../utils/iconSources";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { useDraggable } from "@dnd-kit/core";
+import { useGridMotion } from "../hooks/useGridMotion";
+import type { UseNavDndResult } from "../hooks/useNavDnd";
 
 export const FolderOverlay = ({
   folder,
   onClose,
-  onExtract,
+  dnd,
   onRename,
-  onReorder,
   onItemContext,
 }: {
   folder: IconView;
   onClose: () => void;
-  onExtract?: (itemId: string) => void;
+  dnd: UseNavDndResult;
   onRename?: (newName: string) => void;
-  onReorder?: (order: string[]) => void;
-  onItemContext?: (
-    e: React.MouseEvent,
-    item: import("../types").FolderItemView,
-  ) => void;
+  onItemContext?: (e: React.MouseEvent, item: FolderItemView) => void;
 }) => {
   const [anim, setAnim] = useState(false);
-  const outTimerRef = React.useRef<number | null>(null);
-  const swapLockRef = React.useRef<number>(0);
-  const lastSwapSourceRef = React.useRef<string | null>(null);
-  const lastSwapTargetRef = React.useRef<string | null>(null);
-  const [gridRef] = useAutoAnimate<HTMLDivElement>({
-    duration: 250,
-    easing: "ease-in-out",
-  });
-
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [localItems, setLocalItems] = useState(folder.folderItems || []);
   const [editingName, setEditingName] = useState(false);
   const [nameValue, setNameValue] = useState(folder.name || "");
-  const initialOrderRef = React.useRef<string>(
-    (folder.folderItems || []).map((i) => i.id).join(","),
+  const gridRef = useGridMotion(
+    dnd.folderGrid,
+    dnd.folderItems,
+    folder.id,
+    dnd.activeId,
   );
+  const closeTimer = React.useRef<number | undefined>(undefined);
+  const nameInput = React.useRef<HTMLInputElement>(null);
+  const dialog = React.useRef<HTMLDivElement>(null);
+
+  React.useLayoutEffect(() => {
+    if (editingName) nameInput.current?.select();
+    else if (!dnd.isDragging) dialog.current?.focus({ preventScroll: true });
+  }, [editingName, dnd.isDragging]);
 
   useEffect(() => {
-    setLocalItems(folder.folderItems || []);
-    initialOrderRef.current = (folder.folderItems || [])
-      .map((i) => i.id)
-      .join(",");
-  }, [folder.folderItems]);
-
-  useEffect(() => {
-    requestAnimationFrame(() => setAnim(true));
+    const frame = requestAnimationFrame(() => setAnim(true));
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(closeTimer.current);
+    };
   }, []);
 
   const close = () => {
+    if (dnd.isDragging) return;
     setAnim(false);
-    setTimeout(onClose, 250);
+    clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(onClose, 190);
   };
 
-  const clearOutTimer = () => {
-    if (outTimerRef.current) {
-      window.clearTimeout(outTimerRef.current);
-      outTimerRef.current = null;
-    }
-  };
-
-  const renderGlyph = (item: any) => {
+  const renderGlyph = (item: FolderItemView) => {
     const builtin = parseBuiltinIconUrl(item.imageUrl);
     const plain = !!item.imageUrl && (item.imageStyle || "plain") === "plain";
     const shapeClass =
@@ -80,13 +71,12 @@ export const FolderOverlay = ({
     }
     if (item.imageUrl) {
       return (
-        <img
+        <SiteImage
+          key={item.imageUrl}
+          item={item}
           className={
             "tile-image " + shapeClass + (plain ? " plain" : " framed")
           }
-          src={item.imageUrl}
-          draggable={false}
-          alt={item.name || ""}
         />
       );
     }
@@ -96,30 +86,24 @@ export const FolderOverlay = ({
   return (
     <div
       className={"folder-overlay " + (anim ? "open" : "")}
-      onClick={close}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-      onDragOver={(e) => {
-        e.preventDefault();
-        if (!outTimerRef.current) {
-          outTimerRef.current = window.setTimeout(() => {
-            close();
-          }, 200);
-        }
-      }}
-      onDragLeave={clearOutTimer}
-      onDrop={(e) => {
-        clearOutTimer();
-        const id = e.dataTransfer.getData("application/x-folder-item");
-        if (id && onExtract) {
-          onExtract(id);
+      data-dragging={dnd.isDragging || undefined}
+      ref={dialog}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={folder.name || "文件夹"}
+      onKeyDownCapture={(e) => {
+        if (
+          e.key === "Escape" &&
+          !editingName &&
+          !dnd.isDragging &&
+          !e.nativeEvent.isComposing
+        )
           close();
-        }
       }}
       style={{
         position: "fixed",
+        pointerEvents: dnd.isDragging ? "none" : undefined,
         inset: 0,
         zIndex: 99999,
         background: "rgba(0,0,0,0.4)",
@@ -132,16 +116,25 @@ export const FolderOverlay = ({
         transition: "opacity 250ms ease",
       }}
     >
+      <button
+        aria-label="关闭文件夹"
+        type="button"
+        disabled={dnd.isDragging}
+        onClick={close}
+        onContextMenu={(e) => e.preventDefault()}
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: "transparent",
+          border: "none",
+        }}
+      />
       <div
         className="folder-overlay-content"
-        onClick={(e) => e.stopPropagation()}
-        onDrop={(e) => e.stopPropagation()}
-        onDragOver={(e) => {
-          e.preventDefault();
-          clearOutTimer(); // cancel closing if dragged back in
-        }}
         style={{
+          position: "relative",
           width: "min(90vw, 420px)",
+          pointerEvents: "auto",
           background: "var(--glass-bg-strong)",
           backdropFilter: "blur(20px) saturate(150%)",
           borderRadius: "32px",
@@ -169,7 +162,7 @@ export const FolderOverlay = ({
         >
           {editingName ? (
             <input
-              autoFocus
+              ref={nameInput}
               value={nameValue}
               onChange={(e) => setNameValue(e.target.value)}
               onBlur={() => {
@@ -178,6 +171,7 @@ export const FolderOverlay = ({
                   onRename(nameValue.trim());
               }}
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
                 if (e.key === "Enter") {
                   setEditingName(false);
                   if (onRename && nameValue.trim() !== folder.name)
@@ -206,7 +200,9 @@ export const FolderOverlay = ({
             />
           ) : (
             <>
-              <span
+              <button
+                type="button"
+                disabled={!onRename}
                 onClick={(e) => {
                   if (onRename) {
                     e.stopPropagation();
@@ -214,11 +210,18 @@ export const FolderOverlay = ({
                     setEditingName(true);
                   }
                 }}
-                style={{ cursor: onRename ? "pointer" : "default" }}
+                style={{
+                  cursor: onRename ? "pointer" : "default",
+                  font: "inherit",
+                  color: "inherit",
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                }}
                 title={onRename ? "重命名" : undefined}
               >
                 {folder.name || "文件夹"}
-              </span>
+              </button>
               {onRename && (
                 <button
                   type="button"
@@ -251,11 +254,15 @@ export const FolderOverlay = ({
           ref={gridRef}
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            gridAutoRows: "94px",
+            overflowY: "auto",
+            overscrollBehavior: "contain",
+            maxHeight: "min(60vh, 540px)",
             gap: "20px",
           }}
         >
-          {localItems.map((it) => {
+          {dnd.folderItems.map((it) => {
             const c =
               DEFAULT_ICON_COLORS[it.color % DEFAULT_ICON_COLORS.length] ||
               DEFAULT_ICON_COLORS[0];
@@ -265,112 +272,19 @@ export const FolderOverlay = ({
               it.imageRadius === "square" ? "radius-square" : "radius-rounded";
 
             return (
-              <div
+              <FolderCell
                 key={it.id}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: "8px",
-                  cursor: "pointer",
-                }}
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.effectAllowed = "move";
-                  e.dataTransfer.setData("application/x-folder-item", it.id);
-                  e.dataTransfer.setData(
-                    "application/x-navhub-item",
-                    JSON.stringify({
-                      id: it.id,
-                      type: "folder-item",
-                      folderId: folder.id,
-                      groupId: folder.groupId,
-                    }),
-                  );
-
-                  // Clone the icon container to body to avoid capturing the blurred background from the parent overlay
-                  const currentElement = e.currentTarget as HTMLElement;
-                  const clone = currentElement.cloneNode(true) as HTMLElement;
-                  clone.style.position = "absolute";
-                  clone.style.top = "-9999px";
-                  clone.style.left = "-9999px";
-                  clone.classList.remove("dragging");
-                  document.body.appendChild(clone);
-
-                  e.dataTransfer.setDragImage(
-                    clone,
-                    currentElement.offsetWidth / 2,
-                    currentElement.offsetHeight / 2,
-                  );
-
-                  setTimeout(() => document.body.removeChild(clone), 0);
-
-                  setDragId(it.id);
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  clearOutTimer();
-                  if (it.id === dragId) return;
-                  if (
-                    Date.now() < swapLockRef.current &&
-                    lastSwapSourceRef.current === dragId &&
-                    lastSwapTargetRef.current === it.id
-                  )
-                    return;
-
-                  const tId = it.id;
-                  const aId = dragId;
-                  if (aId && aId !== tId) {
-                    const n = [...localItems];
-                    const fIdx = n.findIndex((x) => x.id === aId);
-                    const tIdx = n.findIndex((x) => x.id === tId);
-                    if (fIdx >= 0 && tIdx >= 0 && fIdx !== tIdx) {
-                      const [m] = n.splice(fIdx, 1);
-                      n.splice(tIdx, 0, m);
-                      setLocalItems(n);
-                      lastSwapSourceRef.current = aId;
-                      lastSwapTargetRef.current = tId;
-                      swapLockRef.current = Date.now() + 350;
-                    }
-                  }
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  clearOutTimer();
-                  setDragId(null);
-                  // Persist the new order if it actually changed
-                  const nextOrder = localItems.map((i) => i.id).join(",");
-                  if (onReorder && nextOrder !== initialOrderRef.current) {
-                    onReorder(localItems.map((i) => i.id));
-                    initialOrderRef.current = nextOrder;
-                  }
-                }}
-                onDragEnd={() => {
-                  setDragId(null);
-                  const nextOrder = localItems.map((i) => i.id).join(",");
-                  if (onReorder && nextOrder !== initialOrderRef.current) {
-                    onReorder(localItems.map((i) => i.id));
-                    initialOrderRef.current = nextOrder;
-                  }
-                }}
-                onClick={() => {
-                  const safe = safeHttpUrl(it.url);
-                  if (safe) window.open(safe, "_blank", "noopener,noreferrer");
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onItemContext?.(e, it);
-                }}
+                item={it}
+                disabled={!onRename || folder.readOnly}
+                placeholder={
+                  it.id === dnd.activeId &&
+                  !folder.folderItems.some((child) => child.id === it.id)
+                }
+                onItemContext={onItemContext}
               >
                 <div
                   className={
-                    "fi-icon " +
-                    shapeClass +
-                    (plain ? " has-plain-image" : "") +
-                    (dragId === it.id ? " dragging" : "")
+                    "fi-icon " + shapeClass + (plain ? " has-plain-image" : "")
                   }
                   style={{
                     background: plain ? "transparent" : c.bg,
@@ -383,8 +297,6 @@ export const FolderOverlay = ({
                     fontWeight: 600,
                     color: "#fff",
                     boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                    opacity: dragId === it.id ? 0.01 : 1,
-                    pointerEvents: dragId === it.id ? "none" : "auto",
                   }}
                 >
                   {renderGlyph(it)}
@@ -399,12 +311,11 @@ export const FolderOverlay = ({
                     whiteSpace: "nowrap",
                     maxWidth: "80px",
                     textAlign: "center",
-                    opacity: dragId === it.id ? 0.01 : 1,
                   }}
                 >
                   {it.name}
                 </div>
-              </div>
+              </FolderCell>
             );
           })}
         </div>
@@ -412,3 +323,48 @@ export const FolderOverlay = ({
     </div>
   );
 };
+
+function FolderCell({
+  item,
+  placeholder,
+  disabled,
+  children,
+  onItemContext,
+}: {
+  item: FolderItemView;
+  placeholder: boolean;
+  disabled: boolean;
+  children: React.ReactNode;
+  onItemContext?: (e: React.MouseEvent, item: FolderItemView) => void;
+}) {
+  const recordVisit = React.useContext(RecordDockVisit);
+  // A grid tile hovering in the folder is still registered in the desktop.
+  const { setNodeRef, listeners, isDragging } = useDraggable({
+    id: placeholder ? "preview:" + item.id : item.id,
+    disabled: disabled || placeholder,
+  });
+  return (
+    <button
+      ref={setNodeRef}
+      type="button"
+      className={
+        "folder-motion-cell" + (isDragging || placeholder ? " is-dragging" : "")
+      }
+      {...listeners}
+      onClick={() => {
+        const url = safeHttpUrl(item.url);
+        if (url) {
+          recordVisit(item.id);
+          window.open(url, "_blank", "noopener,noreferrer");
+        }
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onItemContext?.(e, item);
+      }}
+    >
+      {children}
+    </button>
+  );
+}

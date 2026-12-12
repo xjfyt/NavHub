@@ -1,7 +1,7 @@
 // I18N-1: 翻译字典。zh 为「源真相」语言——值即当前线上所有中文文案,
 // 故迁移到 t() 后中文用户看到的内容一字不变。en 为渐进补全的英文翻译。
 //
-// 这是「基础设施 + 代表性切片」:只搬运了登录页、导航空状态、访客横幅、
+// 这是「基础设施 + 代表性切片」:只搬运了登录页、导航空状态、
 // 常用按钮等代表性文案;其余字符串留待后续增量迁移(基础已就绪)。
 //
 // key 命名约定:`域.具体含义`,例如 common.save / login.title / nav.empty.noGroupsTitle。
@@ -36,10 +36,6 @@ export const dictionaries: Dictionaries = {
     "login.err.passwordDisabled": "管理员已关闭密码登录",
     "login.err.badCredentials": "账号或密码错误",
     "login.err.generic": "登录失败",
-
-    // 访客横幅
-    "guest.banner":
-      "你正在以访客身份浏览，登录后可保存图标、组件与个性化设置。",
 
     // 导航空状态
     "nav.empty.noGroupsTitle": "还没有任何分类",
@@ -91,10 +87,6 @@ export const dictionaries: Dictionaries = {
       "Password login is disabled by the administrator.",
     "login.err.badCredentials": "Incorrect username or password.",
     "login.err.generic": "Sign-in failed.",
-
-    // Guest banner
-    "guest.banner":
-      "You're browsing as a guest. Sign in to save icons, widgets and personalization.",
 
     // Nav empty states
     "nav.empty.noGroupsTitle": "No categories yet",

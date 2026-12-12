@@ -1,0 +1,36 @@
+NavHub service project marks
+
+All trademarks and product names belong to their respective owners. These
+marks identify software in a user's service inventory. No endorsement is
+implied. Collection licenses do not grant trademark rights.
+
+All SVG files in this directory are Dashboard Icons assets.
+The only change is LF line endings in open-webui.svg.
+https://github.com/homarr-labs/dashboard-icons/tree/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg
+Copyright (c) 2024 Bjorn Lammers, Meier Lukas, Thomas Camlong and Homarr Labs
+Apache License 2.0. See Apache-2.0.txt.
+
+casdoor.png is the Casdoor website favicon (unmodified).
+https://github.com/casdoor/casdoor-website/blob/5b21431e73e965ba7c336cbb24b060e836a87179/static/img/casdoor.png
+Casdoor website contributors. Apache License 2.0. See Apache-2.0.txt.
+
+rustfs.png is the RustFS website touch icon (unmodified).
+https://rustfs.com/apple-touch-icon.png
+RustFS project mark, copyright RustFS. The project's Apache License 2.0
+does not grant trademark rights.
+
+openresty.webp is the OpenResty website logo (unmodified).
+https://github.com/openresty/openresty.org/blob/fda7e0686256767cd68708e9cb21069958e33c06/v2/images/logo.webp
+This module is licensed under the BSD license.
+
+Copyright (C) 2011-2017 by Yichun "agentzh" Zhang (章亦春) <agentzh@gmail.com>, OpenResty Inc.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  normalizeSiteUrl,
+  siteOrigin,
   mergeFaviconCandidates,
   pickPreferredFavicon,
   safeHttpUrl,
@@ -109,5 +111,59 @@ describe("mergeFaviconCandidates", () => {
     ]);
     expect(merged).toEqual([]);
     expect(pickPreferredFavicon(merged)).toBeNull();
+  });
+});
+
+describe("站点图标自动识别", () => {
+  it("保存完整网址，请求图标只发协议、主机和端口", () => {
+    expect(normalizeSiteUrl(" docs.example.com:8443/a?key=secret#ref ")).toBe(
+      "https://docs.example.com:8443/a?key=secret#ref",
+    );
+    expect(siteOrigin(" docs.example.com:8443/a?key=secret#ref ")).toBe(
+      "https://docs.example.com:8443",
+    );
+    expect(siteOrigin("//www.example.com/home")).toBe(
+      "https://www.example.com",
+    );
+    expect(siteOrigin("http://10.0.0.2:8080/web")).toBe("http://10.0.0.2:8080");
+    expect(siteOrigin("https://[2001:db8::1]:8443/page")).toBe(
+      "https://[2001:db8::1]:8443",
+    );
+  });
+
+  it("不向图标服务发送用户凭据、其他协议或不完整链接", () => {
+    for (const value of [
+      "",
+      "https://",
+      "file:///local",
+      "ftp://example.com",
+      "javascript:alert(1)",
+      "https://user:pw@example.org/",
+    ]) {
+      expect(siteOrigin(value)).toBeNull();
+    }
+  });
+
+  it("保留本地品牌与带有效摘要的代理图标，丢弃占位和无效来源", () => {
+    const asset = "/api/favicon?url=example.com&sz=128&asset=" + "a".repeat(64);
+    const candidates = [
+      { url: "/brands/github.svg", source: "品牌图标" },
+      { url: asset, source: "站点图标" },
+    ];
+    expect(
+      mergeFaviconCandidates([
+        ...candidates,
+        { url: asset, source: "重复" },
+        {
+          url: "/api/favicon?url=example.com&asset=invalid",
+          source: "无效摘要",
+        },
+        { url: "javascript:void(0)", source: "无效来源" },
+      ]),
+    ).toEqual(candidates);
+    expect(pickPreferredFavicon(candidates, asset)).toBe(asset);
+    expect(pickPreferredFavicon(candidates.slice(1), candidates[0].url)).toBe(
+      asset,
+    );
   });
 });

@@ -8,7 +8,7 @@ import type { Tweaks } from "../../types";
 export type TweaksValues = Tweaks | Record<string, never>;
 
 /** 设置某个 tweak 字段（与组件内 `set` 同签名）。 */
-export type SetTweak = (k: string, v: any) => void;
+export type SetTweak = (k: string, v: unknown) => void;
 
 export type DocModalKind = "terms" | "privacy";
 

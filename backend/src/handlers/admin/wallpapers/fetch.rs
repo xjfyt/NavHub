@@ -82,7 +82,8 @@ pub async fn run_fetch(state: &Arc<AppState>, source: &WallpaperSource) -> anyho
         .build()?;
 
     let max_size_bytes: u64 = 100 * 1024 * 1024; // 100 MB limit per file
-    let expires_at = chrono::Utc::now() + chrono::Duration::hours(source.cache_ttl_hours as i64);
+    let expires_at =
+        time::OffsetDateTime::now_utc() + time::Duration::hours(source.cache_ttl_hours as i64);
     let mut stored_count = 0u32;
 
     for item in &scraped {

@@ -1,44 +1,55 @@
 # syntax=docker/dockerfile:1.7
 
 # ── Stage 1: Frontend builder ───────────────────────────────────────────────
-# OPS-6 供应链加固:基础镜像已固定到具体版本标签(非 latest)。如需完全可复现,
-# 进一步固定到不可变摘要:`FROM node:20-alpine@sha256:<digest>`。获取摘要:
-#   docker buildx imagetools inspect node:20-alpine --format '{{.Manifest.Digest}}'
-FROM node:20-alpine AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:26.15.0-alpine AS frontend-builder
 WORKDIR /app/frontend
-COPY frontend/package.json ./
-# 锁文件在 Windows 生成,npm ci/install 沿用它时会触发 npm 跨平台 optionalDependencies
-# 安装缺陷(npm/cli#4828),漏装 linux 的 rollup/esbuild 原生二进制导致 build 失败。
-# 故此处不带锁文件、用 npm install 按本平台(musl)全新解析安装正确原生包——这正是
-# npm 报错信息建议的官方规避方式。版本范围由 package.json 约束。
-RUN npm install --no-audit --no-fund
+COPY frontend/package.json frontend/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY frontend .
 RUN npm run build
 
 # ── Stage 2: Backend builder ────────────────────────────────────────────────
-# OPS-6:版本已固定;如需摘要固定 `rust:1.95.0-bullseye@sha256:<digest>`。
-FROM --platform=$BUILDPLATFORM rust:1.95.0-bullseye AS backend-builder
+FROM --platform=$BUILDPLATFORM rust:1.100.1-bookworm AS backend-builder
+ARG BUILDARCH
 ARG TARGETARCH
-WORKDIR /app
-COPY backend ./backend
-WORKDIR /app/backend
 
-RUN if [ "$TARGETARCH" = "arm64" ]; then \
-        apt-get -o Acquire::Retries=5 update && \
-        apt-get -o Acquire::Retries=5 install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libc6-dev-arm64-cross && \
-        rustup target add aarch64-unknown-linux-gnu; \
+# Cross-compile in either direction for the two release platforms. Native
+# builds (including Apple Silicon Docker Desktop) need no cross toolchain.
+RUN set -eu; \
+    if [ "$BUILDARCH" != "$TARGETARCH" ]; then \
+        case "$TARGETARCH" in \
+            arm64) arch=aarch64 ;; \
+            amd64) arch=x86_64 ;; \
+            *) echo "Unsupported cross target: $TARGETARCH" >&2; exit 1 ;; \
+        esac; \
+        apt-get -o Acquire::Retries=5 update; \
+        apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
+            gcc-${arch}-linux-gnu g++-${arch}-linux-gnu libc6-dev-${TARGETARCH}-cross; \
+        rustup target add ${arch}-unknown-linux-gnu; \
+        echo "$arch" > /tmp/cross-arch; \
     fi
 
+WORKDIR /app/backend
+COPY backend ./
+COPY frontend/src/constants/starterGroups.json /app/frontend/src/constants/starterGroups.json
+# Use the pinned Rust image as-is. The local toolchain file also installs CI-only lints.
+# A cached target can be newer than source files copied from a checkout, or
+# than edits made during a previous build. Invalidate only the application.
 RUN --mount=type=cache,id=cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry \
     --mount=type=cache,id=cargo-target-${TARGETARCH},target=/app/backend/target \
-    if [ "$TARGETARCH" = "arm64" ]; then \
-        export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc && \
-        export CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc && \
-        export CXX_aarch64_unknown_linux_gnu=aarch64-linux-gnu-g++ && \
-        cargo build --release --target aarch64-unknown-linux-gnu && \
-        cp target/aarch64-unknown-linux-gnu/release/navhub /tmp/navhub; \
+    set -eu; \
+    rm rust-toolchain.toml; \
+    touch src/main.rs; \
+    if [ "$BUILDARCH" != "$TARGETARCH" ]; then \
+        arch=$(cat /tmp/cross-arch); \
+        target=${arch}-unknown-linux-gnu; \
+        export "CARGO_TARGET_$(echo "$arch" | tr a-z A-Z)_UNKNOWN_LINUX_GNU_LINKER=${arch}-linux-gnu-gcc"; \
+        export "CC_${arch}_unknown_linux_gnu=${arch}-linux-gnu-gcc"; \
+        export "CXX_${arch}_unknown_linux_gnu=${arch}-linux-gnu-g++"; \
+        cargo build --locked --release --target "$target"; \
+        cp "target/$target/release/navhub" /tmp/navhub; \
     else \
-        cargo build --release && \
+        cargo build --locked --release; \
         cp target/release/navhub /tmp/navhub; \
     fi
 
@@ -75,10 +86,8 @@ RUN chown -R navhub:navhub /app
 USER navhub
 EXPOSE 8088
 ENV NAVHUB_CONFIG="/app/config.toml"
-# `/api/readyz` checks pg + redis liveness so the orchestrator only routes
-# traffic when the dependencies are actually reachable. Port matches
-# config.example.toml's [server].port; override `NAVHUB__SERVER__PORT` and
-# the operator must also override this HEALTHCHECK.
+# Probe the actual process, bypassing HTTP proxies and host-gateway aliases.
+# For a custom container port set NAVHUB__SERVER__PORT at runtime.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD wget -q --spider http://localhost:8088/api/readyz || exit 1
+    CMD wget -q --no-proxy --tries=1 --timeout=4 --spider "http://127.0.0.1:${NAVHUB__SERVER__PORT:-8088}/api/readyz" || exit 1
 CMD ["./navhub"]

@@ -25,8 +25,10 @@ pub struct UserRow {
     pub role: String,
     pub has_password: bool,
     pub casdoor_bound: bool,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-    pub last_seen_at: Option<chrono::DateTime<chrono::Utc>>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: time::OffsetDateTime,
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    pub last_seen_at: Option<time::OffsetDateTime>,
 }
 
 impl From<User> for UserRow {

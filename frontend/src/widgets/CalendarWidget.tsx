@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { localDate, lunarInfo } from "./lifeDates";
 import { Icon } from "../components/Icon";
 import { useWidgetConfig } from "../hooks/useWidgetConfig";
 import {
@@ -8,7 +10,6 @@ import {
   WEEKDAY_NAMES_CN,
   type TodayRef,
 } from "./calendarMath";
-import { widgetTier } from "./widgetTier";
 import type { WidgetProps } from "./types";
 
 interface CalendarConfig {
@@ -43,111 +44,101 @@ function resolveView(
   return { year, month };
 }
 
+function useToday() {
+  const [day, setDay] = useState(todayRef);
+  useEffect(() => {
+    const nextMidnight = new Date(day.year, day.month, day.day + 1);
+    const timer = window.setTimeout(
+      () => setDay(todayRef()),
+      Math.max(0, nextMidnight.getTime() - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [day]);
+  return day;
+}
+
+function calendarView(year: number, month: number, td: TodayRef) {
+  return buildMonthGrid(year, month, td).map((cell) => {
+    const lunar = !cell.out
+      ? lunarInfo(localDate(new Date(year, month, cell.d)))
+      : undefined;
+    return {
+      ...cell,
+      lunar: lunar?.day,
+      holiday:
+        [cell.holiday, lunar?.holiday].filter(Boolean).join(" · ") || null,
+    };
+  });
+}
 export const CalendarWidget = ({ w }: WidgetProps<CalendarConfig> = {}) => {
   const { config, update } = useWidgetConfig<CalendarConfig>(w, DEFAULTS);
-  const td = todayRef();
+  const td = useToday();
   const { year, month } = resolveView(config, td);
-  const cells = buildMonthGrid(year, month, td);
-  const todayHoliday = holidayName(td.month, td.day);
-  // WIDGET-7: 小尺寸隐藏「星期」副标题,让出垂直空间给月历网格,避免裁切。
-  const tier = widgetTier(w?.wSpan, w?.wRow);
-
+  const cells = calendarView(year, month, td);
+  const weekday = new Date(td.year, td.month, td.day).getDay();
+  const current = calendarView(td.year, td.month, td);
+  const lunarToday = lunarInfo(localDate(new Date(td.year, td.month, td.day)));
+  const start = current.findIndex((c) => c.today) - weekday;
   const go = (delta: number) => {
     const next = addMonths(year, month, delta);
     update({ viewYear: next.year, viewMonth: next.month });
   };
-  const goToday = () => update({ viewYear: td.year, viewMonth: td.month });
-
-  return (
-    <div className="widget w-calendar">
-      <div className="cal-head">
-        <div style={{ minWidth: 0, overflow: "hidden" }}>
-          <div className="cal-month">
-            {year} · {MONTH_NAMES_CN[month]}
-          </div>
-          {tier !== "sm" && (
-            <div
-              className="muted"
-              style={{
-                fontSize: 11,
-                marginTop: 2,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {new Date(td.year, td.month, td.day).toLocaleDateString("zh-CN", {
-                weekday: "long",
-              })}
-              {todayHoliday ? ` · ${todayHoliday}` : ""}
-            </div>
-          )}
-        </div>
-        <div className="cal-nav">
-          <button
-            type="button"
-            aria-label="上个月"
-            onClick={(e) => {
-              e.stopPropagation();
-              go(-1);
-            }}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            <Icon name="chevron-left" size={12} />
-          </button>
-          <button
-            type="button"
-            className="cal-today"
-            aria-label="回到今天"
-            onClick={(e) => {
-              e.stopPropagation();
-              goToday();
-            }}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            今
-          </button>
-          <button
-            type="button"
-            aria-label="下个月"
-            onClick={(e) => {
-              e.stopPropagation();
-              go(1);
-            }}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            <Icon name="chevron-right" size={12} />
-          </button>
-        </div>
-      </div>
-      <div className="cal-grid">
-        {WEEKDAY_NAMES_CN.map((d) => (
-          <div key={d} className="cal-dow">
-            {d}
-          </div>
+  function grid(days: typeof cells) {
+    return (
+      <div className="date-grid">
+        {WEEKDAY_NAMES_CN.map((day) => (
+          <small key={day}>{day}</small>
         ))}
-        {cells.map((c, i) => (
-          <div
+        {days.map((c, i) => (
+          <span
             key={i}
-            className={
-              "cal-day" +
-              (c.out ? " out" : "") +
-              (c.today ? " today" : "") +
-              (c.holiday ? " has" : "")
-            }
+            aria-current={c.today ? "date" : undefined}
+            data-out={c.out}
             title={c.holiday ?? undefined}
-            aria-label={
-              c.holiday
-                ? `${c.d}日 ${c.holiday}${c.today ? " 今天" : ""}`
-                : undefined
-            }
           >
-            <span className="cal-num">{c.d}</span>
-            {!c.out && c.holiday ? (
-              <span className="cal-hol">{c.holiday}</span>
-            ) : null}
-          </div>
+            {c.d}
+          </span>
         ))}
+      </div>
+    );
+  }
+  return (
+    <div className="desk-card desk-calendar">
+      <div className="date-frame">
+        <div className="date-summary">
+          <span>{td.month + 1} 月</span>
+          <strong>{td.day}</strong>
+          <span>
+            {lunarToday.holiday ??
+              holidayName(td.month, td.day) ??
+              "星期" + WEEKDAY_NAMES_CN[weekday]}
+          </span>
+          <small>{lunarToday.label}</small>
+        </div>
+        <div className="date-week">{grid(current.slice(start, start + 7))}</div>
+        <div className="date-month">
+          <div className="date-header">
+            <strong>
+              {year} 年 {month + 1} 月
+            </strong>
+            <button aria-label="上个月" onClick={() => go(-1)}>
+              <Icon name="chevron-left" size={14} />
+            </button>
+            <button
+              aria-label="回到今天"
+              onClick={() =>
+                update({ viewYear: undefined, viewMonth: undefined })
+              }
+            >
+              今
+            </button>
+            <button aria-label="下个月" onClick={() => go(1)}>
+              <Icon name="chevron-right" size={14} />
+            </button>
+          </div>
+          {grid(cells)}
+          <small className="date-lunar">今日 · {lunarToday.label}</small>
+        </div>
       </div>
     </div>
   );
@@ -155,18 +146,19 @@ export const CalendarWidget = ({ w }: WidgetProps<CalendarConfig> = {}) => {
 
 export const CalendarDetail = ({ w }: WidgetProps<CalendarConfig> = {}) => {
   const { config, update } = useWidgetConfig<CalendarConfig>(w, DEFAULTS);
-  const td = todayRef();
+  const td = useToday();
   const { year, month } = resolveView(config, td);
-  const cells = buildMonthGrid(year, month, td);
-  const todayHoliday = holidayName(td.month, td.day);
+  const cells = calendarView(year, month, td);
+  const todayInfo = lunarInfo(localDate(new Date(td.year, td.month, td.day)));
+  const todayHoliday = todayInfo.holiday ?? holidayName(td.month, td.day);
 
   const go = (delta: number) => {
     const next = addMonths(year, month, delta);
     update({ viewYear: next.year, viewMonth: next.month });
   };
-  const goToday = () => update({ viewYear: td.year, viewMonth: td.month });
+  const goToday = () => update({ viewYear: undefined, viewMonth: undefined });
 
-  // 本月固定公历节日清单(供详情底部展示)。
+  // 本月节日清单(供详情底部展示)。
   const monthHolidays = cells
     .filter((c) => !c.out && c.holiday)
     .map((c) => ({ d: c.d, name: c.holiday as string }));
@@ -192,6 +184,7 @@ export const CalendarDetail = ({ w }: WidgetProps<CalendarConfig> = {}) => {
               day: "numeric",
               weekday: "long",
             })}
+            {" · " + todayInfo.label}
             {todayHoliday ? ` · ${todayHoliday}` : ""}
           </div>
         </div>
@@ -199,6 +192,7 @@ export const CalendarDetail = ({ w }: WidgetProps<CalendarConfig> = {}) => {
           <button
             className="wcc-btn-cancel"
             style={{ padding: "6px 10px" }}
+            aria-label="上个月"
             onClick={() => go(-1)}
           >
             <Icon name="chevron-left" size={12} />
@@ -213,6 +207,7 @@ export const CalendarDetail = ({ w }: WidgetProps<CalendarConfig> = {}) => {
           <button
             className="wcc-btn-cancel"
             style={{ padding: "6px 10px" }}
+            aria-label="下个月"
             onClick={() => go(1)}
           >
             <Icon name="chevron-right" size={12} />
@@ -257,21 +252,25 @@ export const CalendarDetail = ({ w }: WidgetProps<CalendarConfig> = {}) => {
             }}
           >
             {c.d}
-            {!c.out && c.holiday ? (
+            {!c.out ? (
               <div
                 style={{
                   marginTop: 4,
                   fontSize: 10,
                   fontWeight: 500,
                   lineHeight: 1.2,
-                  color: c.today ? "#000" : "var(--accent)",
+                  color: c.today
+                    ? "#000"
+                    : c.holiday
+                      ? "var(--accent)"
+                      : "var(--text-soft)",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   padding: "0 2px",
                 }}
               >
-                {c.holiday}
+                {c.holiday ?? c.lunar}
               </div>
             ) : null}
           </div>

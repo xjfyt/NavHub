@@ -8,6 +8,7 @@ mod models;
 mod request_id;
 mod routes;
 mod scraper;
+mod service_probe;
 mod state;
 mod storage;
 mod tasks;

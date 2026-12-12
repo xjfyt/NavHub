@@ -18,8 +18,10 @@ pub struct IconLibrary {
     pub id: Uuid,
     pub name: String,
     pub description: Option<String>,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-    pub updated_at: chrono::DateTime<chrono::Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: time::OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: time::OffsetDateTime,
 }
 
 #[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
@@ -34,8 +36,10 @@ pub struct LibraryIcon {
     pub uploader_name: Option<String>,
     pub size: i32,
     pub content_type: String,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-    pub updated_at: chrono::DateTime<chrono::Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: time::OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: time::OffsetDateTime,
 }
 
 #[derive(Debug, Deserialize)]
@@ -123,55 +127,25 @@ pub async fn list_icons(
         .search
         .as_deref()
         .map(|s| format!("%{}%", s.to_lowercase()));
-    let base_sql = "SELECT li.id, li.library_id, li.sha256, li.name, li.url, li.uploader_id, li.size, li.content_type, li.created_at, li.updated_at, u.display_name as uploader_name FROM library_icons li LEFT JOIN users u ON u.id = li.uploader_id";
-
-    let icons = if let Some(lib_id) = query.library_id {
-        if let Some(pat) = &search_pattern {
-            sqlx::query_as::<_, LibraryIcon>(&format!("{} WHERE li.library_id = $1 AND LOWER(li.name) LIKE $2 ORDER BY li.created_at DESC, li.id DESC", base_sql))
-                .bind(lib_id).bind(pat).fetch_all(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?
-        } else {
-            sqlx::query_as::<_, LibraryIcon>(&format!(
-                "{} WHERE li.library_id = $1 ORDER BY li.created_at DESC, li.id DESC",
-                base_sql
-            ))
-            .bind(lib_id)
-            .fetch_all(&state.pg)
-            .await
-            .map_err(|e| AppError::Internal(e.to_string()))?
-        }
+    let mut sql = sqlx::QueryBuilder::new(
+        "SELECT li.id, li.library_id, li.sha256, li.name, li.url, li.uploader_id, li.size,
+                li.content_type, li.created_at, li.updated_at, u.display_name AS uploader_name
+         FROM library_icons li LEFT JOIN users u ON u.id = li.uploader_id WHERE TRUE",
+    );
+    if let Some(lib_id) = query.library_id {
+        sql.push(" AND li.library_id = ").push_bind(lib_id);
     } else if query.user_uploads_only.unwrap_or(false) {
-        if let Some(pat) = &search_pattern {
-            sqlx::query_as::<_, LibraryIcon>(&format!("{} WHERE li.library_id IS NULL AND LOWER(li.name) LIKE $1 ORDER BY li.created_at DESC, li.id DESC", base_sql))
-                .bind(pat).fetch_all(&state.pg).await.map_err(|e| AppError::Internal(e.to_string()))?
-        } else {
-            sqlx::query_as::<_, LibraryIcon>(&format!(
-                "{} WHERE li.library_id IS NULL ORDER BY li.created_at DESC, li.id DESC",
-                base_sql
-            ))
-            .fetch_all(&state.pg)
-            .await
-            .map_err(|e| AppError::Internal(e.to_string()))?
-        }
-    } else {
-        if let Some(pat) = &search_pattern {
-            sqlx::query_as::<_, LibraryIcon>(&format!(
-                "{} WHERE LOWER(li.name) LIKE $1 ORDER BY li.created_at DESC, li.id DESC",
-                base_sql
-            ))
-            .bind(pat)
-            .fetch_all(&state.pg)
-            .await
-            .map_err(|e| AppError::Internal(e.to_string()))?
-        } else {
-            sqlx::query_as::<_, LibraryIcon>(&format!(
-                "{} ORDER BY li.created_at DESC, li.id DESC",
-                base_sql
-            ))
-            .fetch_all(&state.pg)
-            .await
-            .map_err(|e| AppError::Internal(e.to_string()))?
-        }
-    };
+        sql.push(" AND li.library_id IS NULL");
+    }
+    if let Some(pattern) = search_pattern {
+        sql.push(" AND LOWER(li.name) LIKE ").push_bind(pattern);
+    }
+    let icons = sql
+        .push(" ORDER BY li.created_at DESC, li.id DESC")
+        .build_query_as::<LibraryIcon>()
+        .fetch_all(&state.pg)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
 
     Ok(Json(icons))
 }

@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches-ignore: [codex/demo-pages]
   pull_request:
 
 # 同一分支/PR 的新推送取消仍在运行的旧任务,节省 CI 资源。
@@ -14,21 +15,34 @@ permissions:
 
 jobs:
   backend:
-    name: Backend (fmt / clippy / test / audit)
+    name: Backend and agent (fmt / clippy / test)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: navhub_services_test
+          POSTGRES_PASSWORD: ci_ephemeral
+        ports:
+          - "127.0.0.1:5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres -d navhub_services_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       CARGO_TERM_COLOR: always
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Install Rust toolchain (stable + rustfmt + clippy)
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      - name: Check documentation links
+        working-directory: .
+        run: python3 scripts/check-docs.py
+
+      - name: Install Rust toolchain (rust-toolchain.toml)
+        run: rustup show active-toolchain
 
       - name: Cache cargo registry and target
         uses: actions/cache@v6
@@ -37,7 +51,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             backend/target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('backend/Cargo.lock') }}
+            agent/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('agent/Cargo.lock', 'agent/rust-toolchain.toml', 'backend/Cargo.lock', 'backend/rust-toolchain.toml') }}
           restore-keys: |
             ${{ runner.os }}-cargo-
 
@@ -46,17 +61,37 @@ jobs:
 
       # Cargo.toml 的 [lints] 表已把 clippy::all 设为 warn;-D warnings 升级为错误。
       - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
 
-      # 测试为纯单元测试,运行时不连接数据库,无需 Postgres service。
       - name: Test
-        run: cargo test --all-targets
+        run: cargo test --locked --all-targets
+
+      - name: Test service, fleet and portal migrations and permissions
+        env:
+          NAVHUB_SERVICES_TEST_URL: postgres://postgres:ci_ephemeral@127.0.0.1:5432/navhub_services_test
+        run: cargo test --locked -- --ignored handlers::services:: handlers::fleet:: handlers::portal::
+
+      - name: Check agent
+        working-directory: agent
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+
+      - name: Test backup heartbeat
+        working-directory: .
+        run: ./scripts/test-backup-heartbeat.sh
+
+      - name: Test Docker discovery
+        working-directory: .
+        run: |
+          python3 -B -W error -m unittest discover -s scripts -p 'test_*.py'
+          python3 -B -W error agent/test_docker_stats.py
+          python3 -B -W error agent/test_smart_stats.py
 
   backend-audit:
-    name: Backend cargo-audit (advisory)
+    name: Backend cargo-audit
     runs-on: ubuntu-latest
-    # 安全公告噪声较大且常受上游依赖牵制,不阻断主流程,仅作可见性提示。
-    continue-on-error: true
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -69,18 +104,11 @@ jobs:
 
       - name: Audit dependencies
         working-directory: backend
-        # 显式忽略「受传递性依赖牵制、暂无上游修复」的公告(unmaintained/unsound/
-        # 非运行时路径),保持该 advisory 任务为绿;新公告仍会浮现且本任务
-        # continue-on-error 不阻断主流程。来源:scraper→selectors→fxhash、
-        # aws-sdk-s3→lru、sqlx-mysql→rsa(本项目用 Postgres,不走 mysql/rsa 路径)。
-        run: >-
-          cargo audit
-          --ignore RUSTSEC-2023-0071
-          --ignore RUSTSEC-2025-0057
-          --ignore RUSTSEC-2026-0002
-          --ignore RUSTSEC-2026-0098
-          --ignore RUSTSEC-2026-0099
-          --ignore RUSTSEC-2026-0104
+        run: cargo audit --deny warnings
+
+      - name: Audit agent dependencies
+        working-directory: agent
+        run: cargo audit --deny warnings
 
   frontend:
     name: Frontend (eslint / prettier / typecheck / test / build)
@@ -92,18 +120,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js LTS
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 26.15.0
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        # 锁文件在 Windows 生成,沿用它会触发 npm 跨平台 optionalDependencies 安装缺陷
-        # (npm/cli#4828),漏装 Linux 的 esbuild/rollup 原生二进制 → vitest 启动报错 / build 失败。
-        # 故删除锁文件后 npm install,按本平台全新解析安装正确原生包(npm 官方规避方式)。
-        run: rm -f package-lock.json && npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: ESLint
         run: npm run lint:eslint
@@ -119,3 +144,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Build static demo
+        run: npm run build:demo
+
+      - name: Audit JS dependencies
+        run: npm audit

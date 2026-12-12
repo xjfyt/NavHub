@@ -1,0 +1,498 @@
+.desk-card.feed-tile {
+  --surface: #162441;
+  --mark: #8db8ff;
+}
+.desk-card[data-feed="stocks"] {
+  --surface: #121e29;
+  --mark: #9ee1d0;
+}
+.desk-card[data-feed="nba"] {
+  --surface: #251b29;
+  --mark: #ffa36a;
+}
+.desk-card[data-feed="football"] {
+  --surface: #0c3434;
+  --mark: #84f6b7;
+}
+.desk-card[data-feed="exchange"] {
+  --surface: #181e50;
+  --mark: #bdbeff;
+}
+.desk-card[data-feed="news"] {
+  --surface: #2b2034;
+  --mark: #ffbba2;
+}
+html[data-mode="light"] .desk-card.feed-tile {
+  --surface: #fff;
+  --mark: #305ea7;
+}
+.feed-detail {
+  --mark: var(--text);
+  --wash: var(
+    --admin-border-soft,
+    color-mix(in srgb, currentColor 8%, transparent)
+  );
+  --subtle: var(--text-soft);
+  color: var(--text);
+  font-size: 14px;
+  min-height: 0;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+.feed-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--pad, 2px);
+  overflow: hidden;
+}
+.feed-detail .feed-body {
+  gap: 18px;
+}
+.feed-body small,
+.feed-note {
+  color: var(--subtle);
+  font-size: 11px;
+}
+.feed-detail small,
+.feed-note {
+  font-size: 12px;
+}
+.feed-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  line-height: 1.15;
+}
+.feed-head strong {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  margin-right: auto;
+}
+.feed-head small {
+  background: var(--wash);
+  color: var(--mark);
+  border-radius: 8px;
+  padding: 4px 7px;
+}
+.feed-head .is-stale {
+  color: #c28829;
+}
+.feed-head button,
+.feed-pages button,
+.feed-fx button {
+  color: inherit;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  padding: 5px;
+}
+.feed-detail button:hover:not(:disabled),
+.feed-apps a:hover {
+  background: var(--wash);
+}
+.feed-detail button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.feed-picks {
+  display: grid;
+  gap: 12px;
+}
+.feed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.feed-chips button,
+.feed-empty button {
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  font-size: 12px;
+  color: inherit;
+  padding: 7px 11px;
+}
+.feed-chips button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--text-inv, #172238);
+}
+.feed-chips button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.1);
+}
+.feed-picks input {
+  border: 1px solid var(--glass-border);
+  padding: 10px 13px;
+  background: var(--wash);
+  border-radius: 11px;
+  color: inherit;
+}
+.feed-empty {
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: var(--subtle);
+}
+.feed-quotes,
+.feed-news {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  justify-content: space-evenly;
+  overflow: hidden;
+}
+.feed-quote,
+.feed-news > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+}
+.feed-quote + .feed-quote,
+.feed-news > div + div {
+  border-top: 1px solid var(--wash);
+}
+.feed-quote span {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.feed-quote span:first-child {
+  flex: 1;
+}
+.feed-quote span:nth-child(2) {
+  text-align: right;
+}
+.feed-quote :is(strong, small),
+.feed-apps span,
+.feed-game small,
+.feed-game strong,
+.feed-tile .feed-news :is(a, span) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.feed-quote b {
+  font-size: 11px;
+  text-align: center;
+  font-weight: 600;
+  padding: 5px;
+  border-radius: 8px;
+  min-width: 55px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.feed-quote [data-gain="1"] {
+  color: #ff918e;
+}
+.feed-quote [data-gain="-1"] {
+  color: #7cdcb6;
+}
+html[data-mode="light"] .feed-quote [data-gain="1"] {
+  color: #af283b;
+}
+html[data-mode="light"] .feed-quote [data-gain="-1"] {
+  color: #08734b;
+}
+.feed-detail .feed-quote,
+.feed-detail .feed-news > div {
+  padding: 12px 0;
+  gap: 20px;
+}
+.feed-detail .feed-quote b {
+  min-width: 76px;
+  font-size: 14px;
+}
+.feed-tile .feed-quote:nth-child(n + 5) {
+  display: none;
+}
+.feed-news b {
+  color: var(--mark);
+  font-size: 11px;
+}
+.feed-news :is(a, span) {
+  color: inherit;
+  text-decoration: none;
+  flex: 1;
+  min-width: 0;
+}
+.feed-news a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.feed-game {
+  display: grid;
+  grid-template-columns: 1fr minmax(min-content, 38%) 1fr;
+  text-align: center;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+.feed-detail .feed-game {
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--wash);
+}
+.feed-game > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.feed-game strong {
+  letter-spacing: 0.03em;
+  font-size: clamp(15px, 5cqw, 24px);
+}
+.feed-game b {
+  white-space: nowrap;
+  font-size: clamp(16px, 7cqw, 30px);
+  letter-spacing: -0.04em;
+}
+.feed-game .is-live {
+  color: var(--mark);
+  font-weight: 600;
+}
+.feed-game .is-live::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+  margin-right: 0.5em;
+}
+.feed-pages {
+  font-size: 11px;
+  color: var(--subtle);
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.feed-fx {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+}
+.feed-fx > div {
+  background: var(--wash);
+  border-radius: 12px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  padding: 5px;
+}
+.feed-fx :is(input, output) {
+  min-width: 0;
+  flex: 1;
+  width: 0;
+  text-align: right;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 18px;
+  padding: 4px;
+  color: inherit;
+}
+.feed-fx input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+.feed-fx output {
+  color: var(--mark);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.feed-fx select {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+.feed-fx option {
+  color: CanvasText;
+  background: Canvas;
+}
+.feed-fx small {
+  margin-top: 6px;
+}
+.feed-detail .feed-fx > div {
+  padding: 15px;
+}
+.feed-detail .feed-fx :is(input, output) {
+  font-size: 26px;
+}
+.feed-detail .feed-fx select {
+  font-size: 16px;
+}
+.feed-apps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 1;
+  align-content: center;
+  gap: 10px 4px;
+  min-height: 0;
+}
+.feed-apps a {
+  color: inherit;
+  text-decoration: none;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  border-radius: 12px;
+  padding: 6px 2px;
+  transition: transform 0.18s ease;
+}
+.feed-apps a:hover {
+  transform: translateY(-2px);
+}
+.feed-apps img {
+  width: clamp(29px, 19cqw, 48px);
+  height: auto;
+  border-radius: 26%;
+}
+.feed-apps span {
+  max-width: 100%;
+  font-size: 11px;
+}
+.feed-detail .feed-apps {
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+}
+.feed-detail .feed-apps img {
+  width: 42px;
+}
+@container desk (height<215px) {
+  .feed-body {
+    gap: 6px;
+  }
+  .feed-quote:nth-child(n + 4),
+  .feed-news > div:nth-child(n + 5) {
+    display: none;
+  }
+  .feed-fx > div {
+    padding: 2px;
+  }
+  .feed-fx small {
+    margin-top: 2px;
+  }
+  .feed-fx :is(input, output) {
+    font-size: 15px;
+  }
+  .feed-apps {
+    gap: 2px;
+  }
+  .feed-apps img {
+    width: 32px;
+  }
+}
+@container desk (height<166px) {
+  .feed-quote:nth-child(n + 3),
+  .feed-news > div:nth-child(n + 4),
+  .feed-fx small,
+  .feed-apps span {
+    display: none;
+  }
+  .feed-fx {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .feed-fx > div {
+    flex-direction: column;
+  }
+  .feed-fx :is(input, output) {
+    width: 100%;
+    flex: auto;
+    text-align: center;
+  }
+  .feed-game small:not(.is-live) {
+    display: none;
+  }
+}
+@container desk (height<120px) {
+  .feed-quote:nth-child(n + 2),
+  .feed-news > div:nth-child(n + 2),
+  .feed-pages,
+  .feed-game small,
+  .feed-apps a:nth-child(n + 4) {
+    display: none;
+  }
+  .feed-head button {
+    padding: 0;
+  }
+  .feed-fx {
+    gap: 0;
+  }
+  .feed-fx > div {
+    display: flex;
+    flex-direction: row;
+    background: none;
+    padding: 0;
+  }
+  .feed-fx :is(input, output) {
+    font-size: 13px;
+    padding: 0;
+    flex: 1;
+    width: 0;
+  }
+  .feed-fx select {
+    font-size: 11px;
+    padding: 0;
+  }
+  .feed-game > div {
+    gap: 0;
+  }
+  .feed-apps a {
+    padding: 0;
+  }
+  .feed-apps img {
+    width: min(28cqh, 30px);
+  }
+  .feed-body {
+    gap: 3px;
+  }
+  .feed-head small {
+    padding: 0 3px;
+  }
+}
+@container desk (width<205px) {
+  .feed-quote {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .feed-quote b {
+    font-size: 10px;
+    padding: 3px;
+    min-width: 47px;
+  }
+  .feed-game {
+    gap: 3px;
+  }
+  .feed-head {
+    gap: 4px;
+  }
+  .feed-head strong {
+    font-size: 13px;
+  }
+  .feed-game b {
+    font-size: 14px;
+  }
+  .feed-game small {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feed-apps a:hover {
+    transform: none;
+  }
+}

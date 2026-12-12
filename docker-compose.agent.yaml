@@ -1,0 +1,44 @@
+# Standalone Linux collector. Never merge this file into the NavHub server stack.
+# See docs/04-modules/07-services/08-collector.md for permissions and optional files.
+name: navhub-monitor
+services:
+  collector:
+    build: ./agent
+    restart: unless-stopped
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      NAVHUB_URL: ${NAVHUB_URL:?Set the NavHub HTTPS root URL}
+      NAVHUB_INTERVAL: ${NAVHUB_INTERVAL:-60}
+      NAVHUB_MOUNT: /volume
+      NAVHUB_AGENT_TOKEN_FILE: /run/secrets/host-token
+      NAVHUB_NETWORK:
+      NAVHUB_PROBES_FILE:
+      NAVHUB_DOCKER_FILE:
+      NAVHUB_SMART_FILE:
+      NAVHUB_LOCATION:
+    volumes:
+      - type: bind
+        source: ${NAVHUB_HOST_TOKEN_FILE:-/etc/navhub/host-token}
+        target: /run/secrets/host-token
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${NAVHUB_VOLUME_DIR:-/srv/navhub-monitor/volume}
+        target: /volume
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${NAVHUB_DATA_DIR:-/srv/navhub-monitor/data}
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"

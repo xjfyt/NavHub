@@ -1,0 +1,57 @@
+.mon-containers .mon-row strong {
+  margin-right: auto;
+}
+.mon-containers .mon-row select {
+  max-width: min(220px, 100%);
+}
+.mon-containers td small,
+.mon-containers td > span[title]:not(.mon-resource, .mon-image) {
+  display: block;
+  max-width: clamp(115px, 16cqi, 260px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mon-containers td small {
+  font-weight: 400;
+  margin-top: 4px;
+}
+.mon-containers td .mon-image {
+  display: flex;
+  max-width: clamp(150px, 17cqi, 290px);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.mon-containers .mon-image > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mon-containers .mon-image b {
+  flex-shrink: 0;
+  max-width: 55%;
+}
+.mon-containers td .mon-changed {
+  color: var(--mon-blue);
+  font-weight: 550;
+}
+.mon-containers tbody th[scope="rowgroup"] {
+  background: color-mix(in srgb, var(--mon-blue) 6%, var(--mon-card));
+  color: var(--mon-blue);
+  padding-block: 7px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mon-containers tbody th small {
+  margin-left: 8px;
+  font-weight: 400;
+}
+.mon-containers .mon-scroll {
+  scrollbar-width: thin;
+}
+.mon-containers .mon-scroll::-webkit-scrollbar {
+  display: block;
+  height: 5px;
+}
+.mon-containers .mon-scroll::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--mon-track);
+}

@@ -18,23 +18,13 @@
 #   BACKUP_DIR        备份输出目录         (默认 ./backups)
 #   RETENTION         保留最近多少份备份   (默认 7,设 0 不清理)
 #   NAVHUB_UPLOADS_DIR 若设置则一并 tar 该上传目录(本地存储部署)
-#   USE_DOCKER_COMPOSE 设为 1 则通过 `docker compose exec -T postgres` 执行 pg_dump
+#   USE_DOCKER_COMPOSE 设为 1 则通过 `docker compose exec -T -e PGPASSWORD postgres` 执行 pg_dump
 #
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# 自动加载仓库根目录的 .env(若存在),便于复用 compose 的同一套凭据。
-if [[ -f "${here}/../.env" ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "${here}/../.env"
-  set +a
-fi
-
-PG_HOST="${PG_HOST:-localhost}"
-PG_PORT="${PG_PORT:-5432}"
-PG_USER="${PG_USER:-navhub}"
-PG_DATABASE="${PG_DATABASE:-navhub}"
+source "${here}/db-env.sh"
+umask 077
 BACKUP_DIR="${BACKUP_DIR:-${here}/../backups}"
 RETENTION="${RETENTION:-7}"
 USE_DOCKER_COMPOSE="${USE_DOCKER_COMPOSE:-0}"
@@ -44,24 +34,34 @@ if [[ -z "${PG_PASSWORD:-}" ]]; then
   exit 1
 fi
 
+[[ "$RETENTION" =~ ^[0-9]+$ ]] || { echo "RETENTION 必须是非负整数" >&2; exit 2; }
+if [[ -n "${NAVHUB_UPLOADS_DIR:-}" && ! -d "${NAVHUB_UPLOADS_DIR}" ]]; then
+  echo "已指定的本地上传目录不存在或无法访问，取消备份。" >&2
+  exit 2
+fi
 mkdir -p "${BACKUP_DIR}"
 ts="$(date +%Y%m%d-%H%M%S)"
 out="${BACKUP_DIR}/navhub-db-${ts}.dump"
 
+tmp=$(mktemp "${out}.partial.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
 echo "==> 备份数据库 ${PG_DATABASE}@${PG_HOST}:${PG_PORT} -> ${out}"
 if [[ "${USE_DOCKER_COMPOSE}" == "1" ]]; then
   # compose 部署:在 postgres 容器内执行,无需宿主装 pg_dump。
-  PGPASSWORD="${PG_PASSWORD}" docker compose exec -T postgres \
-    pg_dump -U "${PG_USER}" -d "${PG_DATABASE}" -Fc > "${out}"
+  PGPASSWORD="${PG_PASSWORD}" docker compose exec -T -e PGPASSWORD postgres \
+    pg_dump -U "${PG_USER}" -d "${PG_DATABASE}" -Fc > "${tmp}"
 else
   PGPASSWORD="${PG_PASSWORD}" pg_dump \
     -h "${PG_HOST}" -p "${PG_PORT}" -U "${PG_USER}" -d "${PG_DATABASE}" \
-    -Fc -f "${out}"
+    -Fc -f "${tmp}"
 fi
+test -s "$tmp"
+# Publish only a complete dump, without overwriting another job in this second.
+ln "$tmp" "$out"
 echo "==> 数据库备份完成:$(du -h "${out}" | cut -f1)"
 
 # 可选:打包本地上传目录(对象存储部署请改用桶级备份/版本控制)。
-if [[ -n "${NAVHUB_UPLOADS_DIR:-}" && -d "${NAVHUB_UPLOADS_DIR}" ]]; then
+if [[ -n "${NAVHUB_UPLOADS_DIR:-}" ]]; then
   uploads_out="${BACKUP_DIR}/navhub-uploads-${ts}.tar.gz"
   echo "==> 打包上传目录 ${NAVHUB_UPLOADS_DIR} -> ${uploads_out}"
   tar -czf "${uploads_out}" -C "$(dirname "${NAVHUB_UPLOADS_DIR}")" "$(basename "${NAVHUB_UPLOADS_DIR}")"
@@ -71,12 +71,12 @@ fi
 # 保留策略:按修改时间删除超过 RETENTION 份的旧 .dump。
 if [[ "${RETENTION}" -gt 0 ]]; then
   echo "==> 清理:仅保留最近 ${RETENTION} 份数据库备份"
-  mapfile -t old < <(ls -1t "${BACKUP_DIR}"/navhub-db-*.dump 2>/dev/null | tail -n "+$((RETENTION + 1))")
-  for f in "${old[@]:-}"; do
-    [[ -n "${f}" ]] || continue
+  while IFS= read -r f; do
+    [[ "$f" == "$BACKUP_DIR"/navhub-db-*.dump ]] || continue
     echo "    删除旧备份 ${f}"
-    rm -f "${f}"
-  done
+    rm -f -- "$f"
+  done < <(ls -1t "${BACKUP_DIR}"/navhub-db-*.dump | tail -n "+$((RETENTION + 1))")
+
 fi
 
 echo "==> 全部完成。"

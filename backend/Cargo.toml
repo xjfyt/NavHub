@@ -1,47 +1,45 @@
 [package]
 name = "navhub"
-version = "0.2.5"
+version = "0.3.0"
 edition = "2021"
 
 [dependencies]
-axum = { version = "0.7", features = ["macros", "multipart"] }
+axum = { version = "0.8", features = ["macros", "multipart"] }
 tokio = { version = "1", features = ["full"] }
 tower = "0.5"
-tower-http = { version = "0.6", features = ["fs", "trace", "cors", "compression-gzip", "set-header", "compression-zstd", "compression-br", "catch-panic", "request-id"] }
-hyper = "1"
-# OPS-3: Prometheus 指标。0.7.x 线对应 axum 0.7;升到 0.10 会强行引入 axum 0.8 造成双版本冲突。
-axum-prometheus = "0.7"
+tower-http = { version = "0.7", features = ["fs", "trace", "cors", "compression-gzip", "set-header", "compression-zstd", "compression-br", "catch-panic", "request-id"] }
+axum-prometheus = "0.11"
 
 # Config
-config = { version = "0.14", features = ["toml"] }
+config = { version = "0.15", features = ["toml"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-toml = "0.8"
 
 # DB
-sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json", "macros", "migrate"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "postgres", "uuid", "time", "json", "macros", "migrate"] }
 uuid = { version = "1", features = ["v4", "serde"] }
-chrono = { version = "0.4", features = ["serde"] }
+time = { version = "0.3", features = ["serde-well-known"] }
 
 # Cache
-redis = { version = "0.27", features = ["tokio-comp", "aio"] }
-deadpool-redis = "0.18"
+redis = { version = "1", features = ["tokio-comp", "aio"] }
+deadpool-redis = "0.23"
 
 # Auth
-argon2 = "0.5"
-rand = "0.8"
-base64 = "0.22"
-jsonwebtoken = "9"
+argon2 = "0.6"
+rand = "0.10"
+base64 = "0.23"
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
 
-# HTTP client for OIDC / favicon proxy
-reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream"], default-features = false }
+# HTTP client for OIDC / favicon proxy / service checks
+x509-parser = "0.18"
+reqwest = { version = "0.13", features = ["json", "form", "rustls", "stream"], default-features = false }
 aws-config = { version = "1", features = ["behavior-version-latest"] }
 aws-sdk-s3 = { version = "1", features = ["behavior-version-latest"] }
 aws-credential-types = "1"
 
 # Error / Logging
 anyhow = "1"
-thiserror = "1"
+thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 
@@ -55,9 +53,10 @@ bytes = "1"
 futures = "0.3"
 sha2 = "0.11.0"
 hex = "0.4.3"
-infer = "0.19.0"
-imagesize = "0.13"
-scraper = "0.22"
+infer = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+imagesize = "0.15"
+scraper = "0.29"
 # INFRA-4: TaskTracker 用于跟踪 admin 手动触发的后台抓取任务,优雅关停时排空。
 tokio-util = { version = "0.7", features = ["rt"] }
 

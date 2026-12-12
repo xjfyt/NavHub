@@ -1,3 +1,4 @@
+import { friendlyUiError } from "../../widgets/widgetErrors";
 import { toast } from "sonner";
 import { Icon } from "../Icon";
 import {
@@ -84,7 +85,9 @@ export const SearchSection = ({
                 closeForm();
                 toast.success("已添加搜索引擎");
               })
-              .catch((err: any) => toast.error("添加失败: " + err.message));
+              .catch((err: unknown) =>
+                toast.error(friendlyUiError(err, "添加失败")),
+              );
           }
         }}
       >
@@ -204,11 +207,18 @@ export const SearchSection = ({
                 key={e.id}
                 className="tw-row tw-row-click"
                 style={{
+                  position: "relative",
                   padding: "12px 16px",
                   borderBottom: "1px solid var(--glass-border-soft)",
                 }}
-                onClick={() => set("searchEngine", e.id)}
               >
+                <button
+                  type="button"
+                  aria-label={e.name}
+                  aria-pressed={s.searchEngine === e.id}
+                  style={{ position: "absolute", inset: 0 }}
+                  onClick={() => set("searchEngine", e.id)}
+                />
                 <div
                   className="tw-row-label"
                   style={{ display: "flex", alignItems: "center", gap: 12 }}
@@ -230,7 +240,12 @@ export const SearchSection = ({
                           setEditingEngine(e as CustomEngine);
                           setSub("engineForm");
                         }}
-                        style={{ color: "var(--text-soft)", padding: 4 }}
+                        aria-label={`编辑 ${e.name}`}
+                        style={{
+                          position: "relative",
+                          color: "var(--text-soft)",
+                          padding: 4,
+                        }}
                       >
                         <Icon name="edit" size={14} />
                       </button>
@@ -241,7 +256,12 @@ export const SearchSection = ({
                           ev.stopPropagation();
                           deleteCustomEngine(e.id);
                         }}
-                        style={{ color: "var(--danger)", padding: 4 }}
+                        aria-label={`删除 ${e.name}`}
+                        style={{
+                          position: "relative",
+                          color: "var(--danger)",
+                          padding: 4,
+                        }}
                       >
                         <Icon name="trash" size={14} />
                       </button>

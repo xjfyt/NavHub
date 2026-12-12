@@ -1,25 +1,30 @@
-# 一、配置文件
+# 配置文件
 
-> **对应代码**：`backend/src/config.rs`、`config.example.toml`
-> **维护提示**：配置项变更时同步更新本文档。
+> **对应代码**
+> - `backend/src/config.rs`、`config.example.toml`
+>
+> **维护提示** — 配置项变更时同步更新本文档。
+> **最后验证** — 2026-12-12（文档结构与本地链接）
 
-## 1、配置文件位置
+## 一、配置文件位置
 
 | 文件 | 用途 | 是否纳入版本控制 |
 |------|------|------------------|
 | `config.example.toml` | 配置示例 | 是 |
 | `config.toml` | 实际配置 | 否（已加入 .gitignore） |
 
-## 2、配置优先级
+未配置 `[services]` 时，所有已登录的非访客成员可使用服务目录，不发起服务探测。`allowed_user_ids` 可将访问范围限制为管理员及名单内已关联 SSO 的成员，空数组仅允许管理员。配置该项会停用公开状态页及相关 Webhook。详见[访问名单与验收](../02-getting-started/04-first-workspace.md#三限制服务中心访问)。参阅[目标与集成](../04-modules/07-services/02-targets.md)设置 `local_hosts`、`[[services.targets]]` 和独立凭据。部署后重启所有实例。
+
+## 二、配置优先级
 
 1. 环境变量（`NAVHUB__<SECTION>__<KEY>`）
 2. 后台运行时覆盖（存储在 `app_settings` 表）
 3. `config.toml` 文件
 4. 默认值
 
-## 3、配置项说明
+## 三、配置项说明
 
-### 3.1 服务器配置
+### 1、服务器配置
 
 ```toml
 [server]
@@ -29,7 +34,7 @@ public_url = "http://localhost:8088"  # 生产环境反代域名
 # trusted_proxies = ["10.0.0.0/8", "172.18.0.1"]  # 受信反向代理 IP/CIDR
 ```
 
-### 3.2 数据库配置
+### 2、数据库配置
 
 ```toml
 [database]
@@ -41,7 +46,7 @@ database = "navhub"        # 数据库名
 max_connections = 10       # 最大连接数
 ```
 
-### 3.3 Redis 配置
+### 3、Redis 配置
 
 ```toml
 [redis]
@@ -51,7 +56,7 @@ password = ""              # Redis 密码（无密码留空）
 db = 0                     # Redis 数据库编号
 ```
 
-### 3.4 超级管理员配置
+### 4、超级管理员配置
 
 ```toml
 [superadmin]
@@ -65,7 +70,7 @@ display_name = "Super Admin"  # 显示名称
 # force_change_password = true  # 是否要求超管首次登录强制修改密码
 ```
 
-### 3.5 SSO 配置
+### 5、SSO 配置
 
 ```toml
 [sso]
@@ -78,7 +83,7 @@ scopes = ["openid", "profile", "email"]  # 请求的权限范围
 # jwks_uri = ""  # JWKS 端点（留空则从 issuer 推导）
 ```
 
-### 3.6 应用配置
+### 6、应用配置
 
 ```toml
 [app]
@@ -94,7 +99,7 @@ log_level = "info"         # 日志级别
 # readyz_storage_timeout_ms = 2000  # S3 就绪探测超时（毫秒）
 ```
 
-### 3.7 S3 存储配置
+### 7、S3 存储配置
 
 ```toml
 [storage.s3]
@@ -108,21 +113,21 @@ key_prefix = "assets"      # 键前缀
 presign_ttl_secs = 86400   # 预签名 URL 有效期（秒）
 ```
 
-### 3.8 天气配置
+### 8、天气配置
 
 ```toml
 [weather]
-key = ""                   # 和风天气 API 密钥（留空则返回静态样例）
+key = ""                   # 旧版预留字段，当前天气组件使用 Open-Meteo
 ```
 
-### 3.9 前端配置
+### 9、前端配置
 
 ```toml
 [frontend]
 dist_dir = "./frontend/dist"  # 前端静态文件目录
 ```
 
-## 4、环境变量覆盖
+## 四、环境变量覆盖
 
 所有配置项均可通过环境变量覆盖，格式为 `NAVHUB__<SECTION>__<KEY>`：
 
@@ -134,11 +139,11 @@ NAVHUB__SERVER__PORT=9000
 NAVHUB__APP__LOG_LEVEL=debug
 ```
 
-## 5、运行时覆盖
+## 五、运行时覆盖
 
-超级管理员可在后台覆盖部分配置项（SSO、system 等），覆盖值存入 `app_settings` 表，优先级高于配置文件。
+超级管理员可在后台管理 SSO，服务端会读取保存的 SSO 配置。系统设置中的六个旧开关仅保存到 `app_settings`。它们不会覆盖部署参数、改变权限、停止审计或开启调试模式。详情见[管理后台](../04-modules/04-frontend/05-admin.md)。
 
 ---
 - 上一篇：[02-getting-started/03-data-directory.md](../02-getting-started/03-data-directory.md)
 - 下一篇：[02-design-tokens.md](./02-design-tokens.md)
-- 返回索引：[docs/README.md](../README.md)
+- [返回文档中心](../README.md)

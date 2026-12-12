@@ -1,13 +1,12 @@
-import { api } from "../api";
+import { api, type WeatherResp } from "../api";
 import { useWidgetConfig } from "../hooks/useWidgetConfig";
 import { useWidgetData } from "../hooks/useWidgetData";
 import {
   TEMP_UNIT_LABEL,
   convertTempString,
-  shouldShowWeatherSetup,
   type TempUnit,
 } from "./weatherFormat";
-import { widgetTier } from "./widgetTier";
+import { isPreview } from "./types";
 import type { WidgetProps } from "./types";
 import { WidgetEmpty } from "./WidgetEmpty";
 import { friendlyWidgetError, isUnauthorizedError } from "./widgetErrors";
@@ -21,146 +20,124 @@ interface WeatherConfig {
 
 const DEFAULTS: WeatherConfig = { city: "", unit: "c" };
 
+const exampleWeather: WeatherResp = {
+  city: "北京",
+  temp: "24°",
+  cond: "⛅ 多云 · 体感 25°",
+  humidity: "42%",
+  wind: "东南风 8km/h",
+  aqi: "—",
+  source: "preview",
+  hours: ["24°", "26°", "27°", "27°", "26°", "24°"].map((t, i) => ({
+    h: 10 + i + ":00",
+    t,
+    i: ["⛅", "☀️", "☀️", "🌤️", "🌤️", "⛅"][i],
+  })),
+};
+
+function useForecast(city: string, enabled = true) {
+  return useWidgetData(
+    async (signal) => {
+      const forecast = await api.weather(
+        city || undefined,
+        undefined,
+        undefined,
+        signal,
+      );
+      // Older servers return a synthetic reading with HTTP 200. Never cache it as an observation.
+      if (forecast.source === "static") throw new Error("weather unavailable");
+      return forecast;
+    },
+    [city],
+    { enabled, refreshMs: 30 * 60_000, cacheKey: `weather:${city || "auto"}` },
+  );
+}
+
+function timeLabel(hour: string) {
+  return /^\d{1,2}$/.test(hour) ? hour.padStart(2, "0") + ":00" : hour;
+}
+
 export const WeatherWidget = ({ w }: WidgetProps<WeatherConfig> = {}) => {
   const { isGuest } = useWorkspace();
   const { config, update } = useWidgetConfig<WeatherConfig>(w, DEFAULTS);
   const city = (config.city ?? "").trim();
   const unit: TempUnit = config.unit === "f" ? "f" : "c";
-  // WIDGET-7: 小尺寸只保留温度+天气,隐藏湿度/风向/AQI 与逐时预报,防溢出。
-  const tier = widgetTier(w?.wSpan, w?.wRow);
-  const { data, loading, error } = useWidgetData(
-    (signal) => api.weather(city || undefined, undefined, undefined, signal),
-    [city],
-    { refreshMs: 30 * 60_000, cacheKey: `weather:${city || "auto"}` },
-  );
-
-  const toggleUnit = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    update({ unit: unit === "c" ? "f" : "c" });
-  };
-
-  // 单位切换按钮(在标题右侧),点击时不触发磁贴展开/拖拽。
-  const unitToggle = (
-    <button
-      type="button"
-      title="切换温度单位"
-      aria-label="切换温度单位"
-      onClick={toggleUnit}
-      onMouseDown={(e) => e.stopPropagation()}
-      style={{
-        background: "rgba(255,255,255,0.08)",
-        border: "none",
-        borderRadius: 6,
-        color: "inherit",
-        cursor: "pointer",
-        fontSize: 10,
-        padding: "2px 6px",
-        lineHeight: 1.4,
-      }}
-    >
-      {TEMP_UNIT_LABEL[unit]}
-    </button>
-  );
-
-  // WIDGET-6(b): 未配置城市且无兜底数据时,给出明确的设置引导空态。
-  if (shouldShowWeatherSetup(city, !!data) && !loading && !error) {
+  const preview = isPreview(w);
+  const { data: actual, loading, error, refresh } = useForecast(city, !preview);
+  const data = preview ? exampleWeather : actual;
+  if (error || !data) {
+    const guestish = isGuest || !!(error && isUnauthorizedError(error));
+    const title =
+      loading || !error
+        ? "正在获取天气…"
+        : (city || "天气") + " · " + friendlyWidgetError(error, guestish);
     return (
-      <div className="widget w-weather">
-        <div className="widget-header">
-          <span className="widget-title">天气</span>
-        </div>
-        <WidgetEmpty
-          title="未设置城市"
-          hint="设置城市后即可查看预报"
-          cta="设置城市"
-          widgetId={w?.id}
-        />
-      </div>
-    );
-  }
-
-  if (error) {
-    const guestish = isGuest || isUnauthorizedError(error);
-    return (
-      <div className="widget w-weather">
-        <div className="widget-header">
-          <span className="widget-title">{city || "天气"}</span>
-        </div>
-        <WidgetEmpty
-          title={friendlyWidgetError(error, guestish)}
-          hint={guestish ? undefined : "稍后自动重试，或设置城市"}
-          cta={guestish ? undefined : "设置城市"}
-          widgetId={w?.id}
-        />
-      </div>
-    );
-  }
-
-  if (!data) {
-    return (
-      <div className="widget w-weather">
-        <div className="widget-header">
-          <span className="widget-title">{city || "天气"}</span>
-          <span className="muted" style={{ fontSize: 10 }}>
-            {loading ? "加载中" : "—"}
-          </span>
-        </div>
-        <div className="temp" style={{ opacity: 0.5 }}>
-          --°
-        </div>
-        <div className="cond">
-          <span>⋯</span>
-          <span>{loading ? "正在加载…" : ""}</span>
+      <div className="desk-card desk-weather">
+        <div className="sky-empty">
+          <WidgetEmpty
+            title={title}
+            cta={
+              guestish || loading || !error || w?.readOnly
+                ? undefined
+                : "设置城市"
+            }
+            widgetId={w?.id}
+          />
+          {!loading && !guestish && error && (
+            <button onClick={refresh}>重试</button>
+          )}
         </div>
       </div>
     );
   }
-
+  const [condition, feel] = convertTempString(data.cond, unit).split(" · ");
   const hours = data.hours ?? [];
   return (
-    <div className="widget w-weather">
-      <div className="widget-header">
-        <span className="widget-title">{data.city || city || "天气"}</span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <span className="muted" style={{ fontSize: 10 }}>
-            {loading ? "更新中" : "已更新"}
-          </span>
-          {unitToggle}
-        </span>
-      </div>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 16 }}>
-        <div>
-          <div className="temp">{convertTempString(data.temp, unit)}</div>
-          <div className="cond">
-            <span>{hours[0]?.i ?? "·"}</span>
-            <span>{convertTempString(data.cond, unit)}</span>
+    <div
+      className="desk-card desk-weather"
+      data-sky={
+        /雨|雪|雷|雾|阴/.test(condition)
+          ? "rain"
+          : /晴/.test(condition)
+            ? "clear"
+            : "cloudy"
+      }
+    >
+      <div className="sky-layout">
+        <div className="sky-header">
+          <strong>{data.city || city || "天气"}</strong>
+          <button
+            aria-label="切换温度单位"
+            title="切换温度单位"
+            onClick={() => update({ unit: unit === "c" ? "f" : "c" })}
+          >
+            {TEMP_UNIT_LABEL[unit]}
+          </button>
+        </div>
+        <div className="sky-now">
+          <b>{convertTempString(data.temp, unit)}</b>
+          <div>
+            <strong>{condition}</strong>
+            <small>{feel}</small>
           </div>
         </div>
-      </div>
-      {tier !== "sm" && (
-        <>
-          <div className="meta">
-            <div>
-              湿度<span>{data.humidity}</span>
-            </div>
-            <div>
-              风向<span>{data.wind}</span>
-            </div>
-            <div>
-              空气质量<span>{data.aqi}</span>
-            </div>
-          </div>
-          <div className="hours">
-            {hours.slice(0, 5).map((x, i) => (
-              <div key={i} className="hour">
-                {x.h}
-                <b>{convertTempString(x.t, unit)}</b>
-                <span style={{ fontSize: 14 }}>{x.i}</span>
+        <div className="sky-stats">
+          <span>湿度 {data.humidity}</span>
+          <span>{data.wind}</span>
+          {data.aqi && data.aqi !== "—" && <span>AQI {data.aqi}</span>}
+        </div>
+        {hours.length > 0 && (
+          <div className="sky-hours">
+            {hours.slice(0, 6).map((hour, i) => (
+              <div key={i}>
+                <small>{timeLabel(hour.h)}</small>
+                <span>{hour.i}</span>
+                <strong>{convertTempString(hour.t, unit)}</strong>
               </div>
             ))}
           </div>
-        </>
-      )}
+        )}
+      </div>
     </div>
   );
 };
@@ -169,123 +146,71 @@ export const WeatherDetail = ({ w }: WidgetProps<WeatherConfig> = {}) => {
   const { config } = useWidgetConfig<WeatherConfig>(w, DEFAULTS);
   const city = (config.city ?? "").trim();
   const unit: TempUnit = config.unit === "f" ? "f" : "c";
-  const { data, loading, error } = useWidgetData(
-    (signal) => api.weather(city || undefined, undefined, undefined, signal),
-    [city],
-    { refreshMs: 30 * 60_000, cacheKey: `weather:${city || "auto"}` },
-  );
-  if (error)
+  const { data, error } = useForecast(city);
+  if (error || !data)
     return (
-      <div className="muted" style={{ fontSize: 13 }}>
-        {friendlyWidgetError(error, isUnauthorizedError(error))}
-      </div>
-    );
-  if (!data)
-    return (
-      <div className="muted" style={{ fontSize: 13 }}>
-        {loading ? "加载中…" : "暂无数据"}
+      <div className="muted">
+        {error
+          ? friendlyWidgetError(error, isUnauthorizedError(error))
+          : "正在获取天气…"}
       </div>
     );
   const hours = data.hours ?? [];
+  const temps = hours.map((h) => parseFloat(h.t));
+  const low = Math.min(...temps);
+  const high = Math.max(...temps);
+  const trend = temps.map((v, i) => [
+    i * 64 + 32,
+    high === low ? 32 : 56 - ((v - low) * 48) / (high - low),
+  ]);
+  const showTrend = hours.length > 1 && temps.every(Number.isFinite);
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 16 }}>
-        <div
-          style={{
-            fontSize: 56,
-            fontWeight: 300,
-            letterSpacing: "-0.04em",
-            lineHeight: 1,
-          }}
-        >
+    <div className="forecast-panel">
+      <div className="forecast-now">
+        <strong>
           {convertTempString(data.temp, unit)}
-        </div>
+          {unit === "c" ? "C" : "F"}
+        </strong>
         <div>
-          <div style={{ fontSize: 22 }}>
-            {hours[0]?.i ?? ""} {convertTempString(data.cond, unit)}
-          </div>
-          <div className="muted" style={{ fontSize: 12 }}>
-            {data.city || city}
-          </div>
+          <b>{data.city || city}</b>
+          <div>{convertTempString(data.cond, unit)}</div>
         </div>
       </div>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
-          gap: 10,
-        }}
-      >
-        <div
-          style={{
-            padding: 10,
-            background: "rgba(255,255,255,0.04)",
-            borderRadius: 10,
-          }}
-        >
-          <div className="muted" style={{ fontSize: 11 }}>
-            湿度
-          </div>
-          <div style={{ fontSize: 18, marginTop: 4 }}>{data.humidity}</div>
-        </div>
-        <div
-          style={{
-            padding: 10,
-            background: "rgba(255,255,255,0.04)",
-            borderRadius: 10,
-          }}
-        >
-          <div className="muted" style={{ fontSize: 11 }}>
-            风向
-          </div>
-          <div style={{ fontSize: 18, marginTop: 4 }}>{data.wind}</div>
-        </div>
-        <div
-          style={{
-            padding: 10,
-            background: "rgba(255,255,255,0.04)",
-            borderRadius: 10,
-          }}
-        >
-          <div className="muted" style={{ fontSize: 11 }}>
-            空气质量
-          </div>
-          <div style={{ fontSize: 18, marginTop: 4 }}>{data.aqi}</div>
-        </div>
+      <div className="forecast-metrics">
+        <span>湿度 {data.humidity}</span>
+        <span>{data.wind}</span>
+        {data.aqi && data.aqi !== "—" && <span>AQI {data.aqi}</span>}
       </div>
-      <div>
-        <div className="muted" style={{ fontSize: 11, marginBottom: 8 }}>
-          24 小时预报
-        </div>
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            overflowX: "auto",
-            paddingBottom: 4,
-          }}
-        >
-          {hours.map((x, i) => (
-            <div
-              key={i}
-              style={{
-                flex: "0 0 auto",
-                minWidth: 60,
-                padding: "8px 10px",
-                background: "rgba(255,255,255,0.04)",
-                borderRadius: 8,
-                textAlign: "center",
-              }}
-            >
-              <div className="muted" style={{ fontSize: 11 }}>
-                {x.h}
-              </div>
-              <div style={{ fontSize: 18, margin: "4px 0" }}>{x.i}</div>
-              <div style={{ fontSize: 14 }}>{convertTempString(x.t, unit)}</div>
+      {hours.length > 0 && (
+        <>
+          <strong>逐时预报</strong>
+          <div className="forecast-scroll" role="region" aria-label="逐时天气">
+            <div className="forecast-strip">
+              {hours.map((hour, i) => (
+                <div key={i}>
+                  <small>{timeLabel(hour.h)}</small>
+                  <span>{hour.i}</span>
+                  <strong>{convertTempString(hour.t, unit)}</strong>
+                </div>
+              ))}
+              {showTrend && (
+                <svg width={64 * hours.length} height="64" aria-hidden>
+                  <polyline
+                    points={trend.map((point) => point.join(",")).join(" ")}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                  />
+                  {trend.map(([x, y], i) => (
+                    <circle key={i} cx={x} cy={y} r="3" fill="currentColor" />
+                  ))}
+                </svg>
+              )}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

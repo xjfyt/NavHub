@@ -58,11 +58,7 @@ impl IntoResponse for AppError {
             AppError::NotFound => (StatusCode::NOT_FOUND, "not_found", self.to_string()),
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "bad_request", self.to_string()),
             AppError::Conflict(_) => (StatusCode::CONFLICT, "conflict", self.to_string()),
-            AppError::Unavailable(m) => (
-                StatusCode::SERVICE_UNAVAILABLE,
-                *m,
-                self.to_string(),
-            ),
+            AppError::Unavailable(m) => (StatusCode::SERVICE_UNAVAILABLE, *m, self.to_string()),
             _ => {
                 tracing::error!(error = ?self, "internal error");
                 (

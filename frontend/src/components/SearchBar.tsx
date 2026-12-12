@@ -5,7 +5,6 @@ import { BUILTIN_ENGINES, EngineLogo } from "../utils/engines";
 import { nextEngineId } from "../utils/engineHelpers";
 import { safeHttpUrl } from "../utils/iconSources";
 import { rovingIndex } from "../utils/focusTrap";
-import { CustomEngine } from "../types";
 import { toast } from "sonner";
 
 export const SearchBar = () => {
@@ -14,16 +13,15 @@ export const SearchBar = () => {
   const [val, setVal] = useState("");
   const [, setFocused] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   // UX-7: Tab 切换引擎后短暂高亮当前引擎名,给出可见反馈。
   const [switchHint, setSwitchHint] = useState(false);
   const hintTimer = useRef<number | null>(null);
 
-  const customEngines = Array.isArray(workspace.preferences.customEngines)
-    ? (workspace.preferences.customEngines as CustomEngine[])
-    : [];
-
+  const { customEngines } = workspace.preferences;
   const allEngines = useMemo(() => {
+    if (!Array.isArray(customEngines)) return BUILTIN_ENGINES;
     const map = { ...BUILTIN_ENGINES };
     customEngines.forEach((e) => {
       map[e.id] = {
@@ -57,7 +55,9 @@ export const SearchBar = () => {
   useEffect(() => {
     if (!pickerOpen) return;
     const id = window.setTimeout(() => {
-      gridRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+      gridRef.current
+        ?.querySelector<HTMLElement>('[role="menuitemradio"]')
+        ?.focus();
     }, 0);
     return () => window.clearTimeout(id);
   }, [pickerOpen]);
@@ -67,6 +67,7 @@ export const SearchBar = () => {
     if (e.key === "Escape") {
       e.preventDefault();
       setPickerOpen(false);
+      trigger.current?.focus();
       return;
     }
     const dirMap: Record<string, "up" | "down" | "home" | "end"> = {
@@ -81,7 +82,9 @@ export const SearchBar = () => {
     if (!dir) return;
     e.preventDefault();
     const focusables = Array.from(
-      gridRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
+      gridRef.current?.querySelectorAll<HTMLElement>(
+        '[role="menuitemradio"]',
+      ) ?? [],
     );
     if (focusables.length === 0) return;
     const cur = focusables.findIndex((el) => el === document.activeElement);
@@ -125,6 +128,8 @@ export const SearchBar = () => {
   return (
     <div className="search">
       <button
+        type="button"
+        ref={trigger}
         className={"search-engine wt" + (switchHint ? " engine-switched" : "")}
         onClick={(e) => {
           e.stopPropagation();
@@ -149,11 +154,14 @@ export const SearchBar = () => {
 
       {pickerOpen && (
         <>
-          <div
+          <button
+            type="button"
+            aria-label="关闭搜索引擎列表"
+            tabIndex={-1}
             className="engine-backdrop"
             onClick={() => setPickerOpen(false)}
           />
-          <div className="engine-grid-pop" onClick={(e) => e.stopPropagation()}>
+          <div className="engine-grid-pop">
             <div
               className="engine-grid"
               ref={gridRef}
@@ -175,6 +183,7 @@ export const SearchBar = () => {
                   onClick={() => {
                     updateTweaks({ searchEngine: v.id });
                     setPickerOpen(false);
+                    trigger.current?.focus();
                   }}
                 >
                   <div className="wt-logo-tile lg">

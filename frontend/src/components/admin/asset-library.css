@@ -1,0 +1,317 @@
+.al-library {
+  container: al / inline-size;
+  min-width: 0;
+}
+.al-library .admin-head,
+.al-library .al-tools,
+.al-library .al-buttons,
+.al-library .al-label,
+.al-library .al-pager,
+.al-library .al-secret {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.al-library .admin-head,
+.al-tools {
+  flex-wrap: wrap;
+}
+.al-library .pill-btn {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.al-library .pill-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.al-library .pill-btn.danger {
+  color: var(--admin-danger);
+}
+.al-library .al-sources,
+.al-library .al-form,
+.al-library .al-media {
+  margin-bottom: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-card-bg);
+  overflow: hidden;
+}
+.al-library .al-tools,
+.al-library .al-form {
+  padding: 18px 20px;
+}
+.al-library .al-tools h3 {
+  margin: 0 auto 0 0;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.al-library small,
+.al-library .al-pager,
+.al-library .al-empty {
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+.al-library :is(input:not([type="file"], [type="checkbox"]), select, textarea) {
+  background: var(--admin-bg);
+  border: 1px solid var(--admin-border-str);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  padding: 8px 11px;
+  line-height: 1.45;
+  border-radius: 9px;
+  min-width: 0;
+  max-width: 100%;
+}
+.al-library :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.al-library .al-scroll {
+  overflow: auto;
+  max-height: 395px;
+}
+.al-library .admin-table {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.al-library .admin-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--admin-bg);
+}
+.al-library .admin-table :is(th, td) {
+  padding: 12px 15px;
+  border-color: var(--admin-border);
+}
+.al-library .admin-table td small {
+  display: block;
+  margin-top: 3px;
+}
+.al-library .al-label button {
+  text-align: left;
+  font-weight: 600;
+  white-space: normal;
+  max-width: 220px;
+  overflow-wrap: anywhere;
+}
+.al-library .al-label button:hover,
+.al-library .al-label button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.al-library .al-label a {
+  color: var(--text-soft);
+}
+.al-library tr[data-selected="true"] td {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.al-library .al-status {
+  padding: 5px 10px;
+  border-radius: 16px;
+  font-size: 12px;
+  color: var(--text-soft);
+  background: var(--admin-border);
+}
+.al-library .al-status[aria-checked="true"] {
+  color: var(--admin-success);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.al-library .al-buttons .pill-btn {
+  font-size: 12px;
+  padding: 6px 11px;
+}
+.al-library .al-empty,
+.al-library .al-pager {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+}
+.al-library .al-empty {
+  flex-direction: column;
+  min-height: 144px;
+  border-top: 1px solid var(--admin-border);
+}
+.al-library .al-form fieldset,
+.al-library .al-config {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.al-library .al-config {
+  grid-column: 1/-1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.al-library .al-form label {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  gap: 7px;
+}
+.al-library .al-form label.al-wide,
+.al-library .al-form .al-enabled,
+.al-library .al-form .al-note {
+  grid-column: 1/-1;
+}
+.al-library .al-form .al-enabled {
+  flex-direction: row;
+  align-items: center;
+}
+.al-library .al-form input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.al-library .al-form .al-buttons {
+  justify-content: flex-end;
+  border-top: 1px solid var(--admin-border);
+  padding-top: 16px;
+  margin-top: 20px;
+}
+.al-library .al-form textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+.al-library .al-form .al-secret input {
+  flex: 1;
+}
+.al-library .al-form small {
+  line-height: 1.6;
+}
+.al-library .wallpaper-grid,
+.al-library .icon-admin-grid {
+  display: grid;
+  gap: 12px;
+  padding: 0 20px 20px;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+}
+.al-library .icon-admin-grid {
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+}
+@container al (width < 650px) {
+  .al-library .al-tools h3,
+  .al-library .al-tools input,
+  .al-library .al-tools select {
+    width: 100%;
+  }
+  .al-library .al-form fieldset,
+  .al-library .al-config {
+    grid-template-columns: 1fr;
+  }
+}
+.al-icon-card,
+.al-wallpaper {
+  min-width: 0;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-bg);
+  overflow: hidden;
+  border-radius: 12px;
+  color: inherit;
+}
+.al-wallpaper {
+  text-align: left;
+  padding: 0 0 10px;
+  align-self: stretch;
+  transition: border-color 0.18s;
+}
+.al-icon-card:hover,
+.al-wallpaper:hover {
+  border-color: var(--accent);
+}
+.al-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16/10;
+  overflow: hidden;
+  color: var(--text-soft);
+  background: var(--admin-border-soft);
+  font-size: 12px;
+}
+.al-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+.al-photo span {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  color: white;
+  background: rgba(0, 0, 0, 0.65);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+}
+.al-photo .al-resolution {
+  left: auto;
+  right: 7px;
+}
+.al-icon-card strong,
+.al-wallpaper :is(strong, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 10px 10px 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.al-wallpaper small {
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.al-icon-card {
+  text-align: center;
+  padding: 16px 5px 8px;
+}
+.al-icon-card img {
+  object-fit: contain;
+}
+.al-icon-card .al-buttons {
+  gap: 4px;
+  margin-top: 10px;
+}
+.al-icon-card .al-buttons .pill-btn {
+  flex: 1;
+  padding: 4px;
+}
+
+.al-photo {
+  background:
+    radial-gradient(ellipse 100% 95% at 5% 96%, #8395e245, transparent),
+    radial-gradient(ellipse 85% 80% at 95% 0%, #48b9ce4d, transparent),
+    var(--admin-bg);
+}
+.al-photo.al-detail {
+  max-height: 280px;
+  flex-shrink: 0;
+}
+.al-photo img {
+  opacity: 0;
+}
+.al-photo img[data-loaded="true"] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .al-photo img {
+    transition: opacity 0.18s ease;
+  }
+}

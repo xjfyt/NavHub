@@ -1,6 +1,7 @@
+import { FieldGroup } from "./FieldGroup";
 import { useState, type FormEvent } from "react";
 import { Icon } from "./Icon";
-import { Modal } from "./Modal";
+import { Modal, ModalClose } from "./Modal";
 import type { GroupView } from "../types";
 
 // 6 列 × 5 行 = 30 个，覆盖常见场景：办公 / 学习 / 娱乐 / 通讯 / 资源 / 角色
@@ -71,14 +72,14 @@ export function AddCategoryModal({
             {isEdit ? "修改名称或图标" : "选择名称与图标"}
           </div>
         </div>
-        <button
+        <ModalClose
           type="button"
           className="modal-close"
-          onClick={onClose}
+
           aria-label="关闭"
         >
           <Icon name="close" size={18} />
-        </button>
+        </ModalClose>
       </div>
       <form onSubmit={submit} style={{ display: "contents" }}>
         <div className="modal-body">
@@ -86,14 +87,13 @@ export function AddCategoryModal({
             <label htmlFor="cat-name">分组名称</label>
             <input
               id="cat-name"
-              autoFocus
+              data-initial-focus
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="例如 学习"
             />
           </div>
-          <div className="field">
-            <label>图标</label>
+          <FieldGroup title="图标">
             <div className="builtin-grid">
               {SIDE_ICONS.map((ic) => (
                 <button
@@ -102,17 +102,18 @@ export function AddCategoryModal({
                   className={"builtin-opt " + (icon === ic ? "active" : "")}
                   onClick={() => setIcon(ic)}
                   aria-label={ic}
+                  aria-pressed={icon === ic}
                 >
                   <Icon name={ic} size={22} />
                 </button>
               ))}
             </div>
-          </div>
+          </FieldGroup>
         </div>
         <div className="modal-foot">
-          <button type="button" className="pill-btn" onClick={onClose}>
+          <ModalClose type="button" className="pill-btn">
             取消
-          </button>
+          </ModalClose>
           <button type="submit" className="pill-btn primary">
             <Icon name="check" size={14} />
             {isEdit ? "保存" : "添加"}

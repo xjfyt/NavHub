@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useAdminLoader } from "./useAdminLoader";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { api } from "../../api";
 import { toast } from "sonner";
 import { confirmDialog, promptDialog } from "../Dialogs";
@@ -30,8 +31,6 @@ export const AdminWallpaperLibrary = () => {
   const [wallpapers, setWallpapers] = useState<AdminRemoteWallpaper[]>([]);
   const [wallpaperTotal, setWallpaperTotal] = useState(0);
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
-  const [loadingSources, setLoadingSources] = useState(false);
-  const [loadingWallpapers, setLoadingWallpapers] = useState(false);
   const [fetching, setFetching] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -39,6 +38,17 @@ export const AdminWallpaperLibrary = () => {
   const [submitting, setSubmitting] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
   const [wallpaperPage, setWallpaperPage] = useState(0);
+  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [media, setMedia] = useState<"" | "image" | "video">("");
+  useEffect(() => {
+    if (search === query.trim()) return;
+    const id = window.setTimeout(() => {
+      setSearch(query.trim());
+      setWallpaperPage(0);
+    }, 225);
+    return () => clearTimeout(id);
+  }, [query, search]);
   const [detailWallpaper, setDetailWallpaper] =
     useState<AdminRemoteWallpaper | null>(null);
   const [uploadingTo, setUploadingTo] = useState<string | null>(null);
@@ -48,45 +58,32 @@ export const AdminWallpaperLibrary = () => {
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const uploadTargetSourceRef = useRef<string | null>(null);
 
-  const loadSources = useCallback(async () => {
-    setLoadingSources(true);
-    try {
-      const data = await api.admin.wallpaperSources();
-      setSources(data);
-    } catch {
-      toast.error("加载壁纸来源失败");
-    } finally {
-      setLoadingSources(false);
-    }
-  }, []);
-
-  const loadWallpapers = useCallback(
-    async (sourceId: string | null, page = 0) => {
-      setLoadingWallpapers(true);
-      try {
-        const data = await api.admin.remoteWallpapers({
-          sourceId: sourceId ?? undefined,
-          limit: PAGE_SIZE,
-          offset: page * PAGE_SIZE,
-        });
-        setWallpapers(data.items);
-        setWallpaperTotal(data.total);
-      } catch {
-        toast.error("加载壁纸列表失败");
-      } finally {
-        setLoadingWallpapers(false);
-      }
-    },
-    [],
+  const { loading: loadingSources, reload: loadSources } = useAdminLoader(
+    api.admin.wallpaperSources,
+    setSources,
+    () => toast.error("加载壁纸来源失败"),
   );
-
-  useEffect(() => {
-    loadSources();
-  }, [loadSources]);
-
-  useEffect(() => {
-    loadWallpapers(selectedSourceId, wallpaperPage);
-  }, [selectedSourceId, wallpaperPage, loadWallpapers]);
+  const fetchWallpapers = useCallback(
+    () =>
+      api.admin.remoteWallpapers({
+        sourceId: selectedSourceId ?? undefined,
+        search: search || undefined,
+        mediaType: media || undefined,
+        limit: PAGE_SIZE,
+        offset: wallpaperPage * PAGE_SIZE,
+      }),
+    [selectedSourceId, wallpaperPage, search, media],
+  );
+  const { loading: loadingWallpapers, reload: loadWallpapers } = useAdminLoader(
+    fetchWallpapers,
+    (data) => {
+      if (wallpaperPage > 0 && wallpaperPage * PAGE_SIZE >= data.total)
+        setWallpaperPage(Math.max(0, Math.ceil(data.total / PAGE_SIZE) - 1));
+      setWallpapers(data.items);
+      setWallpaperTotal(data.total);
+    },
+    () => toast.error("加载壁纸列表失败"),
+  );
 
   const handleTriggerFetch = async (source: WallpaperSourceView) => {
     setFetching(source.id);
@@ -120,7 +117,7 @@ export const AdminWallpaperLibrary = () => {
         if (curTotal === lastTotal) stableRounds += 1;
         else stableRounds = 0;
         lastTotal = curTotal;
-        loadWallpapers(selectedSourceId, wallpaperPage);
+        loadWallpapers();
       } catch {
         /* 忽略单次轮询失败,继续等待 */
       }
@@ -169,6 +166,8 @@ export const AdminWallpaperLibrary = () => {
       await api.admin.deleteWallpaperSource(id);
       setSources((prev) => prev.filter((s) => s.id !== id));
       if (selectedSourceId === id) setSelectedSourceId(null);
+      setWallpaperPage(0);
+      loadWallpapers();
       toast.success("已删除");
     } catch {
       toast.error("删除失败");
@@ -185,7 +184,10 @@ export const AdminWallpaperLibrary = () => {
     try {
       await api.admin.deleteRemoteWallpaper(id);
       setWallpapers((prev) => prev.filter((w) => w.id !== id));
-      setWallpaperTotal((t) => Math.max(0, t - 1));
+      if (wallpapers.length === 1 && wallpaperPage > 0)
+        setWallpaperPage((p) => p - 1);
+      loadWallpapers();
+      loadSources();
       setDetailWallpaper(null);
       toast.success("已删除");
     } catch {
@@ -213,6 +215,7 @@ export const AdminWallpaperLibrary = () => {
         prev.map((it) => (it.id === w.id ? updated : it)),
       );
       setDetailWallpaper(updated);
+      if (search) loadWallpapers();
       toast.success("已更新");
     } catch {
       toast.error("更新失败");
@@ -293,10 +296,8 @@ export const AdminWallpaperLibrary = () => {
       }
       if (okCount > 0) {
         toast.success(`已上传 ${okCount} 张壁纸`);
-        await Promise.all([
-          loadSources(),
-          loadWallpapers(selectedSourceId, wallpaperPage),
-        ]);
+        loadSources();
+        loadWallpapers();
       }
     } finally {
       setUploadProgress((prev) =>
@@ -367,6 +368,7 @@ export const AdminWallpaperLibrary = () => {
     sources.find((s) => s.id === sid)?.name ?? "未知来源";
 
   const openEditForm = (source: WallpaperSourceView) => {
+    setShowApiKey(false);
     setEditingId(source.id);
     const config = SCRAPER_CONFIGS[source.scraperType];
     const apiKey = config?.keyParam
@@ -428,6 +430,7 @@ export const AdminWallpaperLibrary = () => {
         toast.success("已添加来源");
       }
       setShowAddForm(false);
+      loadSources();
       setEditingId(null);
       setForm(defaultForm());
     } catch {
@@ -436,10 +439,6 @@ export const AdminWallpaperLibrary = () => {
       setSubmitting(false);
     }
   };
-
-  const editingSource = editingId
-    ? sources.find((s) => s.id === editingId)
-    : null;
 
   if (showAddForm) {
     return (
@@ -450,7 +449,6 @@ export const AdminWallpaperLibrary = () => {
         setShowApiKey={setShowApiKey}
         submitting={submitting}
         editingId={editingId}
-        editingSource={editingSource}
         onSubmit={handleSubmitForm}
         onCancel={() => {
           setShowAddForm(false);
@@ -461,38 +459,20 @@ export const AdminWallpaperLibrary = () => {
   }
 
   return (
-    <div>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: 20,
-        }}
-      >
+    <div className="al-library">
+      <div className="admin-head">
         <div>
-          <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 4 }}>
-            壁纸库管理
-          </h2>
-          <p style={{ fontSize: 13, color: "var(--text-soft)" }}>
-            配置壁纸抓取来源，系统会自动拉取并缓存到 MinIO，支持定时刷新。
-          </p>
+          <h2>壁纸库管理</h2>
+          <div className="sub">管理在线来源和本地上传的图片、视频。</div>
         </div>
         <button
+          type="button"
+          className="pill-btn primary"
           onClick={() => {
+            setShowApiKey(false);
             setShowAddForm(true);
             setEditingId(null);
             setForm(defaultForm());
-          }}
-          style={{
-            padding: "8px 16px",
-            background: "var(--accent)",
-            color: "var(--text-inv)",
-            border: "none",
-            borderRadius: 8,
-            fontSize: 13,
-            cursor: "pointer",
-            fontWeight: 600,
           }}
         >
           + 添加来源
@@ -526,6 +506,13 @@ export const AdminWallpaperLibrary = () => {
         sources={sources}
         wallpapers={wallpapers}
         wallpaperTotal={wallpaperTotal}
+        query={query}
+        onSearch={setQuery}
+        media={media}
+        onMedia={(v) => {
+          setMedia(v);
+          setWallpaperPage(0);
+        }}
         selectedSourceId={selectedSourceId}
         loading={loadingWallpapers}
         wallpaperPage={wallpaperPage}

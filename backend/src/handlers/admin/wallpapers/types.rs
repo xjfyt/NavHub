@@ -6,6 +6,8 @@ use uuid::Uuid;
 #[serde(rename_all = "camelCase")]
 pub struct ListWallpapersQuery {
     pub source_id: Option<Uuid>,
+    pub search: Option<String>,
+    pub media_type: Option<String>,
     pub limit: Option<i64>,
     pub offset: Option<i64>,
 }

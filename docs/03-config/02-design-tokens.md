@@ -1,137 +1,22 @@
-# 二、设计令牌
+# 设计变量和响应式布局
 
-> **对应代码**：`frontend/src/styles/`、`frontend/tailwind.config.js`
-> **维护提示**：设计令牌变更时同步更新本文档。
+> **对应代码**
+> - `frontend/src/styles.css` — 通用主题、网格与窄屏规则
+> - `frontend/src/components/navMotion.css` — 拖动视觉反馈
+> - `frontend/src/widgets/cards.css` — 卡片容器样式
+>
+> **维护提示** — 调整尺寸或颜色时同步检查布局计算与可读性
+> **最后验证** — 2026-12-12（1280 × 720、390 × 844）
 
-## 1、概述
+## 一、颜色与层级
 
-NavHub 使用 Tailwind CSS 作为样式框架，通过配置文件定义设计令牌。
+通过 CSS 自定义属性共享 `--text`、`--text-soft`、`--accent`、`--glass-bg` 与 `--glass-border`。浅色主题使用 `html[data-mode="light"]` 覆盖。图片背景上的名称使用白字和暗色阴影，标题保留完整单行高度。长标题超出格子时省略。
 
-## 2、颜色系统
+## 二、位置与尺寸
 
-### 2.1 主色调
+单元由 `--nav-cell-w`、`--nav-cell-h` 和 `--nav-gap` 决定。桌面默认 100 × 120，间距 18。窄屏分别调整为 78 × 100 或 70 × 92。只读的八枚品牌图标在宽屏居中单排，宽度不足时每排四枚。编辑桌面继续使用混合网格。
 
-```css
-:root {
-  --primary: #3b82f6;      /* 主色调 */
-  --primary-dark: #2563eb;  /* 深色主色调 */
-  --secondary: #6b7280;     /* 次要色 */
-  --accent: #f59e0b;        /* 强调色 */
-}
-```
-
-### 2.2 语义颜色
-
-```css
-:root {
-  --success: #10b981;       /* 成功 */
-  --warning: #f59e0b;       /* 警告 */
-  --error: #ef4444;         /* 错误 */
-  --info: #3b82f6;          /* 信息 */
-}
-```
-
-## 3、间距系统
-
-基于 4px 网格的间距系统：
-
-| 令牌 | 值 | 用途 |
-|------|-----|------|
-| `--space-1` | 4px | 最小间距 |
-| `--space-2` | 8px | 小间距 |
-| `--space-3` | 12px | 中等间距 |
-| `--space-4` | 16px | 标准间距 |
-| `--space-6` | 24px | 大间距 |
-| `--space-8` | 32px | 超大间距 |
-
-## 4、字体系统
-
-### 4.1 字体族
-
-```css
-:root {
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'Fira Code', 'Consolas', monospace;
-}
-```
-
-### 4.2 字体大小
-
-| 令牌 | 值 | 用途 |
-|------|-----|------|
-| `--text-xs` | 12px | 最小文本 |
-| `--text-sm` | 14px | 小文本 |
-| `--text-base` | 16px | 基础文本 |
-| `--text-lg` | 18px | 大文本 |
-| `--text-xl` | 20px | 超大文本 |
-
-## 5、阴影系统
-
-```css
-:root {
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
-}
-```
-
-## 6、圆角系统
-
-```css
-:root {
-  --radius-sm: 4px;         /* 小圆角 */
-  --radius: 6px;            /* 标准圆角 */
-  --radius-md: 8px;         /* 中等圆角 */
-  --radius-lg: 12px;        /* 大圆角 */
-  --radius-full: 9999px;    /* 完全圆角 */
-}
-```
-
-## 7、动画系统
-
-### 7.1 过渡时间
-
-```css
-:root {
-  --transition-fast: 150ms;
-  --transition-normal: 300ms;
-  --transition-slow: 500ms;
-}
-```
-
-### 7.2 缓动函数
-
-```css
-:root {
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --ease-out: cubic-bezier(0, 0, 0.2, 1);
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-}
-```
-
-## 8、使用方式
-
-### 8.1 在 CSS 中使用
-
-```css
-.button {
-  background-color: var(--primary);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius);
-  transition: background-color var(--transition-fast) var(--ease-out);
-}
-```
-
-### 8.2 在 Tailwind 中使用
-
-```html
-<button class="bg-primary text-white px-4 py-2 rounded transition-fast">
-  点击按钮
-</button>
-```
+调整尺寸时，核对宽卡片的列数限制、文件夹和普通图标占位、快速折返动画，以及隐藏名称后的剩余空间。详见[网格说明](../04-modules/06-grid/01-overview.md)。
 
 ---
-- 上一篇：[01-config-file.md](./01-config-file.md)
-- 下一篇：[03-i18n.md](./03-i18n.md)
-- 返回索引：[docs/README.md](../README.md)
+- [返回文档中心](../README.md)

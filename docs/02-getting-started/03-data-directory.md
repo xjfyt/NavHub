@@ -1,125 +1,28 @@
-# 三、数据目录
+# 配置与数据位置
 
-> **对应代码**：`backend/src/config.rs`、`config.toml`
-> **维护提示**：数据目录配置变更时同步更新本文档。
+> **对应代码**
+> - `backend/src/config.rs` — 配置加载
+> - `backend/src/storage.rs` — 对象存储和签名
+> - `backend/src/db.rs` — 数据库连接和迁移
+>
+> **维护提示** — 变更配置优先级、存储位置或备份范围时更新
+> **最后验证** — 2026-12-12（配置路径和恢复演练）
 
-## 1、配置文件
+## 一、配置与构建文件
 
-### 1.1 主配置文件
+服务优先读取 `NAVHUB_CONFIG`，随后查找工作目录和上级目录的 `config.toml`。容器内配置在 `/app/config.toml`。环境变量覆盖写法见[配置文件](../03-config/01-config-file.md)。生产前端产物位于 `/app/frontend/dist`，其中包含内置品牌图标。
 
-| 文件 | 用途 | 位置 |
-|------|------|------|
-| `config.toml` | 主配置文件 | 项目根目录 |
-| `config.example.toml` | 配置示例 | 项目根目录 |
+## 二、运行数据
 
-### 1.2 配置结构
+| 位置 | 内容 | 维护方式 |
+|---|---|---|
+| PostgreSQL | 分类、图标、文件夹子项、用户配置、组件、资源元数据和预览 | 定期导出和独立恢复演练 |
+| Redis | 会话、临时登录状态、限流与缓存 | 隔离实例，清理前考虑登录影响 |
+| S3 兼容存储 | 头像、图标、壁纸等对象 | 单独备份，核对桶、键前缀与签名跳转 |
+| 浏览器 | 工作区首屏缓存、主题、语言和当前标签页视频预览 | 清理后重新加载，访客本机偏好可能丢失 |
 
-```toml
-[server]
-host = "0.0.0.0"
-port = 8088
-
-[database]
-host = "localhost"
-port = 5432
-user = "navhub"
-password = "password"
-database = "navhub"
-
-[redis]
-host = "localhost"
-port = 6379
-password = ""
-db = 0
-
-[storage.s3]
-endpoint = "https://minio.example.com"
-region = "us-east-1"
-bucket = "navigation"
-access_key = "access_key"
-secret_key = "secret_key"
-
-[auth]
-casdoor_endpoint = "https://casdoor.example.com"
-casdoor_client_id = "client_id"
-casdoor_client_secret = "client_secret"
-casdoor_redirect_uri = "https://navhub.example.com/auth/callback"
-
-[app]
-log_level = "info"
-```
-
-## 2、数据库
-
-### 2.1 PostgreSQL
-
-- **数据库名**：`navhub`
-- **默认用户**：`navhub`
-- **默认端口**：`5432`
-
-### 2.2 数据库迁移
-
-迁移文件位于 `backend/migrations/` 目录，按编号顺序执行：
-
-```bash
-# 安装 sqlx-cli
-cargo install sqlx-cli --no-default-features --features rustls,postgres
-
-# 执行迁移
-cd backend && sqlx migrate run
-```
-
-## 3、Redis
-
-### 3.1 会话存储
-
-- **键格式**：`session:{uuid}`
-- **值**：`{user_id, role}`
-- **TTL**：7 天
-
-### 3.2 缓存
-
-- **图标缓存**：`icon:{id}`
-- **壁纸缓存**：`wallpaper:{id}`
-
-## 4、文件存储
-
-### 4.1 本地存储
-
-- **上传目录**：`uploads/`
-- **图标文件**：`uploads/icons/`
-- **壁纸文件**：`uploads/wallpapers/`
-
-### 4.2 S3 存储
-
-- **Bucket**：`navigation`
-- **区域**：`us-east-1`
-- **端点**：S3 兼容服务（MinIO、AWS S3 等）
-
-## 5、日志
-
-### 5.1 日志级别
-
-- `error`：错误信息
-- `warn`：警告信息
-- `info`：一般信息（默认）
-- `debug`：调试信息
-- `trace`：跟踪信息
-
-### 5.2 日志配置
-
-```toml
-[app]
-log_level = "info"
-```
-
-或通过环境变量：
-
-```bash
-NAVHUB__APP__LOG_LEVEL=debug
-```
+`/uploads/` 是浏览器访问资源的路径。当前部署的持久化原件在对象存储中。脚本保留的本地上传目录打包选项适用于仍维护旧文件目录的环境。
 
 ---
-- 上一篇：[02-run-and-deploy.md](./02-run-and-deploy.md)
-- 下一篇：[03-config/01-config-file.md](../03-config/01-config-file.md)
-- 返回索引：[docs/README.md](../README.md)
+- [备份与恢复](../07-deployment/02-backup-restore.md)
+- [返回文档中心](../README.md)

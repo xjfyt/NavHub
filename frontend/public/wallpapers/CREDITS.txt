@@ -1,0 +1,21 @@
+NavHub desktop backgrounds
+
+sea.mp4 and glass.mp4, including their JPEG posters
+Original procedural animations by NavHub contributors. MIT.
+
+aurora.mp4 and aurora.jpg
+Alaskan Aurora Time Lapse, NASA / Mike Toillion
+https://svs.gsfc.nasa.gov/15077/
+
+orbit.mp4 and orbit.jpg
+Aurora Australis as seen from ISS
+Earth Science and Remote Sensing Unit, NASA Johnson Space Center
+https://svs.gsfc.nasa.gov/31281/
+
+The two NASA SVS visualizations are public domain under the SVS FAQ.
+https://science.nasa.gov/svs/svs-faq/
+https://www.nasa.gov/nasa-brand-center/images-and-media/
+
+NavHub cropped, denoised, retimed, crossfaded and transcoded silent excerpts
+for decorative looping playback. The JPEG posters come from these excerpts.
+These adaptations are not scientific data. No NASA endorsement is implied.

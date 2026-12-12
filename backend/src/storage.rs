@@ -74,12 +74,10 @@ impl Storage {
         if let Some(ct) = content_type.filter(|v| !v.is_empty()) {
             req = req.content_type(ct);
         }
-        req.send()
-            .await
-            .map_err(|e| {
-                tracing::warn!(error = %e, "s3 put_object failed");
-                AppError::Unavailable("storage_unavailable")
-            })?;
+        req.send().await.map_err(|e| {
+            tracing::warn!(error = %e, "s3 put_object failed");
+            AppError::Unavailable("storage_unavailable")
+        })?;
         Ok(())
     }
 
@@ -96,6 +94,28 @@ impl Storage {
             .await
             .map_err(|e| AppError::Internal(format!("s3 presign failed: {e}")))?;
         Ok(presigned.uri().to_string())
+    }
+
+    /// Bound reads even for old rows with no recorded size.
+    pub async fn get_preview_source(&self, name: &str, limit: i64) -> AppResult<Bytes> {
+        let response = self
+            .client
+            .get_object()
+            .bucket(&self.bucket)
+            .key(self.object_key(name)?)
+            .range(format!("bytes=0-{limit}"))
+            .send()
+            .await
+            .map_err(|_| AppError::Unavailable("preview_source_unavailable"))?;
+        if !matches!(response.content_length(),Some(n) if n>0 && n<=limit) {
+            return Err(AppError::Unavailable("preview_source_too_large"));
+        }
+        Ok(response
+            .body
+            .collect()
+            .await
+            .map_err(|_| AppError::Unavailable("preview_read_failed"))?
+            .into_bytes())
     }
 
     pub async fn get_bytes(&self, public_name: &str) -> AppResult<(Bytes, Option<String>)> {

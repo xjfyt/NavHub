@@ -1,0 +1,111 @@
+.adm-tab-tools,
+.adm-filter-status,
+.adm-tab-pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.adm-tab-tools {
+  margin-bottom: 16px;
+}
+.adm-tab-tools input[type="search"] {
+  min-width: min(100%, 190px);
+  flex: 1 1 210px;
+}
+.adm-tab-tools :is(input, select),
+.adm-recipient :is(input, select) {
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--admin-card-bg);
+  color: var(--text);
+  border: 1px solid var(--admin-border-str);
+  font-size: 13px;
+}
+.adm-filter-status,
+.adm-tab-pager,
+.adm-account-meta {
+  color: var(--text-soft);
+  font-size: 12px;
+}
+.adm-recipient {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.adm-recipient :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.adm-tab-pager {
+  margin-top: 18px;
+  justify-content: center;
+}
+.adm-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.adm-account-meta {
+  margin-top: 3px;
+}
+.adm-audit-detail {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.adm-audit-detail summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.adm-audit-detail pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 240px;
+  overflow: auto;
+}
+.adm-tab-note {
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.adm-tab-failure {
+  margin-bottom: 14px;
+  color: var(--danger, #ba3542);
+}
+.adm-tab-history {
+  overflow-wrap: anywhere;
+}
+.adm-tab-message-form {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.adm-actor {
+  cursor: pointer;
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.adm-actor:hover {
+  color: var(--accent);
+}
+.adm-push-mask {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #090e2366;
+  z-index: 9999;
+}
+.adm-push-panel {
+  width: min(92vw, 430px);
+  max-height: 90vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--admin-card-bg);
+  box-shadow: 0 12px 34px #0a0f2926;
+}

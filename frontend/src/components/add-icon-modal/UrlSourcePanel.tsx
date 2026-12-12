@@ -1,14 +1,14 @@
-import { Icon } from "../Icon";
+import type { FaviconCandidate } from "../../utils/iconSources";
 
 interface UrlSourcePanelProps {
   normalizedUrl: string | null;
   isSearchingUrl: boolean;
   searchNote: string | null;
-  autoImageUrls: { url: string; source: string }[];
-  failedImageUrls: Set<string>;
+  autoImageUrls: FaviconCandidate[];
   selectedAutoImageUrl: string | null;
   onSelectAutoImageUrl: (url: string) => void;
   onImageError: (url: string) => void;
+  onRetry: () => void;
 }
 
 export function UrlSourcePanel({
@@ -16,77 +16,55 @@ export function UrlSourcePanel({
   isSearchingUrl,
   searchNote,
   autoImageUrls,
-  failedImageUrls,
   selectedAutoImageUrl,
   onSelectAutoImageUrl,
   onImageError,
+  onRetry,
 }: UrlSourcePanelProps) {
-  const visible = autoImageUrls.filter((ic) => !failedImageUrls.has(ic.url));
+  if (!normalizedUrl) return null;
+  const selected = autoImageUrls.find(
+    (icon) => icon.url === selectedAutoImageUrl,
+  );
   return (
     <div style={{ minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
-        <div
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 12,
-            display: "grid",
-            placeItems: "center",
-            background: "var(--panel-bg)",
-            border: "1px solid var(--border-color)",
-            flexShrink: 0,
-            overflow: "hidden",
-          }}
-        >
-          {selectedAutoImageUrl ? (
-            <img
-              src={selectedAutoImageUrl}
-              alt=""
-              style={{
-                width: "70%",
-                height: "70%",
-                objectFit: "contain",
-              }}
-            />
-          ) : (
-            <Icon
-              name={isSearchingUrl ? "activity" : "globe"}
-              size={18}
-              color="var(--text-soft)"
-            />
-          )}
-        </div>
-        <div
-          style={{
-            fontSize: 13,
-            color: "var(--text-mute)",
-            lineHeight: 1.6,
-            minWidth: 0,
-            flex: 1,
-          }}
-        >
-          {!normalizedUrl
-            ? "输入有效连结后，将自动尝试获取对应官方图标。"
-            : isSearchingUrl
-              ? "正在检索站点图标…"
-              : searchNote || "已检索到图标，点击下方选择。"}
-        </div>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          color: "var(--text-mute)",
+          fontSize: 13,
+        }}
+      >
+        <span role="status" style={{ flex: 1 }}>
+          {isSearchingUrl ? "正在获取图标…" : searchNote || selected?.source}
+        </span>
+        {!isSearchingUrl && (
+          <button
+            type="button"
+            onClick={onRetry}
+            style={{
+              color: "var(--accent)",
+              background: "none",
+              border: 0,
+              cursor: "pointer",
+              fontSize: 13,
+            }}
+          >
+            {selected ? "从网站获取" : "重试"}
+          </button>
+        )}
       </div>
-      {visible.length > 0 && (
+      {autoImageUrls.length > 0 && (
         <div
-          style={{
-            marginTop: 16,
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))",
-            gap: 8,
-            maxHeight: 220,
-            overflowY: "auto",
-          }}
+          style={{ display: "flex", flexWrap: "wrap", marginTop: 10, gap: 8 }}
         >
-          {visible.map((icon) => (
+          {autoImageUrls.map((icon, index) => (
             <button
               key={icon.url}
               type="button"
+              aria-label={`${icon.source} ${index + 1}`}
+              aria-pressed={selectedAutoImageUrl === icon.url}
               className={
                 "builtin-opt " +
                 (selectedAutoImageUrl === icon.url ? "active" : "")
@@ -94,47 +72,26 @@ export function UrlSourcePanel({
               onClick={() => onSelectAutoImageUrl(icon.url)}
               title={icon.source}
               style={{
-                background:
+                background: "var(--panel-bg)",
+                border:
                   selectedAutoImageUrl === icon.url
-                    ? "var(--accent)"
-                    : "var(--panel-bg)",
-                borderColor: "var(--border-color)",
-                width: "100%",
-                minHeight: 88,
-                borderRadius: 10,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                padding: 8,
-                overflow: "hidden",
-                color: "inherit",
+                    ? "2px solid var(--accent)"
+                    : "1px solid var(--border-color)",
+                width: 56,
+                height: 56,
+                borderRadius: 12,
+                display: "grid",
+                placeItems: "center",
+                padding: 0,
               }}
             >
               <img
                 src={icon.url}
                 alt=""
-                style={{
-                  width: 36,
-                  height: 36,
-                  objectFit: "contain",
-                }}
-                onError={() => onImageError(icon.url)}
+                referrerPolicy="no-referrer"
+                style={{ width: 36, height: 36, objectFit: "contain" }}
+                onErrorCapture={() => onImageError(icon.url)}
               />
-              <span
-                style={{
-                  fontSize: 11,
-                  lineHeight: 1.2,
-                  maxWidth: "100%",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  color: "var(--text-mute)",
-                }}
-              >
-                {icon.source}
-              </span>
             </button>
           ))}
         </div>

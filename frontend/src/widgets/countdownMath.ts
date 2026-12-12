@@ -46,22 +46,23 @@ export function countdownDays(
 ): CountdownDays | null {
   const d = parseLocalDate(targetDate);
   if (!d) return null;
-  const target = d.getTime();
+  // 以本地日历的日期差计算，跨夏令时也只计一个自然日。
+  const dayNumber = (date: Date) =>
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY;
+  const diffDays = dayNumber(d) - dayNumber(new Date(now));
 
   if (mode === "up") {
-    const days = Math.max(0, Math.floor((now - target) / MS_PER_DAY));
+    const days = Math.max(0, -diffDays);
     return {
       days,
       label: days === 0 ? "今天" : "已过",
       suffix: "天",
-      isPast: now >= target,
+      isPast: diffDays <= 0,
     };
   }
 
-  const diffDays = (target - now) / MS_PER_DAY;
-  const raw = Math.ceil(diffDays);
-  if (raw >= 0) {
-    const days = raw + 0; // 归一化 -0 → 0,避免 Object.is 比较意外
+  if (diffDays >= 0) {
+    const days = diffDays;
 
     return {
       days,
@@ -71,7 +72,7 @@ export function countdownDays(
     };
   }
   return {
-    days: Math.abs(Math.floor(diffDays)),
+    days: -diffDays,
     label: "已过",
     suffix: "天",
     isPast: true,

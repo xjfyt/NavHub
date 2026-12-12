@@ -4,9 +4,9 @@
 NavHub 使用 Cloudflare CDN 加速静态资源，将延迟从 200-500ms 降到 30-80ms。
 
 ## 影响范围
-- navigation.xjfyt.com (主站)
-- minio.xjfyt.com (对象存储)
-- auth.xjfyt.com (不建议接CDN)
+- navigation.example.com (主站)
+- minio.example.com (对象存储)
+- auth.example.com (不建议接CDN)
 
 ## MinIO 公开读
 
@@ -20,7 +20,7 @@ NavHub 使用 Cloudflare CDN 加速静态资源，将延迟从 200-500ms 降到 
 - Browser TTL: 按 origin 头
 
 ### 规则2: 壁纸/图标对象
-- 匹配: minio.xjfyt.com 或 /uploads/
+- 匹配: minio.example.com 或 /uploads/
 - Edge TTL: 1 个月
 - Browser TTL: 7 天
 
@@ -42,7 +42,7 @@ NavHub 使用 Cloudflare CDN 加速静态资源，将延迟从 200-500ms 降到 
 
 ## 验证方法
 `ash
-curl -sk -I https://minio.xjfyt.com/navigation/assets/xxx.jpg | grep -i cf-cache-status
+curl -sk -I https://minio.example.com/navigation/assets/xxx.jpg | grep -i cf-cache-status
 # 期望: CF-Cache-Status: HIT
 ``n
 ## 排查清单

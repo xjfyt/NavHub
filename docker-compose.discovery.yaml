@@ -1,0 +1,12 @@
+# Optional overlay. Only the prefiltered JSON directory is visible to NavHub.
+services:
+  navhub:
+    environment:
+      NAVHUB__SERVICES__DISCOVERY_FILE: /app/discovery/services.json
+    volumes:
+      - type: bind
+        source: ${NAVHUB_DISCOVERY_DIR:?Set NAVHUB_DISCOVERY_DIR to the dedicated directory containing services.json}
+        target: /app/discovery
+        read_only: true
+        bind:
+          create_host_path: false

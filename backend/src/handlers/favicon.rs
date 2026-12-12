@@ -10,19 +10,28 @@ use axum::{
 };
 use deadpool_redis::redis::AsyncCommands;
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
 use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
+use tokio::sync::{Mutex, Semaphore};
+use url::Url;
+
+mod fetch;
+pub(crate) use fetch::client as favicon_client;
 
 #[derive(Debug, Deserialize)]
 pub struct FaviconQuery {
+    #[serde(alias = "domain")]
     pub url: String,
     #[serde(default = "default_size")]
     pub sz: u16,
+    pub asset: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct FaviconSearchQuery {
+    #[serde(alias = "domain")]
     pub url: String,
 }
 
@@ -74,7 +83,8 @@ fn snap_icon_size(requested: u16) -> u16 {
 /// link-local / multicast / reserved space, covering both IPv4 and IPv6.
 /// `allow_private` opens a homelab escape hatch that still blocks loopback/multicast/unspecified.
 pub(crate) async fn ensure_safe_target(host: &str, allow_private: bool) -> AppResult<()> {
-    if host.eq_ignore_ascii_case("localhost") {
+    let host = host.trim_matches(['[', ']']);
+    if host.trim_end_matches('.').eq_ignore_ascii_case("localhost") {
         return Err(AppError::BadRequest("invalid host".into()));
     }
     // If the host is itself an IP literal, validate it directly without DNS.
@@ -158,407 +168,179 @@ fn check_ip(ip: IpAddr, allow_private: bool) -> AppResult<()> {
     Ok(())
 }
 
+#[derive(serde::Serialize, Deserialize)]
+struct CachedIcon {
+    asset: String,
+    source: String,
+}
+
+// 缓存键包含协议、端口和安全策略，避免跨站复用，以及关掉内网开关后复用内网图。
+fn cache_key(state: &AppState, page: &Url, size: u16) -> String {
+    format!(
+        "favicon:v2:{}:{}:{size}:{page}",
+        state.cfg.app.favicon_allow_private_targets, state.cfg.app.tls_accept_invalid_certs
+    )
+}
+
 pub async fn search(
     State(state): State<Arc<AppState>>,
     Query(q): Query<FaviconSearchQuery>,
 ) -> AppResult<axum::Json<Vec<FaviconSearchCandidate>>> {
-    let host = extract_host(&q.url).ok_or_else(|| AppError::BadRequest("invalid url".into()))?;
-    let allow_private = state.cfg.app.favicon_allow_private_targets;
-    // Validate the user-supplied host BEFORE making any request, so a parse-only path
-    // can't be used as an internal port scanner.
-    ensure_safe_target(&host, allow_private).await?;
-
-    let mut candidates = Vec::new();
-
-    // 只抓站点根页。图标可以在 CDN（例如 Casdoor 的 cdn.casbin.org），
-    // 不能再要求与页面同主机，否则自动获取只会剩首字母占位。
-    // 每个候选在下面的探测里会再做一次 SSRF 校验。
-    for icon_url in html_icon_urls(&state.lenient_client, &host, allow_private).await {
-        candidates.push(FaviconSearchCandidate {
-            url: icon_url,
-            source: "HTML解析".into(),
-        });
-    }
-
-    candidates.push(FaviconSearchCandidate {
-        url: format!("https://{}/favicon.ico", host),
-        source: "直接访问".into(),
-    });
-    candidates.push(FaviconSearchCandidate {
-        url: format!("https://icons.duckduckgo.com/ip3/{}.ico", host),
-        source: "DuckDuckGo".into(),
-    });
-    candidates.push(FaviconSearchCandidate {
-        url: format!("https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://{}&size=128", host),
-        source: "Google".into(),
-    });
-
-    let mut seen = std::collections::HashSet::new();
-    candidates.retain(|c| seen.insert(c.url.clone()));
-
-    // Probe candidates concurrently with a hard cap; each probe revalidates SSRF for
-    // its own host so a redirect or HTML-extracted href can't smuggle in a private target.
-    let allow_private = state.cfg.app.favicon_allow_private_targets;
-    let sem = Arc::new(tokio::sync::Semaphore::new(8));
-    let mut tasks = Vec::new();
-    for c in candidates {
-        let client = state.lenient_client.clone();
-        let sem = sem.clone();
-        tasks.push(tokio::spawn(async move {
-            if c.url.starts_with('/') {
-                return Some(c);
-            }
-            let _permit = sem.acquire_owned().await.ok()?;
-            // Re-validate every candidate's resolved host.
-            let cand_host = extract_host(&c.url)?;
-            if ensure_safe_target(&cand_host, allow_private).await.is_err() {
-                return None;
-            }
-            let resp = client
-                .get(&c.url)
-                .timeout(Duration::from_secs(3))
-                .send()
-                .await
-                .ok()?;
-            if !resp.status().is_success() {
-                return None;
-            }
-            let ct = resp
-                .headers()
-                .get("content-type")
-                .and_then(|v| v.to_str().ok())
-                .unwrap_or("");
-            if ct.starts_with("image/") || ct.contains("icon") || ct.contains("octet-stream") {
-                Some(c)
-            } else {
-                None
-            }
-        }));
-    }
-
-    let mut valid_candidates = Vec::new();
-    for task in tasks {
-        if let Ok(Some(c)) = task.await {
-            valid_candidates.push(c);
-        }
-    }
-
-    // 代理在抓不到真图时仍返回 200 的首字母 SVG。若把它放进候选并排在最前，
-    // 添加图标会默认选中这个占位图，磁贴上就只剩一个被圆角裁切的字母。
-    // 只有没有任何真实图标时才把它当作兜底。
-    if valid_candidates.is_empty() {
-        valid_candidates.push(FaviconSearchCandidate {
-            url: format!("/api/favicon?url={}&sz=128", urlencoding::encode(&host)),
-            source: "首字母占位".into(),
-        });
-    }
-
-    Ok(axum::Json(valid_candidates))
+    let page = site_root(&q.url).ok_or_else(|| AppError::BadRequest("invalid url".into()))?;
+    let (icons, _) = lookup(&state, &page, 128, None).await?;
+    let origin = urlencoding::encode(page.as_str().trim_end_matches('/'));
+    Ok(axum::Json(
+        icons
+            .into_iter()
+            .map(|icon| FaviconSearchCandidate {
+                url: format!("/api/favicon?url={origin}&sz=128&asset={}", icon.asset),
+                source: icon.source,
+            })
+            .collect(),
+    ))
 }
 
 pub async fn proxy(
     State(state): State<Arc<AppState>>,
     Query(q): Query<FaviconQuery>,
 ) -> AppResult<Response> {
-    let host = extract_host(&q.url).ok_or_else(|| AppError::BadRequest("invalid url".into()))?;
-    let allow_private = state.cfg.app.favicon_allow_private_targets;
-    ensure_safe_target(&host, allow_private).await?;
-
-    // INFRA-5: 把请求尺寸收敛到白名单,避免任意值拼进上游 URL / 撑爆缓存键空间。
-    let sz = snap_icon_size(q.sz);
-    let cache_key = format!("favicon:{}:{}", sz, host);
-
-    if let Some(resp) = read_cache(&state, &cache_key).await {
-        return Ok(resp);
+    let page = site_root(&q.url).ok_or_else(|| AppError::BadRequest("invalid url".into()))?;
+    let size = snap_icon_size(q.sz);
+    let (_, bytes) = lookup(&state, &page, size, Some(q.asset.as_deref().unwrap_or(""))).await?;
+    if let Some(bytes) = bytes {
+        let mime = detect_mime(&bytes);
+        return Ok(image_response(bytes, mime));
     }
-
-    // INFRA-6: 缓存击穿单飞。注册到进程内 in-flight 表:第一个到达的请求成为
-    // leader 真正去抓上游,后到的同键请求成为 follower 等待 leader 完成后复用
-    // 缓存结果,避免大量并发请求同一 host 都打到上游(缓存击穿/穿透风暴)。
-    let role = {
-        let mut map = state.favicon_inflight.lock().await;
-        if let Some(existing) = map.get(&cache_key) {
-            Follower(existing.clone()) // 已有 leader 在抓 —— 成为 follower。
-        } else {
-            let notify = Arc::new(tokio::sync::Notify::new());
-            map.insert(cache_key.clone(), notify.clone());
-            Leader(notify) // 成为 leader。
-        }
-    };
-
-    match role {
-        Follower(notify) => {
-            // 等 leader 完成后复用其写入的缓存。用 notified() 唤醒,但同时对整体加
-            // 超时兜底:leader 万一卡死/崩溃也不能让 follower 永久挂起。
-            //
-            // tokio 的 notify_waiters() 只唤醒“调用时已在等待列表里”的任务、不存
-            // permit,存在 follower 尚未 poll notified() 就被 notify 的丢通知窗口。
-            // 为此用短周期轮询缓存 + notified() 二者竞速:任一就绪都重读缓存,既
-            // 消除丢通知导致的长时挂起,结果也始终正确(leader 先写缓存再通知)。
-            let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-            loop {
-                if let Some(resp) = read_cache(&state, &cache_key).await {
-                    return Ok(resp);
-                }
-                if tokio::time::Instant::now() >= deadline {
-                    break;
-                }
-                tokio::select! {
-                    _ = notify.notified() => {}
-                    _ = tokio::time::sleep(Duration::from_millis(50)) => {}
-                }
-            }
-            // 失败开放:leader 没产出可缓存结果(或 Redis 不可用),自己走一遍抓取。
-            fetch_favicon_chain(&state, &cache_key, &host, sz).await
-        }
-        Leader(notify) => {
-            // leader 负责抓取;无论成败,结束时都要清理 in-flight 槽并唤醒 follower。
-            let result = fetch_favicon_chain(&state, &cache_key, &host, sz).await;
-            {
-                let mut map = state.favicon_inflight.lock().await;
-                map.remove(&cache_key);
-            }
-            notify.notify_waiters();
-            result
-        }
-    }
+    Ok(placeholder_response(page.host_str().unwrap_or_default()))
 }
 
-/// INFRA-6: single-flight 角色。Leader 持有 Notify 抓上游并在结束时唤醒;
-/// Follower 持有同一 Notify,等待 leader 完成后复用其写入的缓存。
-enum InflightRole {
-    Leader(Arc<tokio::sync::Notify>),
-    Follower(Arc<tokio::sync::Notify>),
-}
-use InflightRole::{Follower, Leader};
+type Lookup = (Vec<CachedIcon>, Option<Vec<u8>>);
 
-/// 读取 favicon 缓存命中则构造响应。Redis 不可用时返回 None(失败开放,继续抓取)。
-async fn read_cache(state: &Arc<AppState>, cache_key: &str) -> Option<Response> {
+// None 表示搜索候选清单，Some("") 表示旧版 URL 请求最佳图。
+// asset 只匹配已发现图标的摘要，不能用它指定任意上游 URL。
+fn selected(icons: &[CachedIcon], asset: &str) -> usize {
+    icons.iter().position(|i| i.asset == asset).unwrap_or(0)
+}
+
+async fn read_cache(state: &AppState, key: &str, requested: Option<&str>) -> Option<Lookup> {
     let mut conn = state.redis.get().await.ok()?;
-    let cached: Option<Vec<u8>> = conn.get(cache_key).await.ok().flatten();
-    let bytes = cached?;
-    let mime = detect_mime(&bytes);
-    Some(image_response(bytes, mime))
-}
-
-/// INFRA-6: 实际的多策略抓取链。命中即写缓存(cache_and_return)并返回;全部
-/// 失败返回占位图。从 proxy 拆出,以便单飞 leader/follower 共用同一抓取逻辑。
-async fn fetch_favicon_chain(
-    state: &Arc<AppState>,
-    cache_key: &str,
-    host: &str,
-    sz: u16,
-) -> AppResult<Response> {
-    let client = &state.lenient_client;
-
-    let allow_private = state.cfg.app.favicon_allow_private_targets;
-    let direct_url = format!("https://{host}/favicon.ico");
-    if let Some(bytes) = try_fetch(client, &direct_url, allow_private).await {
-        if is_valid_icon(&bytes) {
-            return cache_and_return(state, cache_key, bytes).await;
-        }
-    }
-
-    // 很多站点的 /favicon.ico 实际是 SPA 的 index.html。真正的图标在 <link rel=icon>，
-    // 而且经常放在别的域名。先试这些，再退到搜索引擎和首字母占位。
-    for icon_url in html_icon_urls(client, host, allow_private).await {
-        if let Some(bytes) = try_fetch(client, &icon_url, allow_private).await {
-            if is_valid_icon(&bytes) {
-                return cache_and_return(state, cache_key, bytes).await;
+    let data: Vec<u8> = conn.get(key).await.ok()?;
+    let icons: Vec<CachedIcon> = serde_json::from_slice(&data).ok()?;
+    let mut image = None;
+    if let Some(asset) = requested {
+        if let Some(icon) = icons.get(selected(&icons, asset)) {
+            let bytes: Vec<u8> = conn.get(format!("{key}:{}", icon.asset)).await.ok()?;
+            if !is_valid_icon(&bytes) {
+                return None;
             }
+            image = Some(bytes);
         }
     }
-
-    try_remaining_strategies(client, state, cache_key, host, sz).await
+    Some((icons, image))
 }
 
-/// 把首页 `<link rel=icon>` 解析成绝对 http(s) 地址。
-/// `javascript:` / `data:` 直接丢掉。协议相对地址沿用页面的 scheme。
-fn resolve_icon_href(page: &str, href: &str) -> Option<String> {
-    let href = href.trim();
-    if href.is_empty() || href.starts_with('#') {
-        return None;
+// 固定分片避免维护无界在途表。请求取消时 RAII 自动释放锁，不遗留等待者。
+static IN_FLIGHT: [Mutex<()>; 128] = [const { Mutex::const_new(()) }; 128];
+// 每站最多并发六个候选，限制同时抓取的站点总数和等待时间。
+static FETCH_SLOTS: Semaphore = Semaphore::const_new(12);
+
+async fn lookup(
+    state: &AppState,
+    page: &Url,
+    size: u16,
+    requested: Option<&str>,
+) -> AppResult<Lookup> {
+    let key = cache_key(state, page, size);
+    if let Some(hit) = read_cache(state, &key, requested).await {
+        return Ok(hit);
     }
-    let base = url::Url::parse(page).ok()?;
-    let abs = if let Some(rest) = href.strip_prefix("//") {
-        url::Url::parse(&format!("{}://{rest}", base.scheme())).ok()?
-    } else {
-        base.join(href).ok()?
-    };
-    match abs.scheme() {
-        "http" | "https" => Some(abs.to_string()),
-        _ => None,
-    }
-}
-
-/// 同步解析，避免把 `scraper::Html`（非 Send）留在 async 函数里。
-fn parse_icon_hrefs(html: &str, page: &str) -> Vec<String> {
-    let document = scraper::Html::parse_document(html);
-    let Ok(selector) = scraper::Selector::parse(
-        "link[rel~='icon'], link[rel~='apple-touch-icon'], link[rel~='apple-touch-icon-precomposed']",
-    ) else {
-        return Vec::new();
-    };
-    document
-        .select(&selector)
-        .filter_map(|el| el.value().attr("href"))
-        .filter_map(|href| resolve_icon_href(page, href))
-        .take(8)
-        .collect()
-}
-
-/// 读取站点根页，抽出图标 URL。跨域 CDN 允许，但每个主机都过 SSRF 校验。
-async fn html_icon_urls(client: &reqwest::Client, host: &str, allow_private: bool) -> Vec<String> {
-    let page = format!("https://{host}/");
-    let Ok(resp) = client
-        .get(&page)
-        .timeout(Duration::from_secs(5))
-        .send()
+    let shard = Sha256::digest(key.as_bytes())[0] as usize % IN_FLIGHT.len();
+    let _guard = tokio::time::timeout(Duration::from_secs(10), IN_FLIGHT[shard].lock())
         .await
-    else {
-        return Vec::new();
-    };
-    if !resp.status().is_success() {
-        return Vec::new();
-    }
-    let Ok(html) = resp.text().await else {
-        return Vec::new();
-    };
-    let html = if html.len() > 1_000_000 {
-        &html[..1_000_000]
-    } else {
-        html.as_str()
-    };
-    // scraper::Html 不是 Send，不能留在这个 async 函数里跨 await。
-    let hrefs = parse_icon_hrefs(html, &page);
-
-    let mut out = Vec::new();
-    let mut seen = std::collections::HashSet::new();
-    for full in hrefs {
-        let Some(icon_host) = extract_host(&full) else {
-            continue;
-        };
-        if ensure_safe_target(&icon_host, allow_private).await.is_err() {
-            continue;
-        }
-        if seen.insert(full.clone()) {
-            out.push(full);
-        }
-    }
-    out
-}
-
-async fn try_remaining_strategies(
-    client: &reqwest::Client,
-    state: &Arc<AppState>,
-    cache_key: &str,
-    host: &str,
-    sz: u16,
-) -> AppResult<Response> {
-    let ddg_url = format!("https://icons.duckduckgo.com/ip3/{host}.ico");
-    if let Some(bytes) = try_fetch(client, &ddg_url, false).await {
-        if is_valid_icon(&bytes) {
-            return cache_and_return(state, cache_key, bytes).await;
-        }
+        .map_err(|_| AppError::Unavailable("favicon busy"))?;
+    if let Some(hit) = read_cache(state, &key, requested).await {
+        return Ok(hit);
     }
 
-    let google_url = format!(
-        "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://{host}&size={sz}"
-    );
-    if let Some(bytes) = try_fetch(client, &google_url, false).await {
-        if is_valid_icon(&bytes) {
-            return cache_and_return(state, cache_key, bytes).await;
-        }
-    }
-
-    let http_url = format!("http://{host}/favicon.ico");
-    if let Some(bytes) = try_fetch(
-        client,
-        &http_url,
-        state.cfg.app.favicon_allow_private_targets,
+    let _slot = tokio::time::timeout(Duration::from_secs(2), FETCH_SLOTS.acquire())
+        .await
+        .map_err(|_| AppError::Unavailable("favicon busy"))?
+        .map_err(|_| AppError::Unavailable("favicon busy"))?;
+    let allow_private = state.cfg.app.favicon_allow_private_targets;
+    let host = page
+        .host_str()
+        .ok_or_else(|| AppError::BadRequest("invalid host".into()))?;
+    tokio::time::timeout(
+        Duration::from_secs(2),
+        ensure_safe_target(host, allow_private),
     )
     .await
-    {
-        if is_valid_icon(&bytes) {
-            return cache_and_return(state, cache_key, bytes).await;
-        }
-    }
-
-    Ok(placeholder_response(host))
-}
-
-/// 单个图标的体积上限。SEC-6: 无 Content-Length 或谎报长度的流式响应不能无限缓冲。
-const MAX_ICON_BYTES: usize = 3 * 1024 * 1024;
-
-/// 读取响应体,累计超过 `max` 立即放弃,避免内存被超大/无限流撑爆。
-async fn read_capped(resp: reqwest::Response, max: usize) -> Option<Vec<u8>> {
-    use futures::StreamExt;
-    if let Some(len) = resp.content_length() {
-        if len > max as u64 {
-            return None;
-        }
-    }
-    let mut stream = resp.bytes_stream();
-    let mut buf: Vec<u8> = Vec::new();
-    while let Some(chunk) = stream.next().await {
-        let chunk = chunk.ok()?;
-        if buf.len() + chunk.len() > max {
-            return None;
-        }
-        buf.extend_from_slice(&chunk);
-    }
-    Some(buf)
-}
-
-async fn try_fetch(client: &reqwest::Client, url: &str, allow_private: bool) -> Option<Vec<u8>> {
-    let parsed = url::Url::parse(url).ok()?;
-    if parsed.scheme() != "http" && parsed.scheme() != "https" {
-        return None;
-    }
-    let host = parsed.host_str()?.to_string();
-    // Re-resolve immediately before connect (cheap DNS rebinding mitigation).
-    if ensure_safe_target(&host, allow_private).await.is_err() {
-        return None;
-    }
-    let mut req = client.get(url).timeout(Duration::from_secs(8));
-    // HTTP-only IP pin: rewrite host to a just-resolved safe IP and send Host.
-    // HTTPS skipped — cert SAN would fail without a custom connector.
-    if parsed.scheme() == "http" {
-        let port = parsed.port().unwrap_or(80);
-        let looked_up = tokio::net::lookup_host((host.as_str(), port)).await;
-        if let Ok(mut iter) = looked_up {
-            if let Some(addr) = iter.next() {
-                if check_ip(addr.ip(), allow_private).is_ok() {
-                    let mut pinned = parsed.clone();
-                    let _ = pinned.set_ip_host(addr.ip());
-                    req = client
-                        .get(pinned)
-                        .header(header::HOST, host.as_str())
-                        .timeout(Duration::from_secs(8));
-                }
-            }
-        }
-    }
-    let resp = req.send().await.ok()?;
-    if !resp.status().is_success() {
-        return None;
-    }
-    read_capped(resp, MAX_ICON_BYTES).await
-}
-
-async fn cache_and_return(
-    state: &Arc<AppState>,
-    cache_key: &str,
-    bytes: Vec<u8>,
-) -> AppResult<Response> {
-    let mime = detect_mime(&bytes);
+    .map_err(|_| AppError::BadRequest("dns timeout".into()))??;
+    let mut results = fetch::discover(&state.favicon_client, page, allow_private, size).await;
+    let icons: Vec<_> = results
+        .iter()
+        .map(|icon| CachedIcon {
+            asset: hex::encode(Sha256::digest(&icon.bytes)),
+            source: icon.source.to_string(),
+        })
+        .collect();
     if let Ok(mut conn) = state.redis.get().await {
-        let _: () = conn
-            .set_ex(cache_key, bytes.clone(), 60 * 60 * 24)
-            .await
-            .unwrap_or(());
+        let mut pipe = deadpool_redis::redis::pipe();
+        for (icon, result) in icons.iter().zip(&results) {
+            pipe.set_ex(format!("{key}:{}", icon.asset), &result.bytes, 86400)
+                .ignore();
+        }
+        // 所有图标写入后发布清单。无真图只短暂缓存，避免整天显示首字母。
+        if let Ok(index) = serde_json::to_vec(&icons) {
+            pipe.set_ex(&key, index, if icons.is_empty() { 15 } else { 86400 })
+                .ignore();
+            let _: Result<(), _> = pipe.query_async(&mut conn).await;
+        }
     }
-    Ok(image_response(bytes, mime))
+    let bytes = requested
+        .and_then(|asset| results.get_mut(selected(&icons, asset)))
+        .map(|icon| std::mem::take(&mut icon.bytes));
+    Ok((icons, bytes))
+}
+
+fn resolve_icon_href(page: &str, href: &str) -> Option<String> {
+    let href = href.trim();
+    if href.is_empty() || href.starts_with('#') || href.len() > 4096 {
+        return None;
+    }
+    let mut url = Url::parse(page).ok()?.join(href).ok()?;
+    url.set_fragment(None);
+    if !matches!(url.scheme(), "http" | "https")
+        || !url.username().is_empty()
+        || url.password().is_some()
+    {
+        return None;
+    }
+    Some(url.into())
+}
+
+// 保存导航目标时可以有路径和参数，但抓取、日志和缓存只用源站。
+fn site_root(input: &str) -> Option<Url> {
+    let raw = input.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    let mut url = if raw.split(['?', '#']).next()?.contains("://") {
+        Url::parse(raw)
+    } else {
+        Url::parse(&format!("https://{}", raw.trim_start_matches('/')))
+    }
+    .ok()?;
+    if !matches!(url.scheme(), "http" | "https")
+        || !url.username().is_empty()
+        || url.password().is_some()
+    {
+        return None;
+    }
+    url.set_path("/");
+    url.set_query(None);
+    url.set_fragment(None);
+    Some(url)
 }
 
 /// INFRA-9: 用真实文件魔数(magic bytes)校验下载到的图标确实是图片,
@@ -613,18 +395,12 @@ fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 }
 
 fn detect_mime(bytes: &[u8]) -> &'static str {
-    if bytes.starts_with(b"\x89PNG") {
-        "image/png"
-    } else if bytes.starts_with(b"GIF") {
-        "image/gif"
-    } else if bytes.starts_with(b"\xff\xd8") {
-        "image/jpeg"
-    } else if bytes.starts_with(b"<svg") || bytes.starts_with(b"<?xml") {
+    if is_svg_bytes(bytes) {
         "image/svg+xml"
-    } else if bytes.len() > 4 && &bytes[..4] == b"RIFF" {
-        "image/webp"
     } else {
-        "image/x-icon"
+        infer::get(bytes)
+            .map(|kind| kind.mime_type())
+            .unwrap_or("image/x-icon")
     }
 }
 
@@ -635,7 +411,12 @@ fn image_response(bytes: Vec<u8>, mime: &'static str) -> Response {
         StatusCode::OK,
         [
             (header::CONTENT_TYPE, mime),
-            (header::CACHE_CONTROL, "public, max-age=86400"),
+            (header::CACHE_CONTROL, "private, max-age=86400"),
+            (
+                header::CONTENT_SECURITY_POLICY,
+                "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+            ),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         ],
         Body::from(bytes),
     )
@@ -666,7 +447,7 @@ fn placeholder_response(host: &str) -> Response {
         StatusCode::OK,
         [
             (header::CONTENT_TYPE, "image/svg+xml"),
-            (header::CACHE_CONTROL, "public, max-age=3600"),
+            (header::CACHE_CONTROL, "private, max-age=15"),
         ],
         Body::from(svg),
     )
@@ -693,6 +474,41 @@ pub(crate) fn extract_host(input: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn origin_retains_scheme_and_port_but_not_secrets() {
+        for (input, expected) in [
+            (
+                "example.com:8443/docs?next=https://other.test/",
+                "https://example.com:8443/",
+            ),
+            (
+                "http://demo.example:8080/path?token=42#x",
+                "http://demo.example:8080/",
+            ),
+            ("//www.example.com/", "https://www.example.com/"),
+        ] {
+            assert_eq!(site_root(input).unwrap().as_str(), expected);
+        }
+        assert!(site_root("https://user:secret@example.com").is_none());
+        assert!(site_root("ftp://example.com").is_none());
+    }
+
+    #[test]
+    fn proxy_serves_untrusted_svg_with_sandbox_and_correct_mime() {
+        let bytes = b"\xEF\xBB\xBF  <svg></svg>".to_vec();
+        let mime = detect_mime(&bytes);
+        assert_eq!(mime, "image/svg+xml");
+        let response = image_response(bytes, mime);
+        assert_eq!(
+            response.headers()[header::X_CONTENT_TYPE_OPTIONS],
+            "nosniff"
+        );
+        assert!(response.headers()[header::CONTENT_SECURITY_POLICY]
+            .to_str()
+            .unwrap()
+            .contains("sandbox"));
+    }
 
     #[test]
     fn resolve_icon_href_keeps_cdn_and_relative_icons() {

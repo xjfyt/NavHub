@@ -1,4 +1,13 @@
-import { useEffect, useState } from "react";
+import { FilterStatus, UserPicker } from "./TabTools";
+import {
+  audience,
+  matchesText,
+  messageIssue,
+  validWebLink,
+} from "./tabFilters";
+import { friendlyUiError } from "../../../widgets/widgetErrors";
+import { useAdminLoader } from "../useAdminLoader";
+import { useState } from "react";
 import { Icon } from "../../Icon";
 import { api } from "../../../api";
 import { toast } from "sonner";
@@ -17,11 +26,28 @@ import {
   messageTargetText,
 } from "../shared";
 
+const loadMessages = () =>
+  Promise.all([api.admin.messages(), api.admin.users()]);
+
 export const AdminMessages = () => {
   const [messages, setMessages] = useState<AdminMessage[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
-  const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [level, setLevel] = useState("");
+  const [failed, setFailed] = useState(false);
+  const shown = messages.filter(
+    (m) =>
+      (!level || m.level === level) &&
+      matchesText(
+        query,
+        m.title,
+        m.content,
+        m.createdByName,
+        messageTargetText(m),
+      ),
+  );
   const [form, setForm] = useState({
     title: "",
     content: "",
@@ -33,26 +59,43 @@ export const AdminMessages = () => {
     expiresAt: "",
   });
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const [msgRows, userRows] = await Promise.all([
-        api.admin.messages(),
-        api.admin.users(),
-      ]);
+  const { loading, reload: load } = useAdminLoader(
+    loadMessages,
+    ([msgRows, userRows]) => {
+      setFailed(false);
       setMessages(msgRows);
       setUsers(userRows);
-    } catch (e: any) {
-      toast.error("加载失败：" + e.message);
-    }
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    load();
-  }, []);
+    },
+    (e) => {
+      setFailed(true);
+      toast.error(friendlyUiError(e, "加载消息失败"));
+    },
+  );
 
   const submit = async () => {
+    if (submitting || loading || removing) return;
+    const error = messageIssue(form, Date.now());
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    const recipient = audience(
+      users,
+      form.targetType,
+      form.targetRole,
+      form.targetUserId,
+    );
+    if (!recipient) {
+      toast.error("请选择有效的目标用户");
+      return;
+    }
+    if (
+      !(await confirmDialog(
+        `向${recipient}推送「${form.title.trim()}」？`,
+        "确认推送消息",
+      ))
+    )
+      return;
     setSubmitting(true);
     try {
       await api.admin.createMessage({
@@ -75,26 +118,36 @@ export const AdminMessages = () => {
         linkUrl: "",
         expiresAt: "",
       }));
-      await load();
-      toast.success("消息已推送");
-    } catch (e: any) {
-      toast.error("推送失败：" + e.message);
+      setQuery("");
+      setLevel("");
+      load();
+      toast.success(`已向${recipient}推送消息`);
+    } catch (e) {
+      toast.error(friendlyUiError(e, "推送失败"));
     }
     setSubmitting(false);
   };
 
-  const remove = async (id: string) => {
+  const remove = async ({ id, title }: AdminMessage) => {
     if (
-      !(await confirmDialog("删除后用户收件箱里也会消失，继续吗？", undefined, {
-        danger: true,
-      }))
+      !(await confirmDialog(
+        `删除「${title}」后，用户的收件箱也将移除这条消息。确定删除吗？`,
+        "删除消息",
+        {
+          danger: true,
+        },
+      ))
     )
       return;
     try {
+      setRemoving(id);
       await api.admin.deleteMessage(id);
+      toast.success("消息已删除");
       setMessages((rows) => rows.filter((row) => row.id !== id));
-    } catch (e: any) {
-      toast.error("删除失败：" + e.message);
+    } catch (e) {
+      toast.error(friendlyUiError(e, "删除失败"));
+    } finally {
+      setRemoving(null);
     }
   };
 
@@ -106,7 +159,6 @@ export const AdminMessages = () => {
     borderRadius: 10,
     padding: "10px 12px",
     fontSize: 13,
-    outline: "none",
     boxSizing: "border-box",
   };
 
@@ -128,7 +180,11 @@ export const AdminMessages = () => {
             消息通知”查看。
           </div>
         </div>
-        <button className="pill-btn" onClick={load}>
+        <button
+          className="pill-btn"
+          disabled={loading || submitting || !!removing}
+          onClick={load}
+        >
           <Icon name="activity" size={12} /> 刷新
         </button>
       </div>
@@ -146,7 +202,11 @@ export const AdminMessages = () => {
           style={{ padding: 20, borderRadius: 16 }}
         >
           <h3 style={{ fontSize: 16, margin: "0 0 18px 0" }}>新建推送</h3>
-          <div style={{ display: "grid", gap: 12 }}>
+          <fieldset
+            className="adm-tab-message-form"
+            disabled={submitting}
+            style={{ display: "grid", gap: 12 }}
+          >
             <div>
               <div
                 style={{
@@ -159,6 +219,7 @@ export const AdminMessages = () => {
               </div>
               <input
                 style={inputStyle}
+                aria-label="消息标题"
                 value={form.title}
                 onChange={(e) =>
                   setForm((s) => ({ ...s, title: e.target.value }))
@@ -178,6 +239,7 @@ export const AdminMessages = () => {
               </div>
               <textarea
                 style={{ ...inputStyle, minHeight: 120, resize: "vertical" }}
+                aria-label="消息正文"
                 value={form.content}
                 onChange={(e) =>
                   setForm((s) => ({ ...s, content: e.target.value }))
@@ -204,6 +266,7 @@ export const AdminMessages = () => {
                 </div>
                 <select
                   style={inputStyle}
+                  aria-label="消息级别"
                   value={form.level}
                   onChange={(e) =>
                     setForm((s) => ({
@@ -231,6 +294,7 @@ export const AdminMessages = () => {
                 </div>
                 <select
                   style={inputStyle}
+                  aria-label="推送范围"
                   value={form.targetType}
                   onChange={(e) =>
                     setForm((s) => ({
@@ -261,6 +325,7 @@ export const AdminMessages = () => {
                 </div>
                 <select
                   style={inputStyle}
+                  aria-label="目标角色"
                   value={form.targetRole}
                   onChange={(e) =>
                     setForm((s) => ({ ...s, targetRole: e.target.value }))
@@ -286,20 +351,13 @@ export const AdminMessages = () => {
                 >
                   目标用户
                 </div>
-                <select
-                  style={inputStyle}
+                <UserPicker
+                  users={users}
                   value={form.targetUserId}
-                  onChange={(e) =>
-                    setForm((s) => ({ ...s, targetUserId: e.target.value }))
+                  onChange={(id) =>
+                    setForm((s) => ({ ...s, targetUserId: id }))
                   }
-                >
-                  <option value="">请选择用户</option>
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.displayName || u.username} · {u.role}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
             )}
 
@@ -315,6 +373,7 @@ export const AdminMessages = () => {
               </div>
               <input
                 style={inputStyle}
+                aria-label="附带链接"
                 value={form.linkUrl}
                 onChange={(e) =>
                   setForm((s) => ({ ...s, linkUrl: e.target.value }))
@@ -336,6 +395,7 @@ export const AdminMessages = () => {
               <input
                 type="datetime-local"
                 style={inputStyle}
+                aria-label="过期时间"
                 value={form.expiresAt}
                 onChange={(e) =>
                   setForm((s) => ({ ...s, expiresAt: e.target.value }))
@@ -346,16 +406,16 @@ export const AdminMessages = () => {
             <button
               className="pill-btn primary"
               onClick={submit}
-              disabled={submitting}
+              disabled={submitting || loading || !!removing || failed}
               style={{
                 justifyContent: "center",
                 opacity: submitting ? 0.7 : 1,
               }}
             >
               <Icon name="send" size={12} />{" "}
-              {submitting ? "发送中..." : "立即推送"}
+              {submitting ? "发送中…" : "立即推送"}
             </button>
-          </div>
+          </fieldset>
         </div>
 
         <div
@@ -368,8 +428,43 @@ export const AdminMessages = () => {
           }}
         >
           <h3 style={{ fontSize: 16, margin: "0 0 18px 0" }}>推送历史</h3>
-          <div style={{ display: "grid", gap: 12 }}>
-            {messages.length === 0 ? (
+          <div className="adm-tab-tools">
+            <input
+              type="search"
+              aria-label="搜索推送历史"
+              placeholder="搜索标题、内容、接收人或发布者"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <select
+              aria-label="按消息级别筛选"
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+            >
+              <option value="">全部级别</option>
+              {MESSAGE_LEVELS.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+            <FilterStatus
+              count={shown.length}
+              total={messages.length}
+              loading={loading}
+              retry={failed ? load : undefined}
+              reset={
+                level || query
+                  ? () => {
+                      setQuery("");
+                      setLevel("");
+                    }
+                  : undefined
+              }
+            />
+          </div>
+          <div className="adm-tab-history" style={{ display: "grid", gap: 12 }}>
+            {shown.length === 0 ? (
               <div
                 style={{
                   padding: "40px 20px",
@@ -377,10 +472,16 @@ export const AdminMessages = () => {
                   color: "var(--text-soft)",
                 }}
               >
-                暂无推送记录
+                {loading
+                  ? "加载中…"
+                  : failed
+                    ? "无法读取推送记录"
+                    : messages.length
+                      ? "没有匹配的消息"
+                      : "暂无推送记录"}
               </div>
             ) : (
-              messages.map((msg) => (
+              shown.map((msg) => (
                 <div
                   key={msg.id}
                   style={{
@@ -456,7 +557,7 @@ export const AdminMessages = () => {
                             过期时间：{new Date(msg.expiresAt).toLocaleString()}
                           </span>
                         )}
-                        {msg.linkUrl ? (
+                        {msg.linkUrl && validWebLink(msg.linkUrl) ? (
                           <a
                             href={msg.linkUrl}
                             target="_blank"
@@ -470,10 +571,13 @@ export const AdminMessages = () => {
                     </div>
                     <button
                       className="pill-btn"
-                      onClick={() => remove(msg.id)}
-                      style={{ color: "#ffb3b3" }}
+                      disabled={loading || submitting || !!removing || failed}
+                      aria-label={`删除消息 ${msg.title}`}
+                      onClick={() => remove(msg)}
+                      style={{ color: "var(--danger,#b03149)" }}
                     >
-                      <Icon name="trash" size={12} /> 删除
+                      <Icon name="trash" size={12} />{" "}
+                      {removing === msg.id ? "删除中…" : "删除"}
                     </button>
                   </div>
                 </div>

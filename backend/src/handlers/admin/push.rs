@@ -154,15 +154,8 @@ pub async fn export(
         let mut item_data = Vec::new();
         for f in folder_items.iter().filter(|f| f.folder_icon_id == ic.id) {
             item_data.push(FolderItemData {
-                name: f.name.clone(),
-                letter: f.letter.clone(),
-                color: f.color,
-                url: f.url.clone(),
-                image_url: f.image_url.clone(),
                 image_asset: export_image_asset(&state, f.image_url.as_deref()).await,
-                image_style: f.image_style.clone(),
-                image_radius: f.image_radius.clone(),
-                sort_order: f.sort_order,
+                ..crate::handlers::me_export::shape_folder_item(f)
             });
         }
 
@@ -274,11 +267,13 @@ pub async fn import(
         });
     }
 
-    if !prepared_icons.is_empty() {
+    // Keep every batch below PostgreSQL's bind limit (up to 18 fields per row).
+    const IMPORT_BATCH: usize = 3000;
+    for chunk in prepared_icons.chunks(IMPORT_BATCH) {
         let mut qb = QueryBuilder::<Postgres>::new(
             "INSERT INTO icons (id, group_id, name, url, sub, title, cta, size, letter, color, image_url, image_style, image_radius, is_folder, iframe_preview, font_size, text_align, sort_order) ",
         );
-        qb.push_values(prepared_icons.iter(), |mut b, ic| {
+        qb.push_values(chunk.iter(), |mut b, ic| {
             b.push_bind(ic.id)
                 .push_bind(new_group.id)
                 .push_bind(&ic.data.name)
@@ -301,11 +296,11 @@ pub async fn import(
         qb.build().execute(&mut *tx).await?;
     }
 
-    if !prepared_folder_items.is_empty() {
+    for chunk in prepared_folder_items.chunks(IMPORT_BATCH) {
         let mut qb = QueryBuilder::<Postgres>::new(
-            "INSERT INTO folder_items (id, folder_icon_id, name, letter, color, url, image_url, image_style, image_radius, sort_order) ",
+            "INSERT INTO folder_items (id, folder_icon_id, name, letter, color, url, image_url, image_style, image_radius, sort_order, sub, title, cta, size, font_size, text_align, iframe_preview) ",
         );
-        qb.push_values(prepared_folder_items.iter(), |mut b, item| {
+        qb.push_values(chunk.iter(), |mut b, item| {
             b.push_bind(Uuid::new_v4())
                 .push_bind(item.folder_icon_id)
                 .push_bind(&item.data.name)
@@ -315,16 +310,23 @@ pub async fn import(
                 .push_bind(item.data.image_url.as_deref())
                 .push_bind(&item.data.image_style)
                 .push_bind(&item.data.image_radius)
-                .push_bind(item.data.sort_order);
+                .push_bind(item.data.sort_order)
+                .push_bind(&item.data.sub)
+                .push_bind(&item.data.title)
+                .push_bind(&item.data.cta)
+                .push_bind(&item.data.size)
+                .push_bind(&item.data.font_size)
+                .push_bind(&item.data.text_align)
+                .push_bind(item.data.iframe_preview);
         });
         qb.build().execute(&mut *tx).await?;
     }
 
-    if !widgets.is_empty() {
+    for chunk in widgets.chunks(IMPORT_BATCH) {
         let mut qb = QueryBuilder::<Postgres>::new(
             "INSERT INTO widgets (id, group_id, widget_type, w_span, w_row, config, sort_order) ",
         );
-        qb.push_values(widgets.iter(), |mut b, w| {
+        qb.push_values(chunk.iter(), |mut b, w| {
             b.push_bind(Uuid::new_v4())
                 .push_bind(new_group.id)
                 .push_bind(&w.widget)
@@ -392,6 +394,7 @@ async fn materialize_exported_asset(
     display_name: &str,
 ) -> AppResult<Option<String>> {
     let Some(asset) = asset else {
+        crate::handlers::starter::validate_image(fallback_url.as_deref())?;
         return Ok(fallback_url);
     };
     let data = BASE64_STANDARD

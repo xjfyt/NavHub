@@ -7,6 +7,7 @@ export const UserMenu = ({
   user,
   onClose,
   onOpenAdmin,
+  onOrganize,
   onOpenSSO,
   onOpenSettings,
   onLogout,
@@ -15,6 +16,7 @@ export const UserMenu = ({
 }: {
   user: Me;
   onClose: () => void;
+  onOrganize: () => void;
   onOpenAdmin: () => void;
   onOpenSSO: () => void;
   onOpenSettings: (isProfile?: boolean) => void;
@@ -65,60 +67,55 @@ export const UserMenu = ({
     focusables[rovingIndex(cur, dir, focusables.length)]?.focus();
   };
 
-  let items: any[] = [];
+  type MenuItem =
+    | { divider: true }
+    | {
+        divider?: false;
+        icon: string;
+        label: string;
+        danger?: boolean;
+        onClick: () => void;
+      };
+  const items: MenuItem[] = [];
   if (role === "guest") {
-    items = [{ icon: "key", label: "登录 / 切换账号", onClick: onOpenSSO }];
-  } else if (role === "user") {
-    items = [
-      { icon: "user", label: "个人信息", onClick: () => onOpenSettings(true) },
-      {
-        icon: "settings",
-        label: "偏好设置",
-        onClick: () => onOpenSettings(false),
-      },
-      { divider: true },
-      { icon: "logout", label: "退出登录", danger: true, onClick: onLogout },
-    ];
-  } else if (role === "admin" || role === "superadmin") {
-    items = [
-      { icon: "user", label: "个人信息", onClick: () => onOpenSettings(true) },
-      {
-        icon: "settings",
-        label: "偏好设置",
-        onClick: () => onOpenSettings(false),
-      },
-      { icon: "shield", label: "管理后台", onClick: onOpenAdmin },
-      ...(role === "superadmin"
-        ? [{ icon: "key", label: "SSO 接入", onClick: onOpenSSO }]
-        : []),
-      { divider: true },
-      { icon: "logout", label: "退出登录", danger: true, onClick: onLogout },
-    ];
+    items.push({ icon: "key", label: "登录 / 切换账号", onClick: onOpenSSO });
   } else {
-    items = [
+    items.push(
       { icon: "user", label: "个人信息", onClick: () => onOpenSettings(true) },
+      { icon: "grid-3x3", label: "桌面整理", onClick: onOrganize },
       {
         icon: "settings",
         label: "偏好设置",
         onClick: () => onOpenSettings(false),
       },
-      { icon: "shield", label: "管理后台", onClick: onOpenAdmin },
+    );
+    if (role === "admin" || role === "superadmin")
+      items.push({ icon: "shield", label: "管理后台", onClick: onOpenAdmin });
+    if (role === "superadmin")
+      items.push({ icon: "key", label: "SSO 接入", onClick: onOpenSSO });
+    items.push(
       { divider: true },
       { icon: "logout", label: "退出登录", danger: true, onClick: onLogout },
-    ];
+    );
   }
 
   return (
     <div
       className="user-menu-backdrop"
-      onClick={onClose}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        onClose();
-        if (onContextMenu) onContextMenu(e);
-      }}
       style={{ position: "fixed", inset: 0, zIndex: 9998 }}
     >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="关闭用户菜单"
+        style={{ position: "absolute", inset: 0 }}
+        onClick={onClose}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onClose();
+          if (onContextMenu) onContextMenu(e);
+        }}
+      />
       <div
         ref={menuRef}
         className="user-menu glass-strong"

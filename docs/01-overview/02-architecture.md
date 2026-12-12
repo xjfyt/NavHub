@@ -1,197 +1,33 @@
-# 二、NavHub 架构文档
+# 系统架构
 
-> **对应代码**：`backend/src/`、`frontend/src/`、`Dockerfile`
-> **维护提示**：架构变更时同步更新本文档。
+> **对应代码**
+> - `backend/src/main.rs` — 应用启动、静态文件托管与后台任务
+> - `backend/src/routes.rs` — 接口和鉴权中间件
+> - `frontend/src/components/Shell.tsx` — 桌面与后台入口
+>
+> **维护提示** — 更新数据流、登录、存储或构建链路时同步维护
+> **最后验证** — 2026-12-12（路由、构建和本地部署）
 
-## 1、概述
+## 一、入口与数据
 
-NavHub 是一个个人/团队导航页服务，基于"Lumen Nav"设计稿实现。
+浏览器请求同一服务的页面、资源和 API。开发时 Vite 转发后端路径。生产模式下 Rust 服务直接托管前端产物。
 
-- **后端**：Rust (axum + sqlx + redis)
-- **前端**：Vite + React 18 + TypeScript
-- **认证**：Casdoor OIDC（所有人）+ 账号密码（仅超级管理员）
-- **存储**：PostgreSQL（主数据）+ Redis（session、state、缓存）
+| 路径 | 职责 |
+|---|---|
+| `/`、`/assets/`、`/brands/` | 页面、构建产物、离线品牌图形 |
+| `/auth/` | OIDC、密码登录、退出和会话检查 |
+| `/api/` | 工作区、偏好、资源、组件、管理和健康探针 |
+| `/uploads/` | 使用稳定路径读取对象存储中的资源 |
 
-## 2、部署形态
+## 二、认证和写入
 
-单进程部署，Rust 后端同时：
-1. 提供 REST API（`/api/*`）
-2. 托管前端构建产物（`frontend/dist/` → `/` 所有非 `/api` 路由）
-3. 处理 OIDC 回调（`/auth/*`）
-4. 托管用户上传（`/uploads/*`）
+浏览器通过 HttpOnly Cookie 携带会话标识，服务端使用 Redis 存放会话与临时状态。服务公开地址为 HTTPS 时使用安全 Cookie。接口依据身份与资源归属重新检查权限。推送分类的写权限取决于角色、目标与共享配置。见[权限模型](../04-modules/01-auth/02-permissions.md)。
 
-监听 `:8088`，反向代理到 `https://navigation.home.xjfyt.top`。
+PostgreSQL 保存业务数据。拖动先在前端预览，服务端以分类为单位加锁并在同一事务完成跨组移动及文件夹更新。见[网格与撤销](../04-modules/06-grid/01-overview.md)。
 
-## 3、目录结构
+## 三、资源和任务
 
-```
-NavHub/
-├── config.toml              # 主配置
-├── docs/                    # 设计/开发文档
-├── backend/
-│   ├── Cargo.toml
-│   ├── migrations/          # sqlx migrations
-│   └── src/
-│       ├── main.rs
-│       ├── config.rs        # 配置加载
-│       ├── db.rs            # PG 连接池
-│       ├── cache.rs         # Redis 连接池
-│       ├── error.rs         # 统一错误类型
-│       ├── auth/
-│       │   ├── mod.rs
-│       │   ├── casdoor.rs   # OIDC 客户端（动态配置）
-│       │   ├── password.rs  # argon2 密码哈希
-│       │   ├── session.rs   # 会话管理
-│       │   └── middleware.rs
-│       ├── handlers/
-│       │   ├── mod.rs
-│       │   ├── auth.rs
-│       │   ├── me.rs
-│       │   ├── workspace.rs
-│       │   ├── groups.rs
-│       │   ├── icons.rs
-│       │   ├── widgets.rs
-│       │   ├── prefs.rs
-│       │   ├── upload.rs
-│       │   ├── favicon.rs
-│       │   └── admin/
-│       └── models/
-├── frontend/
-│   ├── package.json
-│   ├── vite.config.ts
-│   ├── tsconfig.json
-│   ├── index.html
-│   ├── src/
-│   │   ├── main.tsx
-│   │   ├── App.tsx
-│   │   ├── api/             # fetch 包装
-│   │   ├── components/      # 迁移自设计稿 *.jsx
-│   │   ├── styles/
-│   │   └── types/
-│   └── public/
-├── uploads/                 # 用户上传图标（gitignored）
-├── dev.sh                   # 本地开发一键启动
-└── README.md
-```
-
-## 4、数据流
-
-```
-Browser ──(1) /auth/login──→ Rust ──(2) 302──→ Casdoor
-       ←─(5) Set-Cookie─── ←──(4) token/userinfo── ↑
-       ──(3) /auth/callback?code=...─────────────── ↓
-Browser ──(6) /api/*──→ Rust ──→ PG / Redis
-```
-
-Session 存 Redis，`session:{uuid}` → `{user_id, role}`，TTL 7 天。Cookie `nh_sid` `HttpOnly; Secure; SameSite=Lax`.
-
-## 5、权限核心
-
-见 [04-modules/01-auth/02-permissions.md](../04-modules/01-auth/02-permissions.md).
-
-## 6、设计稿来源
-
-- 原始设计：`/Users/xjfyt/Downloads/navigation/project/`
-- README 指引："recreate pixel-perfectly in whatever technology makes sense"
-- 我们保留：像素级视觉还原、角色权限模型、交互（拖拽/合并/滚轮翻页/右键菜单）
-- 我们改变：React CDN → Vite 工程化；mock 数据 → 真实 API
-- 我们删除：`RoleSwitcher` demo 组件、mock SSO 流程
+S3 兼容桶保存上传与抓取的对象。壁纸预览由服务端受限解码后写入 PostgreSQL。后台任务还负责来源抓取、过期消息、审计和整理记录清理。部署和缓存策略分别见[Docker](../07-deployment/01-docker.md)及[壁纸](../04-modules/04-frontend/04-wallpapers.md)。
 
 ---
-- 上一篇：[01-introduction.md](./01-introduction.md)
-- 下一篇：[03-tech-stack.md](./03-tech-stack.md)
-- 返回索引：[docs/README.md](../README.md)# NavHub 架构文档
-
-## 概述
-
-NavHub 是一个个人/团队导航页服务，基于"Lumen Nav"设计稿实现。
-
-- **后端**：Rust (axum + sqlx + redis)
-- **前端**：Vite + React 18 + TypeScript
-- **认证**：Casdoor OIDC（所有人）+ 账号密码（仅超级管理员）
-- **存储**：PostgreSQL（主数据）+ Redis（session、state、缓存）
-
-## 部署形态
-
-单进程部署，Rust 后端同时：
-1. 提供 REST API（`/api/*`）
-2. 托管前端构建产物（`frontend/dist/` → `/` 所有非 `/api` 路由）
-3. 处理 OIDC 回调（`/auth/*`）
-4. 托管用户上传（`/uploads/*`）
-
-监听 `:8088`，反向代理到 `https://navigation.home.xjfyt.top`。
-
-## 目录结构
-
-```
-NavHub/
-├── config.toml              # 主配置
-├── docs/                    # 设计/开发文档
-├── backend/
-│   ├── Cargo.toml
-│   ├── migrations/          # sqlx migrations
-│   └── src/
-│       ├── main.rs
-│       ├── config.rs        # 配置加载
-│       ├── db.rs            # PG 连接池
-│       ├── cache.rs         # Redis 连接池
-│       ├── error.rs         # 统一错误类型
-│       ├── auth/
-│       │   ├── mod.rs
-│       │   ├── casdoor.rs   # OIDC 客户端（动态配置）
-│       │   ├── password.rs  # argon2 密码哈希
-│       │   ├── session.rs   # 会话管理
-│       │   └── middleware.rs
-│       ├── handlers/
-│       │   ├── mod.rs
-│       │   ├── auth.rs
-│       │   ├── me.rs
-│       │   ├── workspace.rs
-│       │   ├── groups.rs
-│       │   ├── icons.rs
-│       │   ├── widgets.rs
-│       │   ├── prefs.rs
-│       │   ├── upload.rs
-│       │   ├── favicon.rs
-│       │   └── admin/
-│       └── models/
-├── frontend/
-│   ├── package.json
-│   ├── vite.config.ts
-│   ├── tsconfig.json
-│   ├── index.html
-│   ├── src/
-│   │   ├── main.tsx
-│   │   ├── App.tsx
-│   │   ├── api/             # fetch 包装
-│   │   ├── components/      # 迁移自设计稿 *.jsx
-│   │   ├── styles/
-│   │   └── types/
-│   └── public/
-├── uploads/                 # 用户上传图标（gitignored）
-├── dev.sh                   # 本地开发一键启动
-└── README.md
-```
-
-## 数据流
-
-```
-Browser ──(1) /auth/login──→ Rust ──(2) 302──→ Casdoor
-       ←─(5) Set-Cookie─── ←──(4) token/userinfo── ↑
-       ──(3) /auth/callback?code=...─────────────── ↓
-Browser ──(6) /api/*──→ Rust ──→ PG / Redis
-```
-
-Session 存 Redis，`session:{uuid}` → `{user_id, role}`，TTL 7 天。Cookie `nh_sid` `HttpOnly; Secure; SameSite=Lax`.
-
-## 权限核心
-
-见 [02-permissions.md](02-permissions.md).
-
-## 设计稿来源
-
-- 原始设计：`/Users/xjfyt/Downloads/navigation/project/`
-- README 指引："recreate pixel-perfectly in whatever technology makes sense"
-- 我们保留：像素级视觉还原、角色权限模型、交互（拖拽/合并/滚轮翻页/右键菜单）
-- 我们改变：React CDN → Vite 工程化；mock 数据 → 真实 API
-- 我们删除：`RoleSwitcher` demo 组件、mock SSO 流程
+- [返回文档中心](../README.md)

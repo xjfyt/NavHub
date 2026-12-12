@@ -1,0 +1,87 @@
+:root {
+  --nh-settle: cubic-bezier(0.18, 0.83, 0.22, 1);
+  --nh-spring: cubic-bezier(0.18, 0.88, 0.28, 1.09);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app .sidebar-top,
+  .app .sidebar-bottom {
+    animation: nh-appear 320ms var(--nh-settle);
+  }
+  .side-btn > svg,
+  .side-avatar,
+  .tw-nav-ico {
+    transition: scale 230ms var(--nh-spring);
+  }
+  .side-btn:hover > svg,
+  .avatar-btn:hover .side-avatar,
+  .tw-nav-item:hover .tw-nav-ico {
+    scale: 1.09;
+  }
+  .side-btn:active > svg,
+  .avatar-btn:active .side-avatar {
+    scale: 0.89;
+    transition-duration: 80ms;
+  }
+  :is(
+      .side-btn,
+      .tw-nav-item,
+      .ctx-item,
+      .pill-btn,
+      .tw-close,
+      .nav-add-cell
+    ):active:not(:disabled) {
+    scale: 0.964;
+  }
+  :is(.tw-nav-item, .ctx-item, .pill-btn, .tw-close) {
+    transition:
+      background-color 180ms,
+      color 160ms,
+      border-color 180ms,
+      scale 160ms var(--nh-spring);
+  }
+  [data-modal-backdrop] {
+    animation: nh-fade 175ms ease-out;
+  }
+  [data-modal-backdrop] > [role="dialog"] {
+    animation: nh-sheet 270ms var(--nh-spring);
+  }
+  .ctx-menu,
+  .user-menu {
+    animation: nh-sheet 180ms var(--nh-settle);
+  }
+  .tw-content {
+    animation: nh-appear 245ms var(--nh-settle);
+  }
+  @keyframes nh-sheet {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+      scale: 0.96;
+    }
+  }
+  @keyframes nh-appear {
+    from {
+      opacity: 0;
+      translate: 0 9px;
+    }
+  }
+  @keyframes nh-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .side-btn.cat.active::after {
+    animation: nh-current 275ms var(--nh-spring);
+  }
+  .tw-sub {
+    animation: nh-appear 230ms var(--nh-settle);
+  }
+  @keyframes nh-current {
+    from {
+      opacity: 0.2;
+      scale: 0.35 1;
+    }
+  }
+}

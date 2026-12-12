@@ -1,0 +1,591 @@
+.life-card {
+  --life-ink: #fff;
+  --life-mark: #ffdbc2;
+  --life-shade: #161c31;
+  --life-glow: #456487;
+  --life-dim: color-mix(in srgb, var(--life-ink) 75%, transparent);
+  --life-wash: color-mix(in srgb, var(--life-ink) 11%, transparent);
+  container: life/size;
+  color: var(--life-ink);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 96% -20%, var(--life-glow), transparent 85%),
+    var(--life-shade);
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px #ffffff2b;
+  font-size: 13px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.life-birthdays {
+  --life-glow: #b75a79;
+  --life-shade: #512f52;
+  --life-mark: #ffe5bb;
+}
+.life-festivals {
+  --life-glow: #dc7656;
+  --life-shade: #6e2631;
+  --life-mark: #ffe4a4;
+}
+.life-habits {
+  --life-glow: #418b78;
+  --life-shade: #143a3a;
+  --life-mark: #bef4c4;
+}
+.life-woodfish {
+  --life-glow: #8d654d;
+  --life-shade: #2c201e;
+  --life-mark: #ffda9f;
+}
+.life-movie-calendar {
+  --life-glow: #7a5b8e;
+  --life-shade: #201934;
+  --life-mark: #ffd9a9;
+}
+.life-today-history {
+  --life-glow: #fdf5db;
+  --life-shade: #e4c69e;
+  --life-ink: #493522;
+  --life-mark: #8e4623;
+}
+.life-mini-game {
+  --life-glow: #544499;
+  --life-shade: #181430;
+  --life-mark: #8fe5fc;
+}
+.life-fullscreen-clock {
+  --life-glow: #31323c;
+  --life-shade: #090b10;
+  --life-mark: #9cfff0;
+}
+.life-world-clock {
+  --life-mark: #a2e1ff;
+}
+.life-card.life-detail {
+  container: life / inline-size;
+  height: auto;
+  flex-shrink: 0;
+  overflow: visible;
+  font-size: 15px;
+}
+.life-card > div {
+  --lc-pad: clamp(10px, min(7cqw, 10cqh), 24px);
+  height: 100%;
+  padding: var(--lc-pad);
+  display: flex;
+  gap: clamp(5px, min(4cqw, 3cqh), 16px);
+  flex-direction: column;
+  justify-content: center;
+}
+.life-card.life-detail > div {
+  height: auto;
+  gap: 16px;
+  padding: 24px;
+}
+.life-card header,
+.life-card footer,
+.life-card form,
+.life-card button,
+.life-card .lc-row,
+.life-card .lc-week {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.life-card header {
+  font-size: clamp(12px, 6cqw, 17px);
+  font-weight: 650;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.life-card header > :is(small, select) {
+  margin-left: auto;
+}
+.life-card small {
+  font-weight: 450;
+  display: block;
+  font-size: clamp(10px, 5cqw, 13px);
+  color: var(--life-dim);
+}
+.life-card header svg {
+  color: var(--life-mark);
+  flex-shrink: 0;
+}
+.life-card footer,
+.life-card form {
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+.life-card a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.life-card button,
+.life-card input,
+.life-card select {
+  background: var(--life-wash);
+  font: inherit;
+  color: inherit;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  min-width: 0;
+  justify-content: center;
+}
+.life-card input {
+  flex: 1;
+  min-width: 90px;
+  color-scheme: dark;
+}
+.life-card input::placeholder {
+  color: var(--life-dim);
+}
+.life-card option {
+  color: var(--life-ink);
+  background: var(--life-shade);
+}
+.life-card button:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--life-ink) 20%, transparent);
+}
+.life-card button:focus-visible {
+  outline: 2px solid var(--life-mark);
+}
+.life-card button:disabled {
+  cursor: default;
+}
+.life-card button[aria-pressed="true"],
+.life-card button[aria-pressed="true"]:hover,
+.life-card form button {
+  background: var(--life-mark);
+  color: var(--life-shade);
+}
+.life-card .lc-list {
+  justify-content: flex-start;
+}
+.life-card .lc-row {
+  flex: 1;
+  min-height: 0;
+  max-height: 65px;
+  gap: min(3cqw, 12px);
+}
+.life-card .lc-row > b,
+.life-card .lc-row > .lc-check {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: clamp(23px, min(16cqw, 14cqh), 36px);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  padding: 0;
+}
+.life-card .lc-row > b {
+  background: var(--life-wash);
+  color: var(--life-mark);
+}
+.life-card .lc-row > div:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.life-card .lc-row :is(strong, small) {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.life-card .lc-row strong {
+  font-size: clamp(12px, 6cqw, 17px);
+  font-weight: 550;
+}
+.life-card .lc-row > time {
+  font-size: clamp(12px, 5.9cqw, 16px);
+  color: var(--life-mark);
+  white-space: nowrap;
+}
+.life-world-clock .lc-row > time {
+  font-size: clamp(20px, 10cqw, 28px);
+  letter-spacing: -0.04em;
+}
+.life-card .lc-week {
+  gap: 3px;
+}
+.life-card .lc-week > i {
+  height: 17px;
+  width: clamp(3px, 2cqw, 7px);
+  border-radius: 5px;
+  background: var(--life-wash);
+}
+.life-card .lc-week > i[data-checked="true"] {
+  background: var(--life-mark);
+}
+.life-card .lc-week > button {
+  padding: 4px;
+  width: clamp(22px, 5cqw, 31px);
+  height: 32px;
+  font-size: 13px;
+}
+.life-card.life-detail .lc-row {
+  min-height: 46px;
+}
+@container life (width < 440px) {
+  .life-detail .lc-week {
+    order: 4;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .life-detail .lc-row {
+    flex-wrap: wrap;
+    max-height: none;
+  }
+}
+@container life (height < 240px) {
+  .life-card:not(.life-detail) .lc-row:nth-of-type(n + 4) {
+    display: none;
+  }
+}
+@container life (height < 180px) {
+  .life-card:not(.life-detail) .lc-row:nth-of-type(n + 3) {
+    display: none;
+  }
+}
+@container life (height < 130px) {
+  .life-card:not(.life-detail) .lc-row:nth-of-type(n + 2) {
+    display: none;
+  }
+}
+@container life (height < 90px) and (width < 300px) {
+  .life-card:not(.life-detail) .lc-list header {
+    display: none;
+  }
+}
+.life-card:not(.life-detail) .lc-anniversary {
+  padding: 0;
+}
+.lc-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  text-align: center;
+  flex-direction: column;
+  padding: 8px;
+}
+.life-detail .lc-picture {
+  height: 275px;
+  border-radius: 18px;
+}
+.lc-picture > div:last-child {
+  max-width: 100%;
+  min-width: 0;
+}
+.lc-picture > div:last-child strong {
+  font-size: clamp(14px, 6.8cqw, 20px);
+  white-space: nowrap;
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.lc-dial {
+  width: min(62cqw, 53cqh);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #11152733;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.lc-dial svg {
+  position: absolute;
+  inset: 0;
+  opacity: 0.8;
+}
+.lc-dial strong {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-size: min(16cqw, 14cqh);
+}
+.life-detail .lc-dial {
+  width: 140px;
+}
+.life-detail .lc-dial strong {
+  font-size: 34px;
+}
+@container life (aspect-ratio > 1.35) {
+  .lc-picture {
+    flex-direction: row;
+  }
+  .lc-dial {
+    width: min(38cqw, 78cqh);
+  }
+  .lc-dial strong {
+    font-size: min(10cqw, 21cqh);
+  }
+}
+.life-card .lc-almanac {
+  justify-content: space-evenly;
+  gap: 4px;
+}
+.lc-almanac > small {
+  color: var(--life-mark);
+  letter-spacing: 0.12em;
+}
+.lc-almanac > strong {
+  font-size: clamp(18px, min(10cqw, 15cqh), 32px);
+  line-height: 1.2;
+  font-weight: 580;
+  text-wrap: balance;
+}
+.lc-almanac p {
+  margin: 0;
+  line-height: 1.6;
+  font-size: clamp(11px, 5.5cqw, 16px);
+  color: var(--life-dim);
+}
+.life-movie-calendar .lc-almanac {
+  background: linear-gradient(
+    130deg,
+    #0000 52%,
+    #ffffff0e 52%,
+    #ffffff05 74%,
+    transparent 74%
+  );
+}
+.life-today-history .lc-almanac > strong {
+  font-family: Georgia, "Songti SC", serif;
+}
+@container life (height < 155px) {
+  .lc-almanac p {
+    display: none;
+  }
+  .lc-almanac > strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@container life (height < 98px) {
+  .lc-almanac > small {
+    display: none;
+  }
+}
+.life-card .lc-clock {
+  padding: 4px;
+}
+.lc-face {
+  container: digits/inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  gap: 8px;
+}
+.life-detail .lc-face {
+  height: 235px;
+}
+.life-card .lc-face:fullscreen {
+  background: #08090c;
+  height: 100vh;
+  gap: 6vh;
+}
+.life-card .lc-face:fullscreen small {
+  font-size: 3vw;
+}
+.lc-face time {
+  display: flex;
+  gap: 2cqw;
+  font-weight: 600;
+  font-size: 23cqw;
+  line-height: 1.18;
+  letter-spacing: -0.042em;
+}
+.lc-face time:has(span:nth-child(3)) {
+  font-size: 16.5cqw;
+}
+.lc-face span {
+  position: relative;
+}
+.lc-face b {
+  display: block;
+  font-weight: inherit;
+}
+.lc-flip b {
+  background: linear-gradient(#343640, #202128);
+  border-radius: 2.8cqw;
+  padding: 1.2cqw 2.2cqw;
+  box-shadow: 0 2px #0008;
+}
+.lc-flip span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 1.5%;
+  background: #111a;
+}
+.lc-led {
+  font-family: ui-monospace, monospace;
+  color: var(--life-mark);
+  text-shadow: 0 0 0.6em #82ebff54;
+}
+.lc-led span + span:before {
+  content: ":";
+  opacity: 0.72;
+}
+.lc-led span {
+  display: flex;
+}
+.life-card .lc-wood,
+.life-card .lc-game {
+  align-items: center;
+}
+.lc-wood header,
+.lc-game header {
+  width: 100%;
+}
+.life-card .lc-fish,
+.life-card .lc-fish:hover:not(:disabled) {
+  background: transparent;
+  width: 100%;
+  height: 72%;
+  min-height: 0;
+  padding: 0;
+}
+.life-card .lc-fish svg {
+  height: 100%;
+  max-width: 100%;
+  filter: drop-shadow(0 0.5em 0.7em #18070038);
+}
+.life-detail .lc-fish {
+  height: 225px;
+}
+.lc-stars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5%;
+  width: min(69cqw, 70cqh);
+  aspect-ratio: 1;
+}
+.life-detail .lc-stars {
+  width: min(85cqw, 270px);
+}
+.lc-stars :is(i, button) {
+  background: var(--life-wash);
+  border-radius: 18%;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  padding: 0;
+}
+.lc-stars span {
+  font-size: min(13cqw, 13cqh);
+  color: #ffffff38;
+  font-style: normal;
+}
+.lc-stars span[data-glow="true"] {
+  color: var(--life-mark);
+  text-shadow: 0 0 0.45em #76e7ff;
+}
+@container life (height < 130px) {
+  .life-card .lc-game,
+  .life-card .lc-wood {
+    flex-direction: row;
+  }
+  .lc-wood header,
+  .lc-game header {
+    flex-direction: column;
+    width: 45%;
+  }
+  .lc-game header small,
+  .lc-wood header small {
+    margin: 0;
+  }
+  .lc-stars {
+    width: min(40cqw, 76cqh);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lc-flip b {
+    animation: life-turn 0.34s ease-out;
+  }
+  .lc-fish g {
+    transform-origin: 93% 8%;
+    animation: life-tap 0.24s ease-in-out;
+  }
+}
+.life-detail .lc-stars button span[data-glow="true"] {
+  animation: life-pulse 0.65s linear both;
+}
+@keyframes life-pulse {
+  0%,
+  89%,
+  100% {
+    opacity: 0.18;
+  }
+  10%,
+  70% {
+    opacity: 1;
+  }
+}
+@keyframes life-turn {
+  from {
+    transform: perspective(6em) rotateX(-74deg);
+    opacity: 0.45;
+  }
+}
+@keyframes life-tap {
+  35% {
+    transform: rotate(-22deg);
+  }
+}
+@container life (width < 205px) {
+  .lc-age {
+    display: none;
+  }
+  .lc-almanac header svg {
+    display: none;
+  }
+  .life-card .lc-row time {
+    font-size: 11px;
+  }
+}
+@container life (width >= 300px) and (height < 105px) {
+  .life-card .lc-list {
+    flex-direction: row;
+    align-items: center;
+  }
+  .life-card .lc-list header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 30%;
+  }
+  .life-card .lc-list header small {
+    margin-left: 0;
+  }
+}
+.life-card .lc-check[aria-pressed="false"] {
+  color: var(--life-dim);
+  border: 1px dashed color-mix(in srgb, var(--life-mark) 40%, transparent);
+}
+.life-card .lc-almanac > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.life-card .lc-almanac {
+  overflow: hidden;
+}

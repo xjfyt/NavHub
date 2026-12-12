@@ -1,6 +1,6 @@
 use crate::{error::AppResult, state::AppState};
 use deadpool_redis::redis::{self, AsyncCommands};
-use rand::{distributions::Alphanumeric, Rng};
+use rand::{distr::Alphanumeric, RngExt};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use uuid::Uuid;
@@ -21,7 +21,7 @@ pub struct SessionData {
 }
 
 pub fn gen_session_id() -> String {
-    rand::thread_rng()
+    rand::rng()
         .sample_iter(&Alphanumeric)
         .take(48)
         .map(char::from)
@@ -39,8 +39,8 @@ pub async fn create_session(state: &Arc<AppState>, data: &SessionData) -> AppRes
     let payload = serde_json::to_string(data)?;
     let _: () = conn.set_ex(session_key(&sid), payload, ttl as u64).await?;
     let set_key = format!("user_sessions:{}", data.user_id);
-    let _: () = conn.sadd(&set_key, &sid).await.unwrap_or(());
-    let _: () = conn.expire(&set_key, ttl).await.unwrap_or(());
+    let _: redis::RedisResult<()> = conn.sadd(&set_key, &sid).await;
+    let _: redis::RedisResult<()> = conn.expire(&set_key, ttl).await;
     Ok(sid)
 }
 
@@ -93,9 +93,9 @@ pub async fn clear_all_user_sessions(state: &Arc<AppState>, uid: Uuid) -> AppRes
     let set_key = format!("user_sessions:{}", uid);
     let sids: Vec<String> = conn.smembers(&set_key).await.unwrap_or_default();
     for sid in sids {
-        let _: () = conn.del::<_, ()>(session_key(&sid)).await.unwrap_or(());
+        let _: redis::RedisResult<()> = conn.del(session_key(&sid)).await;
     }
-    let _: () = conn.del::<_, ()>(&set_key).await.unwrap_or(());
+    let _: redis::RedisResult<()> = conn.del(&set_key).await;
     Ok(())
 }
 

@@ -22,6 +22,9 @@ pub struct DashboardStats {
     pub total_users: i64,
     pub online_users: i64,
     pub total_icons: i64,
+    pub total_folders: i64,
+    pub preview_ready: i64,
+    pub preview_retry: i64,
     pub total_groups: i64,
     pub total_widgets: i64,
     pub total_wallpapers: i64,
@@ -50,6 +53,14 @@ pub async fn get_dashboard(
         "SELECT
             (SELECT COUNT(*) FROM users)                                           AS total_users,
             (SELECT COUNT(*) FROM users WHERE last_seen_at > NOW() - INTERVAL '15 minutes') AS online_users,
+            (SELECT COUNT(*) FROM icons WHERE is_folder) AS total_folders,
+            (SELECT COUNT(*) FROM remote_wallpapers w LEFT JOIN wallpaper_previews p
+                ON w.id=p.wallpaper_id AND w.storage_key=p.source_key WHERE w.media_type='image'
+                AND (p.jpeg IS NOT NULL OR (w.thumbnail_key IS NOT NULL AND w.thumbnail_key IS DISTINCT FROM w.storage_key))) AS preview_ready,
+            (SELECT COUNT(*) FROM remote_wallpapers w JOIN wallpaper_previews p
+                ON w.id=p.wallpaper_id AND w.storage_key=p.source_key WHERE w.media_type='image'
+                AND (w.thumbnail_key IS NULL OR w.thumbnail_key=w.storage_key)
+                AND p.jpeg IS NULL AND p.retry_after>now()) AS preview_retry,
             (SELECT COUNT(*) FROM icons)                                           AS total_icons,
             (SELECT COUNT(*) FROM groups)                                          AS total_groups,
             (SELECT COUNT(*) FROM widgets)                                         AS total_widgets,
@@ -104,6 +115,9 @@ pub async fn get_dashboard(
     Ok(Json(DashboardStats {
         total_users: scalars.get("total_users"),
         online_users: scalars.get("online_users"),
+        total_folders: scalars.get("total_folders"),
+        preview_ready: scalars.get("preview_ready"),
+        preview_retry: scalars.get("preview_retry"),
         total_icons: scalars.get("total_icons"),
         total_groups: scalars.get("total_groups"),
         total_widgets: scalars.get("total_widgets"),

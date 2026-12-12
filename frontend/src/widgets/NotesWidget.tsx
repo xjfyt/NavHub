@@ -11,28 +11,19 @@ const DEFAULTS: NotesConfig = { text: "" };
 export const NotesWidget = ({ w }: WidgetProps<NotesConfig> = {}) => {
   const { config, update, saving, savedAt, saveError } =
     useWidgetConfig<NotesConfig>(w, DEFAULTS);
-  const [indicator, setIndicator] = useState<"idle" | "saving" | "saved">(
-    "idle",
-  );
-
+  const [expired, setExpired] = useState<number | null>(null);
   useEffect(() => {
-    if (saving) {
-      setIndicator("saving");
-      return;
-    }
-    if (savedAt) {
-      setIndicator("saved");
-      const id = window.setTimeout(() => setIndicator("idle"), 1500);
-      return () => window.clearTimeout(id);
-    }
-  }, [saving, savedAt]);
+    if (!savedAt) return;
+    const id = window.setTimeout(() => setExpired(savedAt), 1500);
+    return () => window.clearTimeout(id);
+  }, [savedAt]);
 
   // UX-16: 自动保存失败时显式提示「保存失败」,不再静默。
   const hint = saveError
     ? "保存失败"
-    : indicator === "saving"
+    : saving
       ? "保存中"
-      : indicator === "saved"
+      : savedAt && savedAt !== expired
         ? "已保存"
         : "自动保存";
   return (

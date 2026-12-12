@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { isPreview } from "./types";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { api } from "../api";
 import { useWidgetConfig } from "../hooks/useWidgetConfig";
@@ -58,27 +59,23 @@ export const MusicWidget = ({ w }: WidgetProps<MusicConfig> = {}) => {
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(0);
   const [seeking, setSeeking] = useState(false);
-  // FE-6: 用 ref 镜像最新 playing,避免 [current?.id] 这个 effect 捕获到
-  // 过期的 playing 闭包值(切歌时按旧的播放状态决定是否自动播放)。
-  const playingRef = useRef(playing);
-  playingRef.current = playing;
-  // 循环模式同样用 ref 镜像,供 onEnded 回调读取最新值,避免过期闭包。
-  const loopRef = useRef(loop);
-  loopRef.current = loop;
+  const currentId = isPreview(w) ? undefined : current?.id;
+  const playIfActive = useEffectEvent((audio: HTMLAudioElement) => {
+    if (playing) void audio.play().catch(() => setPlaying(false));
+  });
 
   useEffect(() => {
     const a = audioRef.current;
     if (!a) return;
-    if (current) {
-      a.src = api.musicSongUrl(current.id);
+    if (currentId !== undefined) {
+      a.src = api.musicSongUrl(currentId);
       // WIDGET-4(a): 切歌后按当前播放状态决定是否自动播放。
-      if (playingRef.current) a.play().catch(() => setPlaying(false));
+      playIfActive(a);
     } else {
       a.removeAttribute("src");
       a.load();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.id]);
+  }, [currentId]);
 
   // WIDGET-4(c): 音量同步到 <audio>。
   useEffect(() => {
@@ -114,7 +111,7 @@ export const MusicWidget = ({ w }: WidgetProps<MusicConfig> = {}) => {
   const onEnded = () => {
     if (playlist.length === 0) return;
     const idx = playlist.findIndex((s) => s.id === current?.id);
-    const m = loopRef.current;
+    const m = loop;
     const ni = nextIndex(idx, 1, playlist.length, m, true);
     if (ni === null) {
       setPlaying(false);
@@ -326,7 +323,7 @@ export const MusicWidget = ({ w }: WidgetProps<MusicConfig> = {}) => {
         </div>
       )}
       {/* 纯音乐播放器,无语音内容,字幕轨(track）不适用。 */}
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+      {/* eslint-disable-next-line jsx-a11y-x/media-has-caption */}
       <audio
         ref={audioRef}
         onTimeUpdate={(e) => {
@@ -436,25 +433,38 @@ export const MusicDetail = ({ w }: WidgetProps<MusicConfig> = {}) => {
                   borderRadius: 8,
                   cursor: "pointer",
                 }}
-                onClick={() => play(s.id)}
               >
-                <span
-                  className="muted"
-                  style={{ fontSize: 11, width: 18, textAlign: "center" }}
-                >
-                  {i + 1}
-                </span>
-                <span
+                <button
+                  type="button"
+                  onClick={() => play(s.id)}
+                  aria-current={active}
                   style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
                     flex: 1,
-                    fontSize: 13,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    minWidth: 0,
+                    textAlign: "left",
                   }}
                 >
-                  {s.title} <span className="muted">— {s.artist}</span>
-                </span>
+                  <span
+                    className="muted"
+                    style={{ fontSize: 11, width: 18, textAlign: "center" }}
+                  >
+                    {i + 1}
+                  </span>
+                  <span
+                    style={{
+                      flex: 1,
+                      fontSize: 13,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {s.title} <span className="muted">— {s.artist}</span>
+                  </span>
+                </button>
                 <button
                   className="wcc-btn-cancel"
                   style={{ padding: "4px 8px", fontSize: 11 }}

@@ -17,7 +17,7 @@ use crate::error::{AppError, AppResult};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use jsonwebtoken::jwk::{AlgorithmParameters, Jwk, JwkSet};
 use jsonwebtoken::{decode, decode_header, Algorithm, DecodingKey, Validation};
-use rand::{distributions::Alphanumeric, Rng};
+use rand::{distr::Alphanumeric, RngExt};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::sync::Arc;
@@ -128,7 +128,7 @@ pub fn extract_flow_cookie(headers: &axum::http::HeaderMap) -> Option<String> {
 
 /// Generate a random token from the unreserved alphanumeric set.
 fn rand_token(len: usize) -> String {
-    rand::thread_rng()
+    rand::rng()
         .sample_iter(&Alphanumeric)
         .take(len)
         .map(char::from)
@@ -391,7 +391,6 @@ pub fn oidc_loopback_canonical_origin(request_host: &str, redirect_uri: &str) ->
     Some(origin)
 }
 
-
 /// OIDC discovery document (subset). Cached so Authentik / standard IdPs work
 /// without hard-coding Casdoor path conventions.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -411,20 +410,11 @@ pub struct OidcDiscovery {
 
 const DISCOVERY_CACHE_TTL: Duration = Duration::from_secs(300);
 
+#[derive(Default)]
 struct DiscoveryCacheInner {
     url: String,
     doc: Option<OidcDiscovery>,
     fetched_at: Option<Instant>,
-}
-
-impl Default for DiscoveryCacheInner {
-    fn default() -> Self {
-        Self {
-            url: String::new(),
-            doc: None,
-            fetched_at: None,
-        }
-    }
 }
 
 pub struct DiscoveryCache {
@@ -653,7 +643,7 @@ pub async fn verify_id_token_with_cache(
         .get_for_kid(client, jwks_uri, &kid)
         .await
         .map_err(|_| IdTokenError::Malformed("jwks fetch failed"))?;
-    let now = chrono::Utc::now().timestamp();
+    let now = time::OffsetDateTime::now_utc().unix_timestamp();
     verify_id_token(jwt, &jwks, expected_iss, expected_aud, expected_nonce, now)
 }
 
@@ -916,18 +906,12 @@ mod tests {
     #[test]
     fn loopback_canonical_origin_rewrites_127_to_localhost() {
         assert_eq!(
-            oidc_loopback_canonical_origin(
-                "127.0.0.1:8088",
-                "http://localhost:8088/auth/callback"
-            )
-            .as_deref(),
+            oidc_loopback_canonical_origin("127.0.0.1:8088", "http://localhost:8088/auth/callback")
+                .as_deref(),
             Some("http://localhost:8088")
         );
         assert_eq!(
-            oidc_loopback_canonical_origin(
-                "localhost:8088",
-                "http://localhost:8088/auth/callback"
-            ),
+            oidc_loopback_canonical_origin("localhost:8088", "http://localhost:8088/auth/callback"),
             None
         );
         assert_eq!(
@@ -938,7 +922,6 @@ mod tests {
             None
         );
     }
-
 
     #[test]
     fn interaction_required_errors_are_recognized() {
@@ -960,5 +943,4 @@ mod tests {
         assert!(decoded.silent);
         assert_eq!(decoded.return_to, "/admin");
     }
-
 }

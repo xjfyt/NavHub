@@ -3,7 +3,11 @@ import type { WidgetView } from "../types";
 import { api } from "../api";
 import { useWorkspace } from "../hooks/useWorkspace";
 import { Icon } from "./Icon";
-import { Modal } from "./Modal";
+import { Modal, ModalClose } from "./Modal";
+import { CLOCK_ZONES } from "../widgets/clockFormat";
+import { parseLocalDate } from "../widgets/countdownMath";
+import { widgetConfigWrites } from "../hooks/useWidgetConfig";
+import "./widget-edit.css";
 
 type SourceId = "weibo" | "zhihu" | "bilibili" | "juejin";
 
@@ -32,13 +36,18 @@ export const WidgetEditModal = ({
 }) => {
   const { updateWidget } = useWorkspace();
   const [draft, setDraft] = useState<Record<string, unknown>>(() => ({
-    ...(widget.config ?? {}),
+    ...(widgetConfigWrites.draft(widget.id) ?? widget.config ?? {}),
   }));
   const [saving, setSaving] = useState(false);
+
+  const needsDate =
+    widget.widget === "countdown" &&
+    !parseLocalDate(String(draft.targetDate ?? ""));
 
   const save = useCallback(async () => {
     setSaving(true);
     try {
+      await widgetConfigWrites.drain(widget.id);
       await updateWidget(widget.id, { config: draft });
       onClose();
     } finally {
@@ -124,10 +133,12 @@ export const WidgetEditModal = ({
       onClose={onClose}
       labelledById="widget-edit-title"
       overlayClassName="wcc-backdrop"
-      className="glass-strong"
+      className="glass-strong widget-edit-dialog"
       contentStyle={{
         width: 480,
         maxWidth: "90vw",
+        maxHeight: "90dvh",
+        overflowY: "auto",
         padding: 20,
         borderRadius: 14,
       }}
@@ -136,14 +147,14 @@ export const WidgetEditModal = ({
         <h3 id="widget-edit-title" style={{ margin: 0, flex: 1, fontSize: 16 }}>
           {title}
         </h3>
-        <button
+        <ModalClose
           className="wcc-btn-cancel"
-          onClick={onClose}
+
           aria-label="关闭"
           style={{ padding: 4 }}
         >
           <Icon name="close" size={16} />
-        </button>
+        </ModalClose>
       </div>
       {body}
       <div
@@ -154,10 +165,12 @@ export const WidgetEditModal = ({
           marginTop: 20,
         }}
       >
-        <button className="wcc-btn-cancel" onClick={onClose}>
-          取消
-        </button>
-        <button className="wcc-btn-add" onClick={save} disabled={saving}>
+        <ModalClose className="wcc-btn-cancel">取消</ModalClose>
+        <button
+          className="wcc-btn-add"
+          onClick={save}
+          disabled={saving || needsDate}
+        >
           {saving ? "保存中…" : "保存"}
         </button>
       </div>
@@ -170,17 +183,6 @@ interface ClockDraft {
   hour12?: boolean;
 }
 
-const CLOCK_TZ_OPTIONS: { tz: string; label: string }[] = [
-  { tz: "", label: "系统时区" },
-  { tz: "UTC", label: "UTC" },
-  { tz: "Asia/Shanghai", label: "北京" },
-  { tz: "Asia/Tokyo", label: "东京" },
-  { tz: "America/New_York", label: "纽约" },
-  { tz: "America/Los_Angeles", label: "洛杉矶" },
-  { tz: "Europe/London", label: "伦敦" },
-  { tz: "Europe/Paris", label: "巴黎" },
-];
-
 function ClockEdit({
   value,
   onChange,
@@ -192,45 +194,49 @@ function ClockEdit({
   const hour12 = value.hour12 ?? false;
   return (
     <div className="wcc-form">
-      <label className="wcc-label">时区</label>
+      <label className="wcc-label" htmlFor="widget-zone">
+        时区
+      </label>
       <select
+        id="widget-zone"
         className="wcc-input"
         value={tz}
         onChange={(e) => onChange({ timeZone: e.target.value })}
       >
-        {CLOCK_TZ_OPTIONS.map((z) => (
+        {CLOCK_ZONES.map((z) => (
           <option key={z.tz || "local"} value={z.tz}>
             {z.label}
           </option>
         ))}
       </select>
-      <label className="wcc-label" style={{ marginTop: 12 }}>
+      <span id="hour-mode" className="wcc-label" style={{ marginTop: 12 }}>
         时制
-      </label>
-      <div style={{ display: "flex", gap: 8 }}>
+      </span>
+      <div
+        role="group"
+        aria-labelledby="hour-mode"
+        style={{ display: "flex", gap: 8 }}
+      >
         <button
-          className={"wcc-btn-cancel" + (!hour12 ? " active" : "")}
+          className="wcc-btn-cancel"
+          aria-pressed={!hour12}
           style={{
             flex: 1,
-            background: !hour12 ? "rgba(255,255,255,0.15)" : undefined,
           }}
           onClick={() => onChange({ hour12: false })}
         >
           24 小时制
         </button>
         <button
-          className={"wcc-btn-cancel" + (hour12 ? " active" : "")}
+          className="wcc-btn-cancel"
+          aria-pressed={hour12}
           style={{
             flex: 1,
-            background: hour12 ? "rgba(255,255,255,0.15)" : undefined,
           }}
           onClick={() => onChange({ hour12: true })}
         >
           12 小时制
         </button>
-      </div>
-      <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
-        问候语会按所选时区的当前时间显示（早上好 / 下午好 / 晚上好）。
       </div>
     </div>
   );
@@ -246,43 +252,45 @@ function WeatherEdit({
   const unit = value.unit === "f" ? "f" : "c";
   return (
     <div className="wcc-form">
-      <label className="wcc-label">城市</label>
+      <label className="wcc-label" htmlFor="widget-city">
+        城市
+      </label>
       <input
+        id="widget-city"
+        maxLength={100}
         className="wcc-input"
-        placeholder="例如：北京 / 上海 / Tokyo"
+        placeholder="北京（默认）"
         value={value.city ?? ""}
         onChange={(e) => onChange({ city: e.target.value })}
       />
-      <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
-        使用 Open‑Meteo 免费 API，中文地名自动解析经纬度。
-      </div>
-      <label className="wcc-label" style={{ marginTop: 12 }}>
+      <span id="temp-unit" className="wcc-label" style={{ marginTop: 12 }}>
         温度单位
-      </label>
-      <div style={{ display: "flex", gap: 8 }}>
+      </span>
+      <div
+        role="group"
+        aria-labelledby="temp-unit"
+        style={{ display: "flex", gap: 8 }}
+      >
         <button
-          className={"wcc-btn-cancel" + (unit === "c" ? " active" : "")}
+          className="wcc-btn-cancel"
+          aria-pressed={unit === "c"}
           style={{
             flex: 1,
-            background: unit === "c" ? "rgba(255,255,255,0.15)" : undefined,
           }}
           onClick={() => onChange({ unit: "c" })}
         >
           摄氏 °C
         </button>
         <button
-          className={"wcc-btn-cancel" + (unit === "f" ? " active" : "")}
+          className="wcc-btn-cancel"
+          aria-pressed={unit === "f"}
           style={{
             flex: 1,
-            background: unit === "f" ? "rgba(255,255,255,0.15)" : undefined,
           }}
           onClick={() => onChange({ unit: "f" })}
         >
           华氏 °F
         </button>
-      </div>
-      <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
-        后端按摄氏返回，华氏在本地换算显示，也可点磁贴右上角小按钮快速切换。
       </div>
     </div>
   );
@@ -304,45 +312,58 @@ function CountdownEdit({
   const mode = value.mode ?? "down";
   return (
     <div className="wcc-form">
-      <label className="wcc-label">事件名称</label>
+      <label className="wcc-label" htmlFor="event-name">
+        事件名称
+      </label>
       <input
+        id="event-name"
         className="wcc-input"
         placeholder="例如：高考 / 纪念日"
         value={value.title ?? ""}
         onChange={(e) => onChange({ title: e.target.value })}
       />
-      <label className="wcc-label" style={{ marginTop: 12 }}>
-        日期
+      <label
+        className="wcc-label"
+        htmlFor="event-date"
+        style={{ marginTop: 12 }}
+      >
+        日期（必填）
       </label>
       <input
+        id="event-date"
+        required
         className="wcc-input"
         type="date"
         value={value.targetDate ?? ""}
         onChange={(e) => onChange({ targetDate: e.target.value })}
       />
-      <label className="wcc-label" style={{ marginTop: 12 }}>
+      <span id="countdown-mode" className="wcc-label" style={{ marginTop: 12 }}>
         模式
-      </label>
-      <div style={{ display: "flex", gap: 8 }}>
+      </span>
+      <div
+        role="group"
+        aria-labelledby="countdown-mode"
+        style={{ display: "flex", gap: 8 }}
+      >
         <button
-          className={"wcc-btn-cancel" + (mode === "down" ? " active" : "")}
+          className="wcc-btn-cancel"
+          aria-pressed={mode === "down"}
           style={{
             flex: 1,
-            background: mode === "down" ? "rgba(255,255,255,0.15)" : undefined,
           }}
           onClick={() => onChange({ mode: "down" })}
         >
-          距离未来
+          倒计时
         </button>
         <button
-          className={"wcc-btn-cancel" + (mode === "up" ? " active" : "")}
+          className="wcc-btn-cancel"
+          aria-pressed={mode === "up"}
           style={{
             flex: 1,
-            background: mode === "up" ? "rgba(255,255,255,0.15)" : undefined,
           }}
           onClick={() => onChange({ mode: "up" })}
         >
-          自过去起
+          正计时
         </button>
       </div>
     </div>
@@ -359,16 +380,19 @@ function RssEdit({
   const cur = value.source ?? "weibo";
   return (
     <div className="wcc-form">
-      <label className="wcc-label">数据源</label>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+      <span id="hot-source" className="wcc-label">
+        数据源
+      </span>
+      <div
+        role="group"
+        aria-labelledby="hot-source"
+        style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}
+      >
         {HOT_SOURCES.map((s) => (
           <button
             key={s.id}
             className="wcc-btn-cancel"
-            style={{
-              background: cur === s.id ? "rgba(255,255,255,0.16)" : undefined,
-              borderColor: cur === s.id ? "rgba(255,255,255,0.3)" : undefined,
-            }}
+            aria-pressed={cur === s.id}
             onClick={() => onChange({ source: s.id })}
           >
             {s.label}
@@ -390,8 +414,11 @@ function IframeEdit({
   const warn = url && !/^https?:\/\//i.test(url);
   return (
     <div className="wcc-form">
-      <label className="wcc-label">网址</label>
+      <label htmlFor="frame-url" className="wcc-label">
+        网址
+      </label>
       <input
+        id="frame-url"
         className="wcc-input"
         placeholder="https://example.com"
         value={url}
@@ -405,10 +432,15 @@ function IframeEdit({
           未带协议前缀，将自动按 https:// 加载。
         </div>
       )}
-      <label className="wcc-label" style={{ marginTop: 12 }}>
+      <label
+        htmlFor="frame-title"
+        className="wcc-label"
+        style={{ marginTop: 12 }}
+      >
         标题（可选）
       </label>
       <input
+        id="frame-title"
         className="wcc-input"
         placeholder="显示在标签栏上的名字"
         value={value.title ?? ""}
@@ -468,9 +500,12 @@ function MusicEdit({
 
   return (
     <div className="wcc-form">
-      <label className="wcc-label">搜索歌曲</label>
+      <label htmlFor="song-search" className="wcc-label">
+        搜索歌曲
+      </label>
       <div style={{ display: "flex", gap: 8 }}>
         <input
+          id="song-search"
           className="wcc-input"
           style={{ flex: 1 }}
           placeholder="歌名 / 歌手"
@@ -539,10 +574,12 @@ function MusicEdit({
         </div>
       )}
 
-      <label className="wcc-label" style={{ marginTop: 14 }}>
+      <span id="songs" className="wcc-label" style={{ marginTop: 14 }}>
         播放列表（{playlist.length}）
-      </label>
+      </span>
       <div
+        role="group"
+        aria-labelledby="songs"
         style={{
           display: "flex",
           flexDirection: "column",
@@ -611,8 +648,11 @@ function PomodoroEdit({
   const brk = value.breakMin ?? 5;
   return (
     <div className="wcc-form">
-      <label className="wcc-label">专注时长（分钟）</label>
+      <label htmlFor="focus-duration" className="wcc-label">
+        专注时长（分钟）
+      </label>
       <input
+        id="focus-duration"
         className="wcc-input"
         type="number"
         min={1}
@@ -620,13 +660,20 @@ function PomodoroEdit({
         value={work}
         onChange={(e) => {
           const n = parseInt(e.target.value, 10);
-          onChange({ workMin: Number.isFinite(n) && n > 0 ? n : 1 });
+          onChange({
+            workMin: Number.isFinite(n) && n > 0 ? Math.min(n, 180) : 1,
+          });
         }}
       />
-      <label className="wcc-label" style={{ marginTop: 12 }}>
+      <label
+        htmlFor="rest-duration"
+        className="wcc-label"
+        style={{ marginTop: 12 }}
+      >
         休息时长（分钟）
       </label>
       <input
+        id="rest-duration"
         className="wcc-input"
         type="number"
         min={1}
@@ -634,7 +681,9 @@ function PomodoroEdit({
         value={brk}
         onChange={(e) => {
           const n = parseInt(e.target.value, 10);
-          onChange({ breakMin: Number.isFinite(n) && n > 0 ? n : 1 });
+          onChange({
+            breakMin: Number.isFinite(n) && n > 0 ? Math.min(n, 60) : 1,
+          });
         }}
       />
       <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
@@ -670,18 +719,19 @@ function HitokotoEdit({
   const cur = value.type ?? "";
   return (
     <div className="wcc-form">
-      <label className="wcc-label">来源类别</label>
+      <span id="quote-type" className="wcc-label">
+        来源类别
+      </span>
       <div
+        role="group"
+        aria-labelledby="quote-type"
         style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}
       >
         {HITOKOTO_TYPES.map((t) => (
           <button
             key={t.id || "all"}
             className="wcc-btn-cancel"
-            style={{
-              background: cur === t.id ? "rgba(255,255,255,0.16)" : undefined,
-              borderColor: cur === t.id ? "rgba(255,255,255,0.3)" : undefined,
-            }}
+            aria-pressed={cur === t.id}
             onClick={() => onChange({ type: t.id })}
           >
             {t.label}
@@ -701,8 +751,11 @@ function SearchEdit({
 }) {
   return (
     <div className="wcc-form">
-      <label className="wcc-label">占位文字</label>
+      <label htmlFor="search-text" className="wcc-label">
+        占位文字
+      </label>
       <input
+        id="search-text"
         className="wcc-input"
         placeholder="留空则使用默认：输入搜索内容"
         value={value.placeholder ?? ""}

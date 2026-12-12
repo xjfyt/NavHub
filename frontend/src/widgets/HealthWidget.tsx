@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { isPreview } from "./types";
+import { useState } from "react";
 import { useWidgetData } from "../hooks/useWidgetData";
 import { formatLastOk, formatLatencyMs } from "./healthFormat";
 import { widgetTier } from "./widgetTier";
@@ -43,10 +44,8 @@ function pickLatency(snap: HealthSnap | null): number | null {
   return Math.max(...parts);
 }
 
-export const HealthWidget = ({ w }: WidgetProps = {}) => {
-  const tier = widgetTier(w?.wSpan, w?.wRow);
-  const lastOkRef = useRef<number | null>(null);
-  const { data, loading } = useWidgetData(
+function useHealth(refreshMs: number, enabled = true) {
+  const result = useWidgetData(
     async (signal) => {
       const [live, ready] = await Promise.all([
         probe("/api/healthz", signal),
@@ -55,9 +54,20 @@ export const HealthWidget = ({ w }: WidgetProps = {}) => {
       return { live, ready, at: Date.now() } satisfies HealthSnap;
     },
     [],
-    { refreshMs: 30_000, cacheKey: "health:core" },
+    { enabled, refreshMs, cacheKey: "health:core" },
   );
-  if (data?.live.ok && data?.ready.ok) lastOkRef.current = data.at;
+  const { data } = result;
+  const [lastOk, setLastOk] = useState<number | null>(null);
+  if (data?.live.ok && data.ready.ok && data.at !== lastOk) setLastOk(data.at);
+  return { ...result, lastOk };
+}
+
+export const HealthWidget = ({ w }: WidgetProps = {}) => {
+  const tier = widgetTier(w?.wSpan, w?.wRow);
+  const { data: probe, loading, lastOk } = useHealth(30_000, !isPreview(w));
+  const data = isPreview(w)
+    ? { live: { ok: true, ms: 5 }, ready: { ok: true, ms: 12 }, at: 0 }
+    : probe;
   const live = data?.live.ok;
   const ready = data?.ready.ok;
   const ok = live && ready;
@@ -66,7 +76,9 @@ export const HealthWidget = ({ w }: WidgetProps = {}) => {
   return (
     <div className="widget w-health">
       <div className="widget-header">
-        <span className="widget-title">系统状态</span>
+        <span className="widget-title">
+          系统状态{isPreview(w) ? " · 示例" : ""}
+        </span>
         <span className="muted" style={{ fontSize: 10 }}>
           {loading && !data
             ? "检测中"
@@ -98,11 +110,7 @@ export const HealthWidget = ({ w }: WidgetProps = {}) => {
           <div className="health-row">
             <span>上次正常</span>
             <span>
-              {lastOkRef.current
-                ? formatLastOk(lastOkRef.current)
-                : loading
-                  ? "…"
-                  : "尚无"}
+              {lastOk ? formatLastOk(lastOk) : loading ? "…" : "尚无"}
             </span>
           </div>
         </div>
@@ -113,19 +121,7 @@ export const HealthWidget = ({ w }: WidgetProps = {}) => {
 
 export const HealthDetail = ({ w }: WidgetProps = {}) => {
   void w;
-  const lastOkRef = useRef<number | null>(null);
-  const { data, loading, refresh } = useWidgetData(
-    async (signal) => {
-      const [live, ready] = await Promise.all([
-        probe("/api/healthz", signal),
-        probe("/api/readyz", signal),
-      ]);
-      return { live, ready, at: Date.now() } satisfies HealthSnap;
-    },
-    [],
-    { refreshMs: 15_000, cacheKey: "health:core" },
-  );
-  if (data?.live.ok && data?.ready.ok) lastOkRef.current = data.at;
+  const { data, loading, refresh, lastOk } = useHealth(15_000);
   const latency = pickLatency(data);
   return (
     <div style={{ display: "grid", gap: 12 }}>
@@ -186,9 +182,7 @@ export const HealthDetail = ({ w }: WidgetProps = {}) => {
         }}
       >
         <span>上次正常</span>
-        <span>
-          {lastOkRef.current ? formatLastOk(lastOkRef.current) : "尚无"}
-        </span>
+        <span>{lastOk ? formatLastOk(lastOk) : "尚无"}</span>
       </div>
       <button type="button" className="wcc-btn-add" onClick={() => refresh()}>
         重新检测

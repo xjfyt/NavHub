@@ -1,0 +1,13 @@
+# syntax=docker/dockerfile:1.7
+# Standalone, statically linked Linux collector for the native build architecture.
+FROM rust:1.100.1-alpine AS build
+RUN apk add --no-cache musl-dev build-base cmake perl
+WORKDIR /app
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+RUN --mount=type=cache,id=cargo-registry-agent,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=navhub-agent-musl,target=/app/target \
+    target=$(rustc -vV | sed -n "s/^host: //p") && RUSTFLAGS="-C target-feature=+crt-static" cargo build --target "$target" --release --locked \
+    && cp target/"$target"/release/navhub-agent /tmp/navhub-agent
+FROM scratch
+COPY --from=build /tmp/navhub-agent /navhub-agent

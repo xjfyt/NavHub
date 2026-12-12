@@ -45,7 +45,7 @@ pub async fn connect(cfg: &DatabaseConfig) -> anyhow::Result<PgPool> {
 /// transactional apply path (SQL + bookkeeping row in one tx).
 async fn apply_migrations(pool: &PgPool) -> anyhow::Result<()> {
     let mut conn = pool.acquire().await?;
-    conn.ensure_migrations_table().await?;
+    conn.ensure_migrations_table(&MIGRATOR.table_name).await?;
 
     // API-7: 启动期迁移完整性检查。检测「磁盘上重复的版本号」与「已记录 checksum
     // 与磁盘文件不一致(被静默编辑/改名)」两类隐患。生产环境直接 FAIL 启动;开发
@@ -114,7 +114,7 @@ async fn apply_migrations(pool: &PgPool) -> anyhow::Result<()> {
             continue;
         }
         tracing::info!("applying migration {} ({})", m.version, m.description);
-        conn.apply(m).await?;
+        conn.apply(&MIGRATOR.table_name, m).await?;
     }
     Ok(())
 }
@@ -183,7 +183,10 @@ async fn ensure_database(cfg: &DatabaseConfig) -> anyhow::Result<()> {
                 tracing::info!("database {} missing; creating...", cfg.database);
                 let mut admin = PgConnection::connect(&cfg.admin_dsn()).await?;
                 let sql = format!("CREATE DATABASE \"{}\"", cfg.database.replace('"', "\"\""));
-                sqlx::query(&sql).execute(&mut admin).await?;
+                // PostgreSQL identifiers cannot be bound. Quotes above are doubled.
+                sqlx::query(sqlx::AssertSqlSafe(sql))
+                    .execute(&mut admin)
+                    .await?;
                 let _ = admin.close().await;
                 Ok(())
             } else {

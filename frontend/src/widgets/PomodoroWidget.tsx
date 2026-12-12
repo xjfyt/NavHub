@@ -248,76 +248,48 @@ export const PomodoroWidget = ({ w }: WidgetProps<PomodoroConfig> = {}) => {
   }, [store]);
 
   const total = state.phase === "work" ? state.workSec : state.breakSec;
-  const progress = 1 - state.remaining / total;
-
+  const label = state.running
+    ? "暂停"
+    : state.remaining < total
+      ? "继续"
+      : "开始";
   return (
-    <div className="widget w-pomodoro">
-      <div className="widget-header">
-        <span className="widget-title">
-          {state.phase === "work" ? "专注" : "休息"}
-        </span>
-        <span className="muted mono" style={{ fontSize: 10 }}>
-          第 {state.rounds + 1} 轮
-        </span>
-      </div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <span
-          style={{
-            fontSize: 40,
-            fontWeight: 700,
-            fontVariantNumeric: "tabular-nums",
-            letterSpacing: "-0.02em",
-            lineHeight: 1,
-            color: state.phase === "work" ? "inherit" : "#7bd88f",
-          }}
-        >
-          {fmt(state.remaining)}
-        </span>
-      </div>
-      <div
-        style={{
-          marginTop: 12,
-          height: 4,
-          borderRadius: 3,
-          background: "rgba(255,255,255,0.1)",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            width: `${progress * 100}%`,
-            height: "100%",
-            background: state.phase === "work" ? "#ff9b7b" : "#7bd88f",
-            transition: "width 300ms ease",
-          }}
-        />
-      </div>
-      <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
-        <button
-          className="wcc-btn-add"
-          style={{ flex: 1, padding: "6px 10px" }}
-          onClick={(e) => {
-            e.stopPropagation();
-            store.toggle();
-          }}
-          onMouseDown={(e) => e.stopPropagation()}
-        >
-          <Icon name={state.running ? "pause" : "play-sm"} size={12} />
-          <span style={{ marginLeft: 6 }}>
-            {state.running ? "暂停" : "开始"}
+    <div
+      className="desk-card desk-focus"
+      data-phase={state.phase}
+      data-running={state.running}
+    >
+      <div className="focus-layout">
+        <svg viewBox="0 0 100 100" aria-hidden fill="none" strokeWidth="7">
+          <circle cx="50" cy="50" r="44" stroke="currentColor" opacity=".1" />
+          <circle
+            cx="50"
+            cy="50"
+            r="44"
+            stroke="var(--mark)"
+            strokeLinecap="round"
+            pathLength="100"
+            strokeDasharray="100"
+            strokeDashoffset={100 * (1 - state.remaining / total)}
+            transform="rotate(-90 50 50)"
+          />
+        </svg>
+        <div className="focus-face">
+          <span>
+            {state.phase === "work" ? "专注" : "休息"}
+            <span className="focus-round"> · 第 {state.rounds + 1} 轮</span>
           </span>
-        </button>
-        <button
-          className="wcc-btn-cancel"
-          style={{ padding: "6px 10px" }}
-          onClick={(e) => {
-            e.stopPropagation();
-            store.reset();
-          }}
-          onMouseDown={(e) => e.stopPropagation()}
-        >
-          重置
-        </button>
+          <strong>{fmt(state.remaining)}</strong>
+        </div>
+        <div className="focus-controls">
+          <button aria-label={label} onClick={store.toggle}>
+            <Icon name={state.running ? "pause" : "play-sm"} size={14} />
+            <span>{label}</span>
+          </button>
+          <button aria-label="重置" title="重置" onClick={store.reset}>
+            <Icon name="refresh" size={14} />
+          </button>
+        </div>
       </div>
     </div>
   );

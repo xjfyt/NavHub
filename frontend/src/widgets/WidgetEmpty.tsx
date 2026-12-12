@@ -25,35 +25,29 @@ export function WidgetEmpty({
     else if (widgetId) setup.openEdit(widgetId);
   };
 
+  const label = (
+    <>
+      <span style={{ fontSize: 13, color: "var(--text)" }}>{title}</span>
+      {hint && (
+        <span className="muted" style={{ fontSize: 11, lineHeight: 1.4 }}>
+          {hint}
+        </span>
+      )}
+    </>
+  );
+  if (!canSetup) return <div className="widget-empty">{label}</div>;
   return (
-    <div
-      className={"widget-empty" + (canSetup ? " is-setup" : "")}
-      role={canSetup ? "button" : undefined}
-      tabIndex={canSetup ? 0 : undefined}
-      onMouseDown={(e) => {
-        if (canSetup) e.stopPropagation();
-      }}
+    <button
+      type="button"
+      className="widget-empty is-setup"
+      onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => {
-        if (!canSetup) return;
         e.stopPropagation();
         activate();
       }}
-      onKeyDown={(e) => {
-        if (!canSetup) return;
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          e.stopPropagation();
-          activate();
-        }
-      }}
     >
-      <div style={{ fontSize: 13, color: "var(--text)" }}>{title}</div>
-      {hint ? (
-        <div className="muted" style={{ fontSize: 11, lineHeight: 1.4 }}>
-          {hint}
-        </div>
-      ) : null}
-      {canSetup ? <span className="widget-empty-cta">{cta}</span> : null}
-    </div>
+      {label}
+      <span className="widget-empty-cta">{cta}</span>
+    </button>
   );
 }

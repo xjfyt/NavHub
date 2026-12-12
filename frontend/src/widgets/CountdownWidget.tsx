@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useWidgetConfig } from "../hooks/useWidgetConfig";
 import { countdownDays, countdownParts } from "./countdownMath";
-import { widgetTier } from "./widgetTier";
 import type { WidgetProps } from "./types";
 import { WidgetEmpty } from "./WidgetEmpty";
 
@@ -37,51 +36,37 @@ export const CountdownWidget = ({ w }: WidgetProps<CountdownConfig> = {}) => {
   const mode = config.mode ?? "down";
   const now = useMinuteTick();
   const result = countdownDays(config.targetDate, mode, now);
-  // WIDGET-7: 小尺寸隐藏底部日期行,只留天数 + 标签,避免四行堆叠溢出胶囊。
-  const tier = widgetTier(w?.wSpan, w?.wRow);
-
-  if (!result) {
+  if (!result)
     return (
-      <div className="widget w-countdown">
-        <div className="widget-header">
-          <span className="widget-title">倒计时</span>
-          <span className="muted mono" style={{ fontSize: 10 }}>
-            未设置
-          </span>
-        </div>
+      <div className="desk-card desk-countdown">
         <WidgetEmpty
-          title="还没有事件"
-          hint="设置名称和日期后开始倒数"
-          cta="设置事件"
+          title="倒计时"
+          cta={w?.readOnly ? undefined : "设置事件"}
           widgetId={w?.id}
         />
       </div>
     );
-  }
-
   const title = config.title?.trim() || "我的事件";
   const dateText = formatDateCn(config.targetDate!);
-  const dateSuffix = mode === "up" ? "起" : "";
-
   return (
-    <div className="widget w-countdown">
-      <div className="widget-header">
-        <span className="widget-title">{title}</span>
-        <span className="muted mono" style={{ fontSize: 10 }}>
-          {mode === "up" ? "起" : "至"}
-        </span>
-      </div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <span className="n">{result.days.toLocaleString()}</span>
-        <span className="unit">{result.suffix}</span>
-      </div>
-      <div className="event">{result.label}</div>
-      {tier !== "sm" && (
-        <div className="date">
-          {dateText}
-          {dateSuffix}
+    <div className="desk-card desk-countdown">
+      <div className="event-layout">
+        <div className="event-title">
+          <strong title={title}>{title}</strong>
+          <time>{dateText}</time>
         </div>
-      )}
+        <div className="event-number">
+          {result.days === 0 ? (
+            <b>{mode === "up" && !result.isPast ? "未开始" : "今天"}</b>
+          ) : (
+            <>
+              <span>{result.isPast ? "已过" : "还有"}</span>
+              <b>{result.days.toLocaleString()}</b>
+              {result.suffix}
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

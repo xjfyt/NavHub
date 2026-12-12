@@ -95,7 +95,57 @@ export const WALLPAPER_SOURCES: WallpaperSource[] = [
   },
 ];
 
+const bundledVideo = (
+  slug: string,
+  name: string,
+  source?: { id: number; author: string },
+): WallpaperPreset => {
+  const path = `${import.meta.env.BASE_URL}wallpapers/${slug}`;
+  const providerUrl = source
+    ? "https://svs.gsfc.nasa.gov/"
+    : "https://github.com/xjfyt/NavHub";
+  return {
+    id: `motion-${slug}`,
+    name,
+    provider: source ? "NASA SVS" : "NavHub",
+    providerUrl,
+    sourceUrl: source ? `${providerUrl}${source.id}/` : providerUrl,
+    license: source ? "Public domain (NASA SVS)" : "MIT",
+    author: source?.author,
+    mediaType: "video",
+    assetUrl: `${path}.mp4`,
+    thumbUrl: `${path}.jpg`,
+    posterUrl: `${path}.jpg`,
+  };
+};
+
+export const BUILTIN_MOTION_PRESETS = [
+  bundledVideo("aurora", "林海极光", {
+    id: 15077,
+    author: "NASA / Mike Toillion",
+  }),
+  bundledVideo("sea", "落日湖光"),
+  bundledVideo("glass", "紫蓝流光"),
+  bundledVideo("orbit", "南极上空", {
+    id: 31281,
+    author: "Earth Science and Remote Sensing Unit, NASA Johnson Space Center",
+  }),
+];
+
+export const BUNDLED_SOURCE = "navhub-motion";
+export function bundledPool(mediaType: Tweaks["wallpaperShuffleMediaType"]) {
+  if (mediaType !== "image") return [...BUILTIN_MOTION_PRESETS];
+  return BUILTIN_MOTION_PRESETS.map((item) => ({
+    ...item,
+    id: item.id + "-still",
+    mediaType: "image" as const,
+    assetUrl: item.thumbUrl,
+    posterUrl: undefined,
+  }));
+}
+
 export const WALLPAPER_PRESETS: WallpaperPreset[] = [
+  ...BUILTIN_MOTION_PRESETS,
   {
     id: "lake-mountain-landscape",
     name: "Lake Mountain Landscape",
@@ -371,7 +421,10 @@ export function randomWallpaperPreset(
 }
 
 export function inferWallpaperMediaType(url: string): "image" | "video" {
-  const pathname = new URL(url).pathname.toLowerCase();
+  const pathname = new URL(
+    url,
+    "https://navhub.invalid",
+  ).pathname.toLowerCase();
   if (/\.(mp4|webm|ogv|mov|m4v)$/i.test(pathname)) return "video";
   return "image";
 }

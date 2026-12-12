@@ -5,7 +5,7 @@ export const SCRAPER_CONFIGS: Record<string, ScraperConfig> = {
     label: "本地上传（手动）",
     defaultUrl: "",
     defaultBatch: 0,
-    batchHint: "本地壁纸库，不走任何爬虫，直接由你上传图片/视频。",
+    batchHint: "支持批量上传本地图片和视频。",
   },
   bing: {
     label: "Bing 每日壁纸",
@@ -82,7 +82,7 @@ export const SCRAPER_CONFIGS: Record<string, ScraperConfig> = {
 export const SOURCE_TYPES = [
   { id: "image", name: "静态壁纸 (图片)" },
   { id: "video", name: "动态壁纸 (视频)" },
-  { id: "both", name: "图文混合" },
+  { id: "both", name: "图片与视频" },
 ];
 
 export const PAGE_SIZE = 24;

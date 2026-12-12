@@ -1,3 +1,7 @@
+import "./cards.css";
+import { lifeWidgets, lifeDemo } from "./life";
+import { feedWidgets, feedDemo } from "./feeds";
+import { toolWidgets } from "./tools";
 import { lazy, Suspense } from "react";
 import type { WidgetView } from "../types";
 import { SearchWidget } from "./SearchWidget";
@@ -6,6 +10,9 @@ import { SearchWidget } from "./SearchWidget";
 // Everything else only renders when the user has actually placed it on a
 // dashboard, so we lazy-import per-component.
 
+const ConverterWidget = lazy(() =>
+  import("./ConverterWidget").then((m) => ({ default: m.ConverterWidget })),
+);
 const ClockWidget = lazy(() =>
   import("./ClockWidget").then((m) => ({ default: m.ClockWidget })),
 );
@@ -54,6 +61,9 @@ const MusicWidget = lazy(() =>
 const MusicDetail = lazy(() =>
   import("./MusicWidget").then((m) => ({ default: m.MusicDetail })),
 );
+const CalculatorDetail = lazy(() =>
+  import("./CalculatorWidget").then((m) => ({ default: m.CalculatorDetail })),
+);
 const CalculatorWidget = lazy(() =>
   import("./CalculatorWidget").then((m) => ({ default: m.CalculatorWidget })),
 );
@@ -88,6 +98,7 @@ const MarkdownWidget = lazy(() =>
 const MarkdownDetail = lazy(() =>
   import("./MarkdownWidget").then((m) => ({ default: m.MarkdownDetail })),
 );
+const ServiceWidget = lazy(() => import("./ServiceWidget"));
 const HealthWidget = lazy(() =>
   import("./HealthWidget").then((m) => ({ default: m.HealthWidget })),
 );
@@ -135,9 +146,9 @@ export { SearchWidget } from "./SearchWidget";
 
 /**
  * 三档固定尺寸（参考 WebTab）：
- * - small  小  → 横向胶囊  (6×3 cells ≈ 224×104px)
- * - medium 中  → 方形      (6×6 cells ≈ 224×224px)
- * - large  大  → 横向长条  (12×5 cells ≈ 464×184px)
+ * - small  小  → 横向胶囊  (旧尺寸 6×3)
+ * - medium 中  → 方形      (旧尺寸 6×6)
+ * - large  大  → 横向长条  (旧尺寸 12×5)
  */
 export type WidgetSizeId = "small" | "medium" | "large";
 
@@ -195,6 +206,8 @@ export interface WidgetTypeInfo {
   render: (w?: WidgetView) => React.ReactNode;
   /** 是否支持通过 WidgetEditModal 编辑（齿轮按钮是否显示） */
   editable?: boolean;
+  /** Preview detail can be used without a saved instance or live APIs. */
+  trial?: boolean;
   /**
    * 展开详情视图。若提供，磁贴点击后在 WidgetDetailModal 中显示。
    * 若不提供，则不显示展开按钮（适合本身即为完整交互的组件，如计算器、嵌入网页）。
@@ -215,7 +228,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetTypeInfo> = {
     id: "clock",
     icon: "clock",
     name: "时钟",
-    description: "世界时钟与本地问候，时刻保持时间敏感度。",
+    description: "显示指定时区的日期和时间，展开可对照世界时钟。",
     defaultSize: "small",
     editable: true,
     render: (w) => tile(<ClockWidget w={w} />),
@@ -225,7 +238,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetTypeInfo> = {
     id: "weather",
     icon: "cloud",
     name: "天气",
-    description: "24小时预报、未来7天预报、城市查询，随时关注天气变化状况。",
+    description: "查看当前天气与逐时预报，可切换摄氏度和华氏度。",
     defaultSize: "large",
     editable: true,
     render: (w) => tile(<WeatherWidget w={w} />),
@@ -235,7 +248,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetTypeInfo> = {
     id: "countdown",
     icon: "calendar",
     name: "倒计时",
-    description: "重要日子倒计时记录，如纪念日、高考、下班等。",
+    description: "倒数重要日期，也可记录从某一天开始经过的天数。",
     defaultSize: "small",
     editable: true,
     render: (w) => tile(<CountdownWidget w={w} />),
@@ -245,7 +258,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetTypeInfo> = {
     id: "todo",
     icon: "check-square",
     name: "待办",
-    description: "通过待办事项来列出需要处理的事物，包括生活、工作或其它事项。",
+    description: "快速添加和勾选任务，展开查看进度或清理已完成项。",
     defaultSize: "medium",
     render: (w) => tile(<TodoWidget w={w} />),
     renderDetail: (w) => detail(<TodoDetail w={w} />),
@@ -263,8 +276,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetTypeInfo> = {
     id: "calendar",
     icon: "calendar",
     name: "日历",
-    description:
-      "月历视图，标记固定公历节日（元旦、劳动节、国庆等），磁贴与详情翻月同步。",
+    description: "小号显示本周，中号和大号可翻月查看公历与农历节日。",
     defaultSize: "medium",
     render: (w) => tile(<CalendarWidget w={w} />),
     renderDetail: (w) => detail(<CalendarDetail w={w} />),
@@ -289,13 +301,23 @@ export const WIDGET_REGISTRY: Record<string, WidgetTypeInfo> = {
     render: (w) => tile(<MusicWidget w={w} />),
     renderDetail: (w) => detail(<MusicDetail w={w} />),
   },
+  converter: {
+    id: "converter",
+    icon: "hash",
+    name: "单位换算",
+    description: "在长度、质量、温度和存储单位之间换算，支持离线使用。",
+    defaultSize: "medium",
+    render: () => tile(<ConverterWidget />),
+  },
   calc: {
     id: "calc",
+    trial: true,
     icon: "hash",
     name: "计算器",
-    description: "桌面快捷四则运算辅助，即用即走。",
+    description: "四则运算、进制换算、日期间隔、房贷与个税估算。",
     defaultSize: "medium",
     render: (w) => tile(<CalculatorWidget w={w} />),
+    renderDetail: () => detail(<CalculatorDetail />),
   },
   iframe: {
     id: "iframe",
@@ -345,6 +367,16 @@ export const WIDGET_REGISTRY: Record<string, WidgetTypeInfo> = {
     floatingBar: true,
     render: (w) => <SearchWidget w={w} />,
   },
+  "service-pulse": {
+    id: "service-pulse",
+    icon: "activity",
+    name: "服务概览",
+    description: "查看 Homelab 服务可用数、延迟和巡检异常。",
+    defaultSize: "medium",
+    trial: true,
+    render: (w) => tile(<ServiceWidget w={w} />),
+    renderDetail: (w) => detail(<ServiceWidget w={w} expanded />),
+  },
   health: {
     id: "health",
     icon: "activity",
@@ -375,12 +407,17 @@ export const WIDGET_REGISTRY: Record<string, WidgetTypeInfo> = {
     render: (w) => tile(<MarkdownWidget w={w} />),
     renderDetail: (w) => detail(<MarkdownDetail w={w} />),
   },
+  ...lifeWidgets,
+  ...feedWidgets,
+  ...toolWidgets,
 };
 
 export const WIDGET_KINDS = Object.values(WIDGET_REGISTRY);
 
 /** 目录预览用的示例 config，让 preview 看起来真实 */
 export const DEMO_CONFIG: Record<string, Record<string, unknown>> = {
+  ...lifeDemo,
+  ...feedDemo,
   clock: { timeZone: "Asia/Shanghai", hour12: false },
   weather: { city: "北京" },
   countdown: {

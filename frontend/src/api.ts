@@ -1,3 +1,4 @@
+import type { LayoutDrop, LayoutResult } from "./utils/layoutUpdate";
 import type {
   AdminDashboardStats,
   AdminMessage,
@@ -28,7 +29,11 @@ import {
   withTimeoutSignal,
   DEFAULT_REQUEST_TIMEOUT_MS,
 } from "./utils/abortTimeout";
-import { buildLoginUrl, maybeSilentReauthOn401, rememberSsoEnabled } from "./utils/ssoSilent";
+import {
+  buildLoginUrl,
+  maybeSilentReauthOn401,
+  rememberSsoEnabled,
+} from "./utils/ssoSilent";
 
 export interface WeatherHour {
   h: string;
@@ -72,7 +77,17 @@ class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  if (import.meta.env.MODE === "demo") {
+    const { demoRequest } = await import("./demo/fixtures");
+    const response = demoRequest(path, init.method ?? "GET");
+    if (response === undefined)
+      throw new ApiError(403, "demo", "演示页未连接服务器");
+    return response as T;
+  }
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData)) {
     if (!headers.has("content-type")) {
@@ -301,6 +316,57 @@ export const api = {
       body: JSON.stringify({ order }),
     });
   },
+  layoutHistory(): Promise<
+    {
+      undoId: string;
+      operation: string;
+      groupIds: string[];
+      createdAt: string;
+    }[]
+  > {
+    return request("/api/workspace/history");
+  },
+  importStarter(name: string): Promise<{ id: string }> {
+    return request("/api/workspace/starter", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+  },
+  batch(body: {
+    sourceGroupId: string;
+    targetGroupId: string;
+    ids: string[];
+    merge: boolean;
+  }): Promise<LayoutResult> {
+    return request("/api/workspace/batch", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  },
+  drop(body: LayoutDrop): Promise<LayoutResult> {
+    return request("/api/workspace/drop", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  },
+  undoDrop(undoId: string): Promise<LayoutResult> {
+    return request("/api/workspace/drop/undo", {
+      method: "POST",
+      body: JSON.stringify({ undoId }),
+    });
+  },
+  changeFolderItem(
+    folderId: string,
+    id: string,
+    patch?: Partial<IconView>,
+  ): Promise<LayoutResult> {
+    return request(
+      `/api/icons/${folderId}/items/${id}`,
+      patch
+        ? { method: "PATCH", body: JSON.stringify(patch) }
+        : { method: "DELETE" },
+    );
+  },
   async reorderGroupItems(
     id: string,
     order: {
@@ -431,6 +497,19 @@ export const api = {
   },
 
   // ---------- Widget data ----------
+  async feed<T>(
+    source: string,
+    signal?: AbortSignal,
+  ): Promise<{
+    source: string;
+    fetchedAt: number | null;
+    stale: boolean;
+    data: T | null;
+  }> {
+    return request(`/api/widgets/feeds/${encodeURIComponent(source)}`, {
+      signal,
+    });
+  },
   async weather(
     city?: string,
     lat?: number,
@@ -500,8 +579,13 @@ export const api = {
   faviconUrl(url: string, size = 64): string {
     return `/api/favicon?url=${encodeURIComponent(url)}&sz=${size}`;
   },
-  async faviconSearch(url: string): Promise<{ url: string; source: string }[]> {
-    return request(`/api/favicon/search?url=${encodeURIComponent(url)}`);
+  async faviconSearch(
+    url: string,
+    signal?: AbortSignal,
+  ): Promise<{ url: string; source: string }[]> {
+    return request(`/api/favicon/search?url=${encodeURIComponent(url)}`, {
+      signal,
+    });
   },
 
   // ---------- Admin ----------
@@ -754,12 +838,15 @@ export const api = {
         limit?: number;
         offset?: number;
         search?: string;
+        mediaType?: "image" | "video";
       } = {},
     ): Promise<AdminPaginatedWallpapers> {
       const qs = new URLSearchParams();
       if (params.sourceId) qs.set("sourceId", params.sourceId);
       if (params.limit != null) qs.set("limit", String(params.limit));
       if (params.offset != null) qs.set("offset", String(params.offset));
+      if (params.search) qs.set("search", params.search);
+      if (params.mediaType) qs.set("mediaType", params.mediaType);
       const tail = qs.toString() ? `?${qs}` : "";
       return request(`/api/admin/remote-wallpapers${tail}`);
     },

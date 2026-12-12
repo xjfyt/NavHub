@@ -15,20 +15,33 @@ export const Row = ({
   label: string;
   children?: ReactNode;
   onClick?: () => void;
-}) => (
-  <div
-    className={"tw-row" + (onClick ? " tw-row-click" : "")}
-    onClick={onClick}
-  >
-    <div className="tw-row-label">{label}</div>
-    <div className="tw-row-ctrl">{children}</div>
-  </div>
-);
+}) => {
+  if (onClick)
+    return (
+      <button
+        type="button"
+        className="tw-row tw-row-click"
+        style={{ width: "100%", textAlign: "left" }}
+        onClick={onClick}
+      >
+        <span className="tw-row-label">{label}</span>
+        <span className="tw-row-ctrl">{children}</span>
+      </button>
+    );
+  return (
+    <div className="tw-row">
+      <div className="tw-row-label">{label}</div>
+      <div className="tw-row-ctrl">{children}</div>
+    </div>
+  );
+};
 
 export const Toggle = ({
+  label,
   on,
   onChange,
 }: {
+  label?: string;
   on: boolean;
   onChange: (v: boolean) => void;
 }) => (
@@ -36,7 +49,7 @@ export const Toggle = ({
     type="button"
     role="switch"
     aria-checked={on}
-    aria-label={on ? "已开启" : "已关闭"}
+    aria-label={label || (on ? "已开启" : "已关闭")}
     className={"tw-toggle" + (on ? " on" : "")}
     onClick={(e) => {
       e.stopPropagation();
@@ -92,7 +105,9 @@ export const Dropdown = ({
       {open && (
         <div className="tw-dd-menu">
           {options.map((o) => (
-            <div
+            <button
+              type="button"
+              style={{ width: "100%", textAlign: "left" }}
               key={o.id}
               className={"tw-dd-item" + (o.id === value ? " active" : "")}
               onClick={(e) => {
@@ -102,7 +117,7 @@ export const Dropdown = ({
               }}
             >
               {o.name}
-            </div>
+            </button>
           ))}
         </div>
       )}
@@ -132,7 +147,15 @@ export const SliderPopover = ({
   onClose,
 }: {
   title: string;
-  items: any[];
+  items: {
+    label: string;
+    value: number;
+    min: number;
+    max: number;
+    step?: number;
+    format?: (v: number) => string;
+    onChange: (v: number) => void;
+  }[];
   onClose: () => void;
 }) => (
   <div className="tw-sub">
@@ -163,6 +186,7 @@ export const SliderPopover = ({
           </div>
           <input
             type="range"
+            aria-label={it.label}
             min={it.min}
             max={it.max}
             step={it.step || 1}

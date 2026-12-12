@@ -1,3 +1,4 @@
+import { isPreview } from "./types";
 import { api } from "../api";
 import { useWidgetConfig } from "../hooks/useWidgetConfig";
 import { useWidgetData } from "../hooks/useWidgetData";
@@ -18,7 +19,10 @@ const SOURCE_LABEL: Record<SourceId, string> = {
   juejin: "掘金",
 };
 
-const HOT_FALLBACK: Record<SourceId, { title: string; heat: string; url?: string }[]> = {
+const HOT_FALLBACK: Record<
+  SourceId,
+  { title: string; heat: string; url?: string }[]
+> = {
   weibo: [
     { title: "今日热点暂未能同步", heat: "—" },
     { title: "可切换来源或稍后再试", heat: "—" },
@@ -43,17 +47,36 @@ export const RssWidget = ({ w }: WidgetProps<RssConfig> = {}) => {
   const { data, loading, error } = useWidgetData(
     (signal) => api.hot(source, signal),
     [source],
-    { refreshMs: 5 * 60_000, cacheKey: `rss:${source}` },
+    {
+      enabled: !isPreview(w),
+      refreshMs: 5 * 60_000,
+      cacheKey: `rss:${source}`,
+    },
   );
 
-  const items = (data && data.length ? data : error ? HOT_FALLBACK[source] : data) ?? [];
+  const items: typeof HOT_FALLBACK.weibo = isPreview(w)
+    ? [
+        "春日出游计划",
+        "城市图书馆开放夜读",
+        "本周天象指南",
+        "新一代开源模型发布",
+        "博物馆新展",
+      ].map((title, i) => ({ title, heat: 97 - i * 12 + " 万" }))
+    : ((data && data.length ? data : error ? HOT_FALLBACK[source] : data) ??
+      []);
 
   return (
     <div className="widget w-rss">
       <div className="widget-header">
         <span className="widget-title">热搜 · {SOURCE_LABEL[source]}</span>
         <span className="muted" style={{ fontSize: 10 }}>
-          {loading ? "加载中" : error ? "暂无数据" : "已更新"}
+          {isPreview(w)
+            ? "示例"
+            : loading
+              ? "加载中"
+              : error
+                ? "暂无数据"
+                : "已更新"}
         </span>
       </div>
       <div className="rss-list">
@@ -104,7 +127,8 @@ export const RssDetail = ({ w }: WidgetProps<RssConfig> = {}) => {
     [source],
     { refreshMs: 5 * 60_000, cacheKey: `rss:${source}` },
   );
-  const items = (data && data.length ? data : error ? HOT_FALLBACK[source] : data) ?? [];
+  const items =
+    (data && data.length ? data : error ? HOT_FALLBACK[source] : data) ?? [];
   return (
     <div style={{ display: "grid", gap: 14 }}>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

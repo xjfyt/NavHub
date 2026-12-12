@@ -1,10 +1,21 @@
-import { lazy, Suspense, useState } from "react";
+import "./responsive.css";
+import "./transitions.css";
+import "./console.css";
+import {
+  lazy,
+  Suspense,
+  useState,
+  useDeferredValue,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { Icon } from "../Icon";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { ErrorBoundary } from "./shared";
 
 // Each admin tab is its own chunk so navigating into the panel doesn't pull
 // in a 60KB monolith for users who only need one screen.
+const ServiceCenter = lazy(() => import("../../services/ServiceCenter"));
 const AdminDashboard = lazy(() => import("./tabs/Dashboard"));
 const AdminUsers = lazy(() => import("./tabs/Users"));
 const AdminMessages = lazy(() => import("./tabs/Messages"));
@@ -37,16 +48,22 @@ export const AdminShell = ({
   initialTab?: string;
 }) => {
   const [tab, setTab] = useState(initialTab || "dashboard");
+  const visibleTab = useDeferredValue(tab);
+  const main = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (main.current) main.current.scrollTop = 0;
+  }, [visibleTab]);
   const { me, workspace } = useWorkspace();
   const isSuper = me?.role === "superadmin";
 
   const tabs = [
     { id: "dashboard", name: "总览", icon: "grid" },
+    { id: "services", name: "服务中心", icon: "activity" },
     { id: "users", name: "用户管理", icon: "users" },
     { id: "messages", name: "消息推送", icon: "bell" },
     { id: "push", name: "推送分类", icon: "send" },
     { id: "wallpapers", name: "壁纸库", icon: "image" },
-    { id: "iconAssets", name: "图标库", icon: "image" },
+    { id: "iconAssets", name: "图标库", icon: "grid-3x3" },
     ...(isSuper
       ? [{ id: "sso", name: "SSO 接入", icon: "key", super: true }]
       : []),
@@ -55,113 +72,95 @@ export const AdminShell = ({
   ];
 
   return (
-    <div
-      className="admin-root theme-dark"
-      style={{
-        background: "var(--admin-bg)",
-        display: "flex",
-        height: "100vh",
-      }}
-    >
-      <div
-        className="admin-side glass-strong"
-        style={{
-          width: 220,
-          borderRight: "1px solid var(--admin-border-str)",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        <h1 style={{ padding: "20px", fontSize: "18px", fontWeight: 600 }}>
-          {window.appName || "NavHub"}{" "}
-          <span
-            className="badge"
-            style={{
-              verticalAlign: "middle",
-              fontSize: 10,
-              padding: "2px 6px",
-              background: "#e54b4b",
-              borderRadius: 4,
-              color: "var(--text)",
-              marginLeft: 6,
-            }}
-          >
-            管理
+    <div className="admin-root">
+      <aside className="admin-side">
+        <h1>
+          <img
+            src={import.meta.env.BASE_URL + "icon.svg"}
+            alt=""
+            width="38"
+            height="38"
+          />
+          <span>
+            {window.appName || "NavHub"}
+            <small>管理中心</small>
           </span>
         </h1>
-        {tabs.map((t) => (
-          <div
-            key={t.id}
-            className={"admin-nav " + (tab === t.id ? "active" : "")}
-            onClick={() => setTab(t.id)}
+        <nav className="admin-tabs" aria-label="后台导航">
+          <span
+            aria-hidden="true"
+            className="admin-selection"
             style={{
-              padding: "10px 20px",
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              cursor: "pointer",
-              background:
-                tab === t.id ? "var(--admin-border-str)" : "transparent",
-              borderLeft:
-                tab === t.id
-                  ? "2px solid var(--accent)"
-                  : "2px solid transparent",
+              transform:
+                "translateY(" +
+                Math.max(
+                  0,
+                  tabs.findIndex((t) => t.id === tab),
+                ) *
+                  100 +
+                "%)",
             }}
-          >
-            <Icon name={t.icon} size={14} />
-            <span style={{ fontSize: 13, flex: 1 }}>{t.name}</span>
-            {t.super && (
-              <span
-                className="super-chip"
-                title="超级管理员专属"
-                style={{
-                  fontSize: 9,
-                  background: "rgba(255,215,165,0.2)",
-                  color: "var(--accent)",
-                  padding: "2px 4px",
-                  borderRadius: 4,
-                }}
-              >
-                超管
-              </span>
-            )}
+          />
+          {tabs.map((t) => (
+            <button
+              type="button"
+              aria-current={tab === t.id ? "page" : undefined}
+              key={t.id}
+              className={"admin-nav " + (tab === t.id ? "active" : "")}
+              onClick={() => setTab(t.id)}
+            >
+              <Icon name={t.icon} size={17} />
+              <span>{t.name}</span>
+              {t.super && (
+                <span className="super-chip" title="超级管理员专属">
+                  <Icon name="shield" size={14} />
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+        <div className="admin-account">
+          <span>
+            {(me?.displayName || me?.username || "A").slice(0, 1).toUpperCase()}
+          </span>
+          <div>
+            {me?.displayName || me?.username}
+            <small>{isSuper ? "超级管理员" : "管理员"}</small>
           </div>
-        ))}
-        <div style={{ flex: 1 }} />
-        <div
-          className="admin-nav"
-          onClick={onClose}
-          style={{
-            padding: "20px",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            fontSize: 13,
-            color: "var(--text-soft)",
-          }}
-        >
-          <Icon name="chevron-left" size={14} />
-          返回导航
         </div>
-      </div>
-      <div
-        className="admin-main"
-        style={{ flex: 1, padding: "30px 40px", overflowY: "auto" }}
-      >
-        <ErrorBoundary>
-          <Suspense fallback={<TabFallback />}>
-            {tab === "dashboard" && <AdminDashboard />}
-            {tab === "users" && <AdminUsers />}
-            {tab === "messages" && <AdminMessages />}
-            {tab === "push" && <AdminPush groups={workspace.groups} />}
-            {tab === "wallpapers" && <AdminWallpaperLibrary />}
-            {tab === "iconAssets" && <AdminIconAssetLibrary />}
-            {tab === "sso" && isSuper && <AdminSSO />}
-            {tab === "audit" && <AdminAudit />}
-            {tab === "settings" && <AdminSettings />}
-          </Suspense>
-        </ErrorBoundary>
+        <button
+          type="button"
+          className="admin-nav admin-return"
+          onClick={onClose}
+        >
+          <Icon name="arrow-left" size={16} />
+          返回导航
+        </button>
+      </aside>
+      <div className="admin-main" ref={main} aria-busy={visibleTab !== tab}>
+        <Suspense fallback={<TabFallback />}>
+          <ErrorBoundary key={visibleTab}>
+            <section
+              className="admin-page"
+              aria-label={tabs.find((t) => t.id === visibleTab)?.name}
+            >
+              {visibleTab === "dashboard" && (
+                <AdminDashboard navigate={setTab} />
+              )}
+              {visibleTab === "services" && (
+                <ServiceCenter admin key={me?.id} />
+              )}
+              {visibleTab === "users" && <AdminUsers />}
+              {visibleTab === "messages" && <AdminMessages />}
+              {visibleTab === "push" && <AdminPush groups={workspace.groups} />}
+              {visibleTab === "wallpapers" && <AdminWallpaperLibrary />}
+              {visibleTab === "iconAssets" && <AdminIconAssetLibrary />}
+              {visibleTab === "sso" && isSuper && <AdminSSO />}
+              {visibleTab === "audit" && <AdminAudit />}
+              {visibleTab === "settings" && <AdminSettings />}
+            </section>
+          </ErrorBoundary>
+        </Suspense>
       </div>
     </div>
   );

@@ -1,16 +1,17 @@
-import { useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Modal } from "./Modal";
 
-interface DialogProps {
+type DialogProps = {
   title?: string;
   message: string;
-  type: "confirm" | "prompt";
   defaultValue?: string;
   /** UX-28: confirm 危险变体,确认按钮渲染为红色实心。 */
   danger?: boolean;
-  onClose: (result: any) => void;
-}
+} & (
+  | { type: "confirm"; onClose: (result: boolean) => void }
+  | { type: "prompt"; onClose: (result: string | null) => void }
+);
 
 const DialogComponent = ({
   title,
@@ -23,9 +24,9 @@ const DialogComponent = ({
   const [val, setVal] = useState(defaultValue || "");
 
   // 取消 / Esc 的返回值:prompt 返回 null,confirm 返回 false。
-  const cancelResult = type === "prompt" ? null : false;
+  const cancel = () => (type === "prompt" ? onClose(null) : onClose(false));
   // 确认 / Enter 的返回值:prompt 返回当前输入,confirm 返回 true。
-  const submit = () => onClose(type === "prompt" ? val : true);
+  const submit = () => (type === "prompt" ? onClose(val) : onClose(true));
 
   // UX-28: 危险变体只作用于 confirm 的主按钮。
   const confirmBtnClass =
@@ -33,7 +34,7 @@ const DialogComponent = ({
 
   return (
     <Modal
-      onClose={() => onClose(cancelResult)}
+      onClose={cancel}
       labelledById="app-dialog-title"
       overlayClassName="modal-overlay"
       overlayStyle={{
@@ -53,16 +54,6 @@ const DialogComponent = ({
         background: "var(--glass-bg-strong)",
         boxShadow: "0 20px 40px rgba(0,0,0,0.4)",
       }}
-      contentProps={{
-        // UX-28: confirm 没有输入框,在对话框层面捕获 Enter 直接确认;
-        // (prompt 的 Enter 由输入框自身处理,避免重复触发。)
-        onKeyDown: (e: ReactKeyboardEvent) => {
-          if (type === "confirm" && e.key === "Enter") {
-            e.preventDefault();
-            submit();
-          }
-        },
-      }}
     >
       <h3 id="app-dialog-title" style={{ margin: "0 0 16px 0", fontSize: 18 }}>
         {title || (type === "confirm" ? "确认" : "输入")}
@@ -80,7 +71,7 @@ const DialogComponent = ({
 
       {type === "prompt" && (
         <input
-          autoFocus
+          data-initial-focus
           className="wcc-input"
           style={{
             width: "100%",
@@ -96,7 +87,7 @@ const DialogComponent = ({
           value={val}
           onChange={(e) => setVal(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") onClose(val);
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) onClose(val);
           }}
         />
       )}
@@ -109,12 +100,16 @@ const DialogComponent = ({
           marginTop: type === "confirm" ? 20 : 0,
         }}
       >
-        <button className="pill-btn" onClick={() => onClose(cancelResult)}>
+        <button className="pill-btn" onClick={cancel}>
           取消
         </button>
         {type === "confirm" ? (
-          // autoFocus 让确认按钮成为初始焦点,Enter 自然触发它。
-          <button autoFocus className={confirmBtnClass} onClick={submit}>
+          // 使用按钮原生键盘行为，Tab 到取消后按 Enter 不会误确认。
+          <button
+            data-initial-focus
+            className={confirmBtnClass}
+            onClick={submit}
+          >
             确认
           </button>
         ) : (

@@ -96,10 +96,82 @@ key_prefix = "assets"
 # 文件名是 sha256 内容哈希,URL 泄露不会暴露其他对象。
 presign_ttl_secs = 86400
 
-# 可选:和风天气 API(留空则组件返回静态样例)
+# 保留旧配置字段。天气组件使用 Open-Meteo，获取失败时显示暂不可用。
 [weather]
 key = ""
 
 [frontend]
 # 生产模式下 Rust 托管的前端静态目录
 dist_dir = "./frontend/dist"
+
+# 服务中心可选配置，旧配置不需要新增本节。默认没有探测目标。
+# [services]
+# 未设置时，沿用所有已登录非游客成员可访问服务中心的规则。
+# 配置后仅管理员及名单内已绑定 SSO 的成员可访问，[] 仅允许管理员。
+# 填本地 users.id（UUID），不是 SSO 主体或邮箱。修改后需重启。
+# 同时停用公开状态页、对外发布和状态页 Webhook，保留已有配置。
+# allowed_user_ids = ["00000000-0000-4000-8000-000000000001"]
+# discovery_file = "/app/discovery/services.json"  # 可选，只读挂载脚本生成的目录
+# local_hosts = ["nav.home.arpa"]  # 用户浏览器访问 NavHub 的入口主机名，不含端口
+#
+# [[services.targets]]
+# id = "media-home"
+# label = "影音库"
+# kind = "jellyfin"
+# url = "http://media.home.arpa:8096/System/Info/Public"
+# allow_private = true            # 仅显式开启后可访问 RFC1918 / ULA
+# interval_secs = 60             # 30 至 3600 秒
+#
+# [[services.targets]]
+# id = "photos"
+# label = "相册"
+# kind = "immich"
+# url = "https://photos.example.com/api/server/statistics"
+# token_env = "NAVHUB_SERVICE_PHOTOS"  # 只填写环境变量名。实际密钥由部署环境注入
+#
+# [[services.targets]]
+# id = "cluster"
+# label = "虚拟化集群"
+# kind = "proxmox"
+# url = "https://pve.example.com:8006/api2/json/cluster/resources"
+# token_env = "NAVHUB_SERVICE_PVE"
+# allow_private = true
+#
+# 不带凭据的健康检查，完整地址应指向对应接口
+# [[services.targets]]
+# id = "files"
+# label = "OpenList"
+# kind = "openlist"
+# url = "https://files.example.com/api/public/settings"
+#
+# headscale /health  ·  casdoor /.well-known/openid-configuration
+# outline /_health   ·  navhub /api/readyz
+# MinIO 的 S3 API 端口使用 http 或 https 类型，路径为 /minio/health/ready
+#
+# 数据库指标仅通过单实例采集器读取。数据库密码由采集器管理。
+# [[services.targets]]
+# id = "postgres-main"
+# label = "PostgreSQL"
+# kind = "postgres"
+# url = "http://postgres-exporter:9187/metrics"
+# allow_private = true
+#
+# [[services.targets]]
+# id = "redis-main"
+# label = "Redis"
+# kind = "redis"
+# url = "http://redis-exporter:9121/metrics"
+# allow_private = true
+#
+# [[services.targets]]
+# id = "rustfs-main"
+# label = "RustFS"
+# kind = "rustfs"
+# url = "http://rustfs:9000/health/ready"
+# allow_private = true
+# 容量与对象数由专用 OpenTelemetry Collector 提供，可另设目标
+# url = "http://otel-collector:8889/metrics"
+# 以上三个类型也支持通过 HTTPS 反向代理提供的只读 Bearer 凭据
+# token_env = "NAVHUB_SERVICE_METRICS_PROXY"
+#
+# 其他目标类型与示例参见 docs/04-modules/07-services/02-targets.md 和 03-connectors.md

@@ -10,17 +10,15 @@ function daySeed(): number {
 
 function pick<T>(arr: T[], n: number, seed: number): T[] {
   if (arr.length <= n) return arr.slice();
-  const out: T[] = [];
-  const used = new Set<number>();
+  // Sample without replacement, even for a power-of-two bookmark count.
+  const pool = arr.slice();
   let x = seed || 1;
-  while (out.length < n && used.size < arr.length) {
-    x = (x * 1103515245 + 12345) & 0x7fffffff;
-    const i = x % arr.length;
-    if (used.has(i)) continue;
-    used.add(i);
-    out.push(arr[i]);
+  for (let i = 0; i < n; i++) {
+    x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+    const j = i + Math.floor((x / 4294967296) * (pool.length - i));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return out;
+  return pool.slice(0, n);
 }
 
 export const DailyLinksWidget = ({ w: _w }: WidgetProps = {}) => {
