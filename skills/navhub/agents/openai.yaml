@@ -1,0 +1,4 @@
+interface:
+  display_name: "NavHub 配置助手"
+  short_description: "通过实例 API 管理 NavHub 的导航桌面、图标、小组件、布局、共享权限和服务配置"
+  default_prompt: "使用 $navhub 检查我的 NavHub 桌面，预览新增开发工具分组、常用网站和时钟的配置。"

@@ -13,6 +13,7 @@ node_modules
 # Local dev state never wanted in the image.
 **/config.toml
 **/.env
+**/.navhub.env
 **/.env.*
 **/.npmrc
 backups

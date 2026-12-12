@@ -4,6 +4,7 @@ node_modules/
 dist/
 uploads/
 .env
+.navhub.env
 .DS_Store
 *.log
 *.tsbuildinfo
