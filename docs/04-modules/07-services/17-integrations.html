@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>私有告警、每日巡检与 AI 运维助手 · NavHub</title><link rel="icon" type="image/svg+xml" href="../../icon.svg"><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.1</small>
+<a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../02-getting-started/05-api-keys.html" >用 Codex 管理 NavHub</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/04-frontend/07-scenes.html" >桌面场景、同步与布局分享</a><a href="../../04-modules/04-frontend/08-extension.html" >Chrome 与 Edge 新标签页扩展</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../04-modules/07-services/16-operations.html" >运维大屏与故障排查</a><a href="../../04-modules/07-services/17-integrations.html" aria-current=page>私有告警、每日巡检与 AI 运维助手</a><a href="../../04-modules/07-services/18-resources.html" >域名、镜像与搜索插件</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 或 v0.3.0 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-deployment/06-install.html" >首次安装脚本</a><a href="../../07-deployment/07-clients.html" >桌面和移动客户端</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a><a href="../../08-progress/02-v031.html" >v0.3.1 开发与验收记录</a></nav></aside>
+<article><h1 id="私有告警每日巡检与-ai-运维助手">私有告警、每日巡检与 AI 运维助手</h1>
+<blockquote>
+<p><strong>对应代码</strong>
+- <a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/src/integrations/mod.rs">服务端接口</a> · <a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/src/integrations/worker.rs">任务调度</a> · <a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/src/integrations/transport.rs">发送渠道</a>
+- <a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/frontend/src/services/integrations/index.tsx">自动化页面</a> · <a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/049_integrations.sql">数据库迁移 049</a> · <a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/config.example.toml">部署配置示例</a></p>
+<p><strong>维护提示</strong> — 新增渠道或模型时同步检查授权、发送内容、外部地址限制和错误日志。</p>
+<p><strong>最后验证</strong> — 2026-12-12，本地 PostgreSQL、模拟投递、Rust 单测、TypeScript、ESLint 和 Vitest。未向实际收件人或模型发送请求。</p>
+</blockquote>
+<h2 id="一先试本地巡检">一、先试本地巡检</h2>
+<p>管理员和超级管理员打开「服务中心 → 自动化」，可以查看自己账号的主机上报、备份异常、资源峰值和告警数量。超级管理员也只看本人的数据。GitHub Pages 使用固定示例，离开页面后清空操作，不发送请求。</p>
+<ol>
+<li>先在服务中心接入主机、备份任务或服务检查。没有主机样本时峰值显示「无样本」。正常上报表示心跳尚未逾期，仍有可能存在资源告警。</li>
+<li>在「每日巡检」选择北京时间，例如 08:00。下次执行时间按浏览器本地时区显示。保持应用服务运行即可，浏览器可以关闭。</li>
+<li>到点后，站内信提醒本人查看结果，消息保留 7 天。回到本页点「刷新」，展开「上次报告」。页面仅保存最新一份，切换为「关闭」会删除计划及报告。停机后恢复运行只补发一次。</li>
+<li>巡检按当前配置读取主机和备份状态，使用最近 24 小时的 CPU、内存和磁盘占用率最高值。告警口径与监控列表一致，优先统计未结束事件，最多 200 条。巡检不会调用 AI 或触发外部通知。</li>
+</ol>
+<h2 id="二配置个人通知渠道">二、配置个人通知渠道</h2>
+<p>默认没有外发渠道。部署者在服务器上准备好收件人和凭据，管理员在页面上单独启用。以飞书为例，先将以下配置追加到正在使用的 <code>config.toml</code>，将示例 UUID 替换为目标管理员在 NavHub 的账号 ID。</p>
+<pre><code class="language-toml">[[integrations.channels]]
+owner_id = &quot;00000000-0000-4000-8000-000000000001&quot;
+kind = &quot;feishu&quot;
+credential_env = &quot;NAVHUB_ALERT_FEISHU&quot;
+</code></pre>
+<p>每个账号同一类型只能配置一次，全站最多 32 项。凭据变量名以 <code>NAVHUB_ALERT_</code> 开头，只使用大写字母、数字和下划线。以下示例都使用占位符。</p>
+<table>
+<thead>
+<tr>
+<th>渠道</th>
+<th>kind</th>
+<th>环境变量的值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>飞书群机器人</td>
+<td><code>feishu</code></td>
+<td>Webhook 地址中 <code>/hook/</code> 后的令牌，支持普通文本机器人。启用关键字校验时允许 <code>NavHub</code>。不支持签名校验</td>
+</tr>
+<tr>
+<td>企业微信群机器人</td>
+<td><code>wecom</code></td>
+<td>Webhook 中 <code>key=</code> 后的值</td>
+</tr>
+<tr>
+<td><a href="https://core.telegram.org/bots/api#sendmessage">Telegram Bot</a></td>
+<td><code>telegram</code></td>
+<td>单行 JSON，例如 <code>{"token":"123456:example_token","chat_id":-123456}</code></td>
+</tr>
+<tr>
+<td>SMTP 邮件</td>
+<td><code>smtp</code></td>
+<td>单行 JSON，例如 <code>{"host":"smtp.example.org","username":"ops","password":"example","from":"bot@example.org","to":"ops@example.org"}</code>。使用公网 IPv4、465 端口和隐式 TLS，收发地址均为单个邮箱</td>
+</tr>
+</tbody>
+</table>
+<p>使用项目 Compose 部署时，保证 <code>config.toml</code> 包含原有数据库等配置。可单独创建 <code>docker-compose.integrations.yaml</code>，只列出本次需要的环境变量名。</p>
+<pre><code class="language-yaml">services:
+  navhub:
+    environment:
+      - NAVHUB_ALERT_FEISHU
+</code></pre>
+<p>通过部署环境的密钥管理功能设置同名变量，再按原有部署方式重新创建 NavHub 容器。下例适用于使用仓库默认 Compose 和宿主配置文件的安装。</p>
+<pre><code class="language-bash">docker compose -f docker-compose.yaml -f docker-compose.config.yaml \
+  -f docker-compose.integrations.yaml up -d --force-recreate --no-deps navhub
+</code></pre>
+<p>打开「告警通知」，核对收件人归属后点「启用 → 确认启用」。机器人或邮箱归属由部署者维护，页面不展示完整凭据。更换凭据后需要重新确认。停用时会删除该渠道的发送记录，已发出的消息无法撤回。</p>
+<ul>
+<li>工作进程约每分钟合并一次可见事件，包括中断、证书、主机、容器、磁盘和备份异常及其恢复。只发送类别和数量，跳过已静默事件。短暂故障可在一条通知内同时列出异常与恢复。</li>
+<li>仅处理启用后且发生在最近 24 小时内的变化。事件读取上限与巡检相同，适合小型部署。打开发送不会把历史告警全部转发给新收件人。</li>
+<li>失败后按 1、2、4 分钟逐步增加重试间隔，最长 30 分钟。页面显示连续失败次数和最近发送时间。单次发送超时为 10 秒，若对方已收到但应答超时，重试可能产生重复消息。成功记录按账号、渠道、事件和阶段去重，保留约 31 天。</li>
+</ul>
+<h2 id="三按次启用-ai-分析">三、按次启用 AI 分析</h2>
+<p>只需本地巡检时可跳过本节。每个实例配置一个模型，授权列表最多 32 个管理员账号。以下示例使用 <a href="https://platform.openai.com/docs/api-reference/chat">OpenAI 兼容的聊天接口</a>。将 <code>model</code> 改为部署中可用的模型，并通过上述 Compose 覆盖文件另行注入 <code>NAVHUB_AI_KEY</code>，密钥只填在服务端环境变量中。</p>
+<pre><code class="language-toml">[integrations.assistant]
+owners = [&quot;00000000-0000-4000-8000-000000000001&quot;]
+provider = &quot;openai&quot;
+model = &quot;your-model&quot;
+key_env = &quot;NAVHUB_AI_KEY&quot;
+# endpoint = &quot;https://ai.example.org/v1/chat/completions&quot;
+</code></pre>
+<ul>
+<li><code>openai</code> 默认使用 OpenAI API。自定义地址必须填写完整 HTTPS 接口路径，以 <code>/chat/completions</code> 结尾，不能包含账号、密码、查询参数或片段。</li>
+<li><a href="https://api-docs.deepseek.com/">DeepSeek</a> 将 <code>provider</code> 改为 <code>deepseek</code>，删除 <code>endpoint</code> 并填写对应模型名、密钥变量名。</li>
+<li><a href="https://docs.ollama.com/api/openai-compatibility">Ollama</a> 将 <code>provider</code> 改为 <code>ollama</code>，删除 <code>endpoint</code> 与 <code>key_env</code>。仅连接同一网络命名空间的 <code>127.0.0.1:11434</code>。容器内回环地址指向容器自身，独立部署时可使用带认证的公网 HTTPS 兼容接口。</li>
+</ul>
+<p>点「告警分诊」「容量分析」或「备份检查」，先查看接收域名、模型和待发送的完整文本。此时只生成服务端预览。点「确认发送」才会请求模型。取消或关闭页面不会发送。每个账号只有最新预览有效，5 分钟过期，仅可确认一次，两次调用至少间隔 30 秒。</p>
+<p>分析仅包含固定问题及汇总数值。服务名、主机名、IP、日志和用户输入不会加入问题。对外请求禁用自动重定向、代理和自动重试，域名解析结果需全部为允许的公网地址，并固定到本次连接。模型请求限时 12 秒，响应体最多 128 KiB，最多展示 4,000 个字符。建议只以纯文本呈现，NavHub 不会执行指令或保存模型回复。第三方服务仍可能留存接收的内容，发送前应核对其数据处理要求。</p>
+<h2 id="四验证与排查">四、验证与排查</h2>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>处理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>看不到「自动化」</td>
+<td>检查账号角色。普通成员没有该入口或接口权限</td>
+</tr>
+<tr>
+<td>渠道未配置或凭据无效</td>
+<td>检查配置挂载、账号 UUID、变量名和 JSON 格式，确认变量已注入运行中的 NavHub 容器。不要复制完整密钥、环境变量或机器人地址到工单</td>
+</tr>
+<tr>
+<td>连续发送失败</td>
+<td>检查机器人权限、邮件服务的 TLS 证书和账号、DNS 与出站连通性。收件人应由操作者事先验证</td>
+</tr>
+<tr>
+<td>分析失败</td>
+<td>等待 30 秒再生成预览，检查接口兼容性、模型名、服务可达性和响应时间。旧预览不能重复使用</td>
+</tr>
+</tbody>
+</table>
+<p>本地测试使用隔离的 PostgreSQL 测试库和内存模拟发送函数。设置 <code>NAVHUB_SERVICES_TEST_URL</code> 指向回环地址的专用 <code>navhub_services_test</code> 数据库后，在 <code>backend</code> 目录执行 <code>cargo test --locked integrations:: -- --include-ignored</code>。前端在 <code>frontend</code> 目录执行 <code>npx vitest run src/services/integrations</code>。</p></article></main></body></html>

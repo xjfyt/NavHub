@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>v0.3.1 开发与验收记录 · NavHub</title><link rel="icon" type="image/svg+xml" href="../icon.svg"><link rel="stylesheet" href="../style.css"><script defer src="../site.js"></script></head>
+<body><header><a href="../index.html"><b>NavHub</b> / 文档</a><small>v0.3.1</small>
+<a href="../config.html">配置生成器</a><a href="../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../index.html" >NavHub 文档中心</a><a href="../overview.html" >NavHub</a><a href="../01-overview/01-introduction.html" >项目简介</a><a href="../01-overview/02-architecture.html" >系统架构</a><a href="../01-overview/03-tech-stack.html" >技术栈</a><a href="../02-getting-started/01-build.html" >开发指南</a><a href="../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../02-getting-started/05-api-keys.html" >用 Codex 管理 NavHub</a><a href="../03-config/01-config-file.html" >配置文件</a><a href="../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../03-config/03-i18n.html" >语言与文案</a><a href="../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../04-modules/04-frontend/07-scenes.html" >桌面场景、同步与布局分享</a><a href="../04-modules/04-frontend/08-extension.html" >Chrome 与 Edge 新标签页扩展</a><a href="../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../04-modules/07-services/01-overview.html" >服务中心</a><a href="../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../04-modules/07-services/16-operations.html" >运维大屏与故障排查</a><a href="../04-modules/07-services/17-integrations.html" >私有告警、每日巡检与 AI 运维助手</a><a href="../04-modules/07-services/18-resources.html" >域名、镜像与搜索插件</a><a href="../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../07-deployment/01-docker.html" >Docker 部署</a><a href="../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../07-deployment/04-upgrade.html" >从 v0.2.5 或 v0.3.0 升级与回退</a><a href="../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../07-deployment/06-install.html" >首次安装脚本</a><a href="../07-deployment/07-clients.html" >桌面和移动客户端</a><a href="../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../08-progress/01-local-validation.html" >本地构建与验收</a><a href="../08-progress/02-v031.html" aria-current=page>v0.3.1 开发与验收记录</a></nav></aside>
+<article><h1 id="v031-开发与验收记录">v0.3.1 开发与验收记录</h1>
+<blockquote>
+<p><strong>对应代码</strong> — <code>backend/src</code>、<code>frontend/src</code>、<code>extension</code>、<code>scripts</code>、<code>skills/navhub</code></p>
+<p><strong>维护提示</strong> — 发版前复核实际测试与外部集成，不把本地结果标成线上发布。</p>
+</blockquote>
+<h2 id="一实施顺序">一、实施顺序</h2>
+<ol>
+<li>先控制旧图库预热的内存峰值，保留历史缩略图和原图。版本升级不覆盖自定义桌面。</li>
+<li>桌面与服务中心并行。桌面支持场景、模板、同步、服务状态、搜索与浏览器入口。监控支持位置、探测对比、故障回放、预算、轮播、域名和镜像。</li>
+<li>通知与辅助分析单独开关。按已有账号与服务权限隔离数据，演示页仅使用样例。</li>
+<li>补首次安装、配置生成、双语入口和图文文档。分别验证静态站点与容器。</li>
+<li>检查类型、格式、Rust 警告、数据库迁移、浏览器主要交互和镜像。发布前单独确认真实通知与模型供应商、备份、升级和回退。</li>
+</ol>
+<h2 id="二发布边界">二、发布边界</h2>
+<p>v0.3.1 包含迁移 048–050、<a href="../02-getting-started/05-api-keys.html">个人 API Key 和 Codex 技能</a>。以下验证使用合成数据和临时实例，未对生产库进行写入。</p>
+<h2 id="三2026-12-12-本机验证">三、2026-12-12 本机验证</h2>
+<table>
+<thead>
+<tr>
+<th>范围</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rust 与 PostgreSQL</td>
+<td>后端 231 项常规测试和 10 项专用 PostgreSQL 测试通过，涵盖密钥生命周期、权限和迁移。采集器 12 项通过。两个项目的 rustfmt 和 Clippy 严格检查均通过</td>
+</tr>
+<tr>
+<td>前端与扩展</td>
+<td>Vitest 615 项、扩展 Node 3 项通过。TypeScript、ESLint、Prettier、正式与演示构建通过。npm audit 与后端、采集器本地 RustSec 数据库检查未报告漏洞</td>
+</tr>
+<tr>
+<td>Edge</td>
+<td>7 个后台页面、收藏草稿、外部搜索确认、双会话偏好、场景导入导出、地图、轮播、资产、时间线及模拟分析通过。30、150、500 个图标下合成拖拽的帧间隔 P95 均为 17 ms，结果仅代表本机测试环境</td>
+</tr>
+<tr>
+<td>首次部署</td>
+<td>随机凭据、拒绝覆盖、回环端口、UID 10001 读取配置、就绪及首次登录均通过。初始 5 类 40 个站点</td>
+</tr>
+<tr>
+<td>旧版迁移</td>
+<td>隔离容器中分别从 v0.2.5 和 v0.3.0 升级至迁移 049，桌面原字段对比保留 54 行与 53 行。未在生产库执行</td>
+</tr>
+<tr>
+<td>文档与安装</td>
+<td>现行文档链接检查通过。静态文档站和配置生成器可独立运行，下载的 TOML 经解析。公开站点独立更新</td>
+</tr>
+<tr>
+<td>技能</td>
+<td>28 项离线测试通过，业务索引与 98 条路径的 125 个操作匹配。用隔离实例验证只读预览、写入回读、重试无重复、角色和分组共享、服务增改、撤销及导出权限</td>
+</tr>
+<tr>
+<td>SSO 与浏览器</td>
+<td>临时 OIDC 提供商下普通用户可自助创建密钥，独立管理桌面，按授权编辑共享分类，角色变化后旧密钥失效。Edge 验证创建与撤销、模拟剪贴板复制、场景与 Dock 刷新</td>
+</tr>
+<tr>
+<td>其他脚本</td>
+<td>Python 发现、清单、主机、Docker 和磁盘测试共 27 项通过</td>
+</tr>
+</tbody>
+</table>
+<p>使用隔离容器验证未登录请求返回 401，管理员可访问资源、搜索源和自动化接口。在临时容器使用公网 DNS 答案后，DNS、证书、已发布镜像摘要与 GitHub 发行版读取均成功。发行版使用 <a href="https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases">GitHub 最新版本链接</a> 判断，只读取跳转目标，不向新地址发起请求。</p>
+<h3 id="复测入口">复测入口</h3>
+<pre><code class="language-sh">python3 scripts/check-docs.py
+python3 -B -m unittest discover -s skills/navhub/tests
+node scripts/update-navhub-catalog.mjs --check
+python3 -B scripts/test-navhub-skill-local.py
+python3 -B scripts/test-navhub-skill-local.py -- python3 -B skills/navhub/tests/oidc.py
+python3 -B scripts/test-navhub-skill-local.py -- node scripts/test-navhub-skill-ui.mjs
+node --test extension/links.test.mjs
+(cd frontend &amp;&amp; npm run format:check &amp;&amp; npm run lint &amp;&amp; npm run lint:eslint &amp;&amp; npm test &amp;&amp; npm run build &amp;&amp; npm run build:demo)
+(cd frontend &amp;&amp; node scripts/admin-tabs.mjs &amp;&amp; node scripts/monitor.mjs &amp;&amp; node scripts/widgets.mjs &amp;&amp; npm run test:drag &amp;&amp; npm run test:desktop)
+(cd frontend &amp;&amp; node scripts/operations.mjs &amp;&amp; node scripts/scenes.mjs &amp;&amp; node scripts/scenes-sync.mjs)
+(cd backend &amp;&amp; cargo fmt --check &amp;&amp; cargo clippy --locked --all-targets -- -D warnings &amp;&amp; cargo test --locked)
+docker build -t navhub:local-031 .
+sh scripts/test-install.sh navhub:local-031
+NAVHUB_LEGACY_IMAGE=ghcr.io/xjfyt/navhub:v0.3.0 ./scripts/test-upgrade.sh navhub:local-031
+</code></pre>
+<p>数据库测试使用专用回环 PostgreSQL 实例，环境变量见 <a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/.github/workflows/ci.yml">CI</a> 与<a href="01-local-validation.html">本地验收</a>。启用外部通知、模型或私有知识库前，应使用本人授权的测试账号验证。当前通知投递使用模拟传输，模型使用演示响应，Outline 和 OpenList 验证响应结构与跳转范围。未连接实际收件人、模型及私人文档库。</p>
+<h3 id="已知边界">已知边界</h3>
+<ul>
+<li>主题采用四套内置模板和脱敏布局文件。没有公共上传、评价和分发市场。插件限声明式搜索源。</li>
+<li>域名到期按登记日计算，镜像检查按登记的清单摘要比对。检查失败保留上次成功记录。未执行自动升级或扣款。</li>
+<li>公网检查拒绝保留网段。代理使用 Fake IP 时可能无法采集，应为容器配置真实 DNS。不要放宽访问策略。</li>
+<li>首页预览限制了并发及像素面积，尚未在原生产图库和原内存限额下重放完整预热流程。</li>
+</ul></article></main></body></html>

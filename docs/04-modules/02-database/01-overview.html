@@ -3,9 +3,9 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>数据库连接、迁移与升级 · NavHub</title><link rel="icon" type="image/svg+xml" href="../../icon.svg"><link rel="stylesheet" href="../../style.css"><script defer src="../../site.js"></script></head>
-<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.0</small>
+<body><header><a href="../../index.html"><b>NavHub</b> / 文档</a><small>v0.3.1</small>
 <a href="../../config.html">配置生成器</a><a href="../../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
-<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" aria-current=page>数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a></nav></aside>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../../index.html" >NavHub 文档中心</a><a href="../../overview.html" >NavHub</a><a href="../../01-overview/01-introduction.html" >项目简介</a><a href="../../01-overview/02-architecture.html" >系统架构</a><a href="../../01-overview/03-tech-stack.html" >技术栈</a><a href="../../02-getting-started/01-build.html" >开发指南</a><a href="../../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../../02-getting-started/05-api-keys.html" >用 Codex 管理 NavHub</a><a href="../../03-config/01-config-file.html" >配置文件</a><a href="../../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../../03-config/03-i18n.html" >语言与文案</a><a href="../../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../../04-modules/02-database/01-overview.html" aria-current=page>数据库连接、迁移与升级</a><a href="../../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../../04-modules/04-frontend/07-scenes.html" >桌面场景、同步与布局分享</a><a href="../../04-modules/04-frontend/08-extension.html" >Chrome 与 Edge 新标签页扩展</a><a href="../../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../../04-modules/07-services/01-overview.html" >服务中心</a><a href="../../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../../04-modules/07-services/16-operations.html" >运维大屏与故障排查</a><a href="../../04-modules/07-services/17-integrations.html" >私有告警、每日巡检与 AI 运维助手</a><a href="../../04-modules/07-services/18-resources.html" >域名、镜像与搜索插件</a><a href="../../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../../07-deployment/01-docker.html" >Docker 部署</a><a href="../../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../../07-deployment/04-upgrade.html" >从 v0.2.5 或 v0.3.0 升级与回退</a><a href="../../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../../07-deployment/06-install.html" >首次安装脚本</a><a href="../../07-deployment/07-clients.html" >桌面和移动客户端</a><a href="../../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../../08-progress/01-local-validation.html" >本地构建与验收</a><a href="../../08-progress/02-v031.html" >v0.3.1 开发与验收记录</a></nav></aside>
 <article><h1 id="数据库连接迁移与升级">数据库连接、迁移与升级</h1>
 <blockquote>
 <p><strong>对应代码</strong>
@@ -14,13 +14,13 @@
 - <code>backend/src/handlers/layout/store.rs</code> — 桌面事务与撤销记录
 - <code>backend/src/handlers/wallpaper_preview.rs</code>、<code>backend/src/tasks.rs</code> — 壁纸派生图片与后台清理</p>
 <p><strong>维护提示</strong> — 迁移编号、部署约束、连接池参数、撤销记录保留策略或壁纸缓存策略调整时更新
-<strong>最后验证</strong> — 2026-12-12（本机 PostgreSQL 17，迁移 001 至 041，核对表结构和升级保护）</p>
+<strong>最后验证</strong> — 2026-12-12（本机 PostgreSQL 17，迁移 001 至 050）</p>
 </blockquote>
 <h2 id="一连接与初始化">一、连接与初始化</h2>
 <p>NavHub 通过 SQLx 连接 PostgreSQL，启动时先检查目标库，再运行随程序编译的迁移。账户、桌面、偏好、消息与资源元数据保存在数据库中，原始壁纸和上传文件还依赖配置的文件存储。完整字段关系见<a href="02-schema.html">数据表与约束</a>。</p>
 <h3 id="1准备数据库">1、准备数据库</h3>
 <ol>
-<li>根据<a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/config.example.toml">示例配置</a>填写 <code>[database]</code> 下的 <code>host</code>、<code>port</code>、<code>user</code>、<code>password</code>、<code>database</code> 和 <code>max_connections</code>。容器内的数据库主机名见 <a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/docker-compose.yaml">Docker Compose</a>。</li>
+<li>根据<a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/config.example.toml">示例配置</a>填写 <code>[database]</code> 下的 <code>host</code>、<code>port</code>、<code>user</code>、<code>password</code>、<code>database</code> 和 <code>max_connections</code>。容器内的数据库主机名见 <a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/docker-compose.yaml">Docker Compose</a>。</li>
 <li>服务尝试直连目标库。检测到数据库不存在时，使用同一账户连接维护库 <code>postgres</code> 并执行 <code>CREATE DATABASE</code>。限制建库权限的环境可以提前创建数据库。</li>
 <li>迁移账户需要能创建、修改表和索引。迁移 001 执行 <code>CREATE EXTENSION IF NOT EXISTS pgcrypto</code>。使用受管数据库时，检查目标库是否已经提供该扩展。</li>
 </ol>
@@ -61,7 +61,7 @@
 </tbody>
 </table>
 <h2 id="二迁移与版本兼容">二、迁移与版本兼容</h2>
-<p><code>sqlx::migrate!</code> 在编译时收录 <a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations">SQL 迁移</a>。增加迁移后要重新构建程序。启动代码读取 <code>_sqlx_migrations</code>，按版本跳过已登记的 SQL，逐个执行未登记版本。每个新版本通过 SQLx 在事务中写入结构变更和迁移记录。</p>
+<p><code>sqlx::migrate!</code> 在编译时收录 <a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations">SQL 迁移</a>。增加迁移后要重新构建程序。启动代码读取 <code>_sqlx_migrations</code>，按版本跳过已登记的 SQL，逐个执行未登记版本。每个新版本通过 SQLx 在事务中写入结构变更和迁移记录。</p>
 <h3 id="1完整性校验">1、完整性校验</h3>
 <p>已发布的迁移保留原文件。修复已上线的数据或结构时，追加新版本并验证新装和旧库升级。</p>
 <table>
@@ -87,7 +87,7 @@
 </table>
 <p>出现告警时，对比已部署版本的 SQL 和迁移记录，保留校验信息以定位差异。删除迁移记录可能让程序重复执行初始化或结构变更。</p>
 <h3 id="2桌面壁纸与服务相关迁移">2、桌面、壁纸与服务相关迁移</h3>
-<p>早期迁移创建基础表、维护推送规则、增加资源库并优化过期索引。最近六个版本的行为如下。</p>
+<p>早期迁移创建基础表、维护推送规则、增加资源库并优化过期索引。以下为主要增量变化。</p>
 <table>
 <thead>
 <tr>
@@ -98,49 +98,69 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations/033_layout_drop.sql">033</a></td>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/033_layout_drop.sql">033</a></td>
 <td>文件夹子项补齐标题、样式、字号、对齐、预览等字段，创建 <code>layout_undo</code></td>
 <td>旧子项获得默认值，后续移入和移出可保留样式</td>
 </tr>
 <tr>
-<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations/034_wallpaper_previews.sql">034</a></td>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/034_wallpaper_previews.sql">034</a></td>
 <td>创建 <code>wallpaper_previews</code> 缩略图缓存</td>
 <td>保留原始壁纸，后台逐批生成缩略图</td>
 </tr>
 <tr>
-<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations/035_starter_groups.sql">035</a></td>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/035_starter_groups.sql">035</a></td>
 <td>更新原始演示桌面，内置 5 类、40 枚品牌图标和首页搜索</td>
 <td>有用户或桌面内容已定制时跳过替换，旧用户可<a href="../04-frontend/03-starter-groups.html">按分类添加个人副本</a></td>
 </tr>
 <tr>
-<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations/036_layout_history.sql">036</a></td>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/036_layout_history.sql">036</a></td>
 <td>将撤销记录主键改为 <code>undo_id</code>，新增 <code>created_at</code> 和 <code>operation</code></td>
 <td>保留既有记录和原有效期，旧操作类型默认为 <code>drop</code></td>
 </tr>
 <tr>
-<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations/037_wallpaper_screen.sql">037</a></td>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/037_wallpaper_screen.sql">037</a></td>
 <td>在 <code>wallpaper_previews</code> 增加可空的 <code>screen_jpeg</code></td>
 <td>保留已有缩略图，首次请求显示图时才生成对应字节</td>
 </tr>
 <tr>
-<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations/038_services.sql">038</a></td>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/038_services.sql">038</a></td>
 <td>增加服务目录、维护时间段、探测任务和样本</td>
 <td>初始为空，不迁移图标或自动探测</td>
 </tr>
 <tr>
-<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations/039_fleet.sql">039</a></td>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/039_fleet.sql">039</a></td>
 <td>主机和备份心跳、采样与事件</td>
 <td>默认无设备</td>
 </tr>
 <tr>
-<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations/040_service_spaces.sql">040</a></td>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/040_service_spaces.sql">040</a></td>
 <td>空间、服务顺序和只读成员</td>
 <td>不改服务访问权限</td>
 </tr>
 <tr>
-<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.0/backend/migrations/041_portal.sql">041</a></td>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/041_portal.sql">041</a></td>
 <td>依赖、状态页和发布项</td>
 <td>不自动发布</td>
+</tr>
+<tr>
+<td>042–047</td>
+<td>设备统计与流量、容器事件、备份回执、证书及磁盘告警</td>
+<td>已有设备可继续上报，新增记录从升级后积累</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/048_resource_observations.sql">048</a></td>
+<td>资源观测</td>
+<td>无预置资产</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/049_integrations.sql">049</a></td>
+<td>渠道、回执、每日摘要和分析预览</td>
+<td>默认关闭外部集成</td>
+</tr>
+<tr>
+<td><a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/migrations/050_personal_api_keys.sql">050</a></td>
+<td>个人密钥摘要、范围与身份变动失效触发器</td>
+<td>不为旧账号自动创建密钥，迁移账号须可创建函数和触发器</td>
 </tr>
 </tbody>
 </table>

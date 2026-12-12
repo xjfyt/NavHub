@@ -1,0 +1,121 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>用 Codex 管理 NavHub · NavHub</title><link rel="icon" type="image/svg+xml" href="../icon.svg"><link rel="stylesheet" href="../style.css"><script defer src="../site.js"></script></head>
+<body><header><a href="../index.html"><b>NavHub</b> / 文档</a><small>v0.3.1</small>
+<a href="../config.html">配置生成器</a><a href="../../">演示</a><a href="https://github.com/xjfyt/NavHub">GitHub</a></header>
+<main><aside><input type="search" placeholder="筛选文档…" aria-label="筛选文档"><nav><a href="../index.html" >NavHub 文档中心</a><a href="../overview.html" >NavHub</a><a href="../01-overview/01-introduction.html" >项目简介</a><a href="../01-overview/02-architecture.html" >系统架构</a><a href="../01-overview/03-tech-stack.html" >技术栈</a><a href="../02-getting-started/01-build.html" >开发指南</a><a href="../02-getting-started/02-run-and-deploy.html" >运行与部署</a><a href="../02-getting-started/03-data-directory.html" >配置与数据位置</a><a href="../02-getting-started/04-first-workspace.html" >从导航桌面到第一台受监控的主机</a><a href="../02-getting-started/05-api-keys.html" aria-current=page>用 Codex 管理 NavHub</a><a href="../03-config/01-config-file.html" >配置文件</a><a href="../03-config/02-design-tokens.html" >设计变量和响应式布局</a><a href="../03-config/03-i18n.html" >语言与文案</a><a href="../04-modules/01-auth/01-overview.html" >认证模块概述</a><a href="../04-modules/01-auth/02-permissions.html" >角色与权限</a><a href="../04-modules/02-database/01-overview.html" >数据库连接、迁移与升级</a><a href="../04-modules/02-database/02-schema.html" >数据表与约束</a><a href="../04-modules/03-api/01-overview.html" >HTTP API 总览</a><a href="../04-modules/03-api/02-site-icons.html" >站点图标与自动获取</a><a href="../04-modules/04-frontend/01-overview.html" >前端结构</a><a href="../04-modules/04-frontend/02-migration.html" >界面兼容与更新</a><a href="../04-modules/04-frontend/03-starter-groups.html" >精选导航与内置图标</a><a href="../04-modules/04-frontend/04-wallpapers.html" >壁纸首屏与缓存</a><a href="../04-modules/04-frontend/05-admin.html" >管理后台</a><a href="../04-modules/04-frontend/06-launchpad.html" >启动器与底部快捷栏</a><a href="../04-modules/04-frontend/07-scenes.html" >桌面场景、同步与布局分享</a><a href="../04-modules/04-frontend/08-extension.html" >Chrome 与 Edge 新标签页扩展</a><a href="../04-modules/05-widgets/01-overview.html" >小组件系统</a><a href="../04-modules/05-widgets/02-life.html" >生活、时间与娱乐组件</a><a href="../04-modules/05-widgets/03-feeds.html" >行情、赛事、汇率、新闻与应用</a><a href="../04-modules/05-widgets/04-tools.html" >桌面工具与外部服务</a><a href="../04-modules/05-widgets/05-calculator.html" >计算器与换算</a><a href="../04-modules/06-grid/01-overview.html" >网格、拖动与整理记录</a><a href="../04-modules/07-services/01-overview.html" >服务中心</a><a href="../04-modules/07-services/02-targets.html" >服务中心探测目标与只读集成</a><a href="../04-modules/07-services/03-connectors.html" >集成中心与 Docker 服务发现</a><a href="../04-modules/07-services/04-fleet.html" >设备与事件</a><a href="../04-modules/07-services/05-portal.html" >服务依赖、公开状态页与 Webhook</a><a href="../04-modules/07-services/06-spaces.html" >空间、搜索和日常巡检</a><a href="../04-modules/07-services/07-inventory.html" >多主机 Docker 服务清点</a><a href="../04-modules/07-services/08-collector.html" >Linux 主机采集与 Docker 容器状态</a><a href="../04-modules/07-services/09-monitor.html" >主机、Docker 与网络监控面板</a><a href="../04-modules/07-services/10-docker-events.html" >Docker 项目、镜像和异常事件</a><a href="../04-modules/07-services/11-orbstack.html" >OrbStack 四节点网络验收</a><a href="../04-modules/07-services/12-brands.html" >服务中心项目图标</a><a href="../04-modules/07-services/13-disks.html" >磁盘健康与 SMART 告警</a><a href="../04-modules/07-services/14-trends.html" >主机历史趋势与备份可靠性</a><a href="../04-modules/07-services/15-alerts.html" >告警确认与证书续期</a><a href="../04-modules/07-services/16-operations.html" >运维大屏与故障排查</a><a href="../04-modules/07-services/17-integrations.html" >私有告警、每日巡检与 AI 运维助手</a><a href="../04-modules/07-services/18-resources.html" >域名、镜像与搜索插件</a><a href="../05-maintenance/01-coding-standards.html" >编码规范</a><a href="../05-maintenance/02-add-new-module.html" >新增模块指南</a><a href="../05-maintenance/03-troubleshooting.html" >常见问题排查</a><a href="../05-maintenance/04-roadmap.html" >功能状态与待验证项</a><a href="../06-conventions/01-doc-writing-rules.html" >文档规范入口</a><a href="../07-deployment/01-docker.html" >Docker 部署</a><a href="../07-deployment/02-backup-restore.html" >备份与恢复</a><a href="../07-deployment/03-cdn-cloudflare.html" >CDN 与代理缓存</a><a href="../07-deployment/04-upgrade.html" >从 v0.2.5 或 v0.3.0 升级与回退</a><a href="../07-deployment/05-pages.html" >GitHub Pages 演示站</a><a href="../07-deployment/06-install.html" >首次安装脚本</a><a href="../07-deployment/07-clients.html" >桌面和移动客户端</a><a href="../07-inspired/projects/wetab.html" >WeTab 交互对照</a><a href="../08-progress/01-local-validation.html" >本地构建与验收</a><a href="../08-progress/02-v031.html" >v0.3.1 开发与验收记录</a></nav></aside>
+<article><h1 id="用-codex-管理-navhub">用 Codex 管理 NavHub</h1>
+<blockquote>
+<p><strong>对应代码</strong> — <a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/skills/navhub/SKILL.md">技能源码</a>、<a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/src/handlers/api_keys.rs">个人密钥接口</a>、<a href="https://github.com/xjfyt/NavHub/blob/v0.3.1/backend/src/auth/middleware.rs">权限检查</a></p>
+<p><strong>维护提示</strong> — 修改认证、权限、命令或目录时同步更新。
+<strong>最后验证</strong> — 2026-12-12</p>
+</blockquote>
+<p>在 Codex 里输入「$navhub 把 GitHub 固定到 Dock，在研发分类的第一格加一个上海时钟，只给我看预览」。技能会先读取你的工作区，检查分类归属和现有图标，列出拟新增、移动和保留的内容。你也可以直接用 Python 工具查看计划。</p>
+<h2 id="一创建个人-api-key">一、创建个人 API Key</h2>
+<ol>
+<li>在自己的 NavHub v0.3.1 或更高版本登录。SSO 用户直接用原来的登录方式。首次登录要求修改密码时先在网页完成。</li>
+<li>从头像菜单打开「偏好设置 → API Key」。按设备或用途取名，例如「笔记本 Codex」。默认只读、90 天有效，可选 1 至 365 天。需要实际更改资源时选读写。</li>
+<li>点击「创建 API Key」，然后选择「复制配置」。完整密钥只在创建时显示一次。把配置保存到运行 Codex 的电脑，保存后关闭提示。不要将密钥发送给助手或贴进项目。</li>
+</ol>
+<p><img alt="个人 API Key 的名称、权限和有效期设置" src="../assets/navhub-api-keys.png" /></p>
+<p>个人 API 默认可用，无需修改部署配置。每个账号最多同时持有 20 个有效密钥。匿名访客和静态演示站没有创建入口。已登录的 guest 角色仅可创建只读密钥。</p>
+<h2 id="二安装技能并连接">二、安装技能并连接</h2>
+<p>在运行 Codex 的 macOS 或 Linux 电脑上准备 Python 3.9 或更高版本。已有同版本仓库时，直接从仓库根目录执行第二段。</p>
+<pre><code class="language-sh">git clone --depth 1 --branch v0.3.1 https://github.com/xjfyt/NavHub.git
+cd NavHub
+</code></pre>
+<pre><code class="language-sh">skills_dir=&quot;${CODEX_HOME:-$HOME/.codex}/skills&quot;
+mkdir -p &quot;$skills_dir&quot;
+if [ ! -e &quot;$skills_dir/navhub&quot; ] &amp;&amp; [ ! -L &quot;$skills_dir/navhub&quot; ]; then
+  ln -s &quot;$PWD/skills/navhub&quot; &quot;$skills_dir/navhub&quot;
+fi
+python3 -B skills/navhub/scripts/navhub.py init
+</code></pre>
+<p>链接随本地仓库更新，移动仓库后需要重建。也可以把发行附件里的 <code>navhub</code> 整个目录解压到上述技能目录。重开 Codex 会话后用 <code>$navhub</code> 调用。其他支持 SKILL.md 的工具可直接读取项目中的 <code>skills/navhub/SKILL.md</code>。</p>
+<p><code>init</code> 创建仅本人可读写的 <code>~/.navhub.env</code>，已有文件会保留。在本地编辑器里把「复制配置」得到的两行填入文件，替换示例。旧版试用文件需移除用户名和密码。</p>
+<pre><code class="language-dotenv">NAVHUB_URL=https://nav.example.com
+NAVHUB_API_KEY=在本机填入完整密钥
+</code></pre>
+<p>站点地址只填根地址，不附加 <code>/api</code>。远程使用 HTTPS，本机可用 <code>http://127.0.0.1:8088</code>。文件应归本人所有且不能是符号链接。多实例可用 <code>--env /私有路径/实例.env</code> 选择其他配置。</p>
+<pre><code class="language-sh">chmod 600 &quot;$HOME/.navhub.env&quot;
+python3 -B skills/navhub/scripts/navhub.py status
+python3 -B skills/navhub/scripts/navhub.py inspect
+</code></pre>
+<p><code>status</code> 检查公开站点和就绪状态。<code>inspect</code> 验证密钥，返回账号、角色、<code>apiKeyScope</code>、服务中心授权及可见分类。确认站点和账号正确后再修改。对照游客视角可执行 <code>inspect --guest</code>。</p>
+<h2 id="三先预览再执行">三、先预览，再执行</h2>
+<p>在 Codex 中可以这样说。</p>
+<ul>
+<li>「$navhub 整理研发分类，把已有 GitHub 移到第一格并固定到 Dock，保留其他图标，先预览。」</li>
+<li>「$navhub 建立名为值班的独立场景，切换到深色主题，保留默认桌面。」</li>
+<li>「$navhub 检查研发分类推送给了谁，普通成员能否修改。只查询。」</li>
+<li>「$navhub 列出我的服务、工作空间及未确认告警，说明哪些资源当前账号无权读取。」</li>
+</ul>
+<p>也可以手工验证。下面的计划将时钟放在研发分类首位，使用上海时区。对同名的多个分类，先通过 <code>inspect</code> 确认 UUID，再在计划中用 <code>id</code> 定位。</p>
+<pre><code class="language-sh">plan=$(mktemp)
+cat &gt; &quot;$plan&quot; &lt;&lt;'JSON'
+{&quot;groups&quot;:[{&quot;name&quot;:&quot;研发&quot;,&quot;front&quot;:true,&quot;items&quot;:[{&quot;widget&quot;:&quot;clock&quot;,&quot;config&quot;:{&quot;timeZone&quot;:&quot;Asia/Shanghai&quot;}},{&quot;name&quot;:&quot;GitHub&quot;,&quot;url&quot;:&quot;https://github.com/&quot;,&quot;pin&quot;:true}]}]}
+JSON
+python3 -B skills/navhub/scripts/navhub.py sync &quot;$plan&quot;
+</code></pre>
+<p>预览不写入。确认目标和变更后，将下方占位符换成预览中的 <code>fingerprint</code>。数据变动导致指纹不匹配时，重新预览。</p>
+<pre><code class="language-sh">python3 -B skills/navhub/scripts/navhub.py sync &quot;$plan&quot; --apply --expect '预览返回的指纹'
+python3 -B skills/navhub/scripts/navhub.py sync &quot;$plan&quot;
+</code></pre>
+<p>执行前会将涉及对象的快照和执行记录保存在 <code>~/.navhub/backups/</code>，请按私有数据保管。执行后回读，重复预览的 <code>changes</code> 应为空。多步修改可能部分成功，失败时先检查执行记录和当前状态。</p>
+<h2 id="四可管理的资源和权限">四、可管理的资源和权限</h2>
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th>入口</th>
+<th>边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分类、图标、组件、排序、Dock、场景、推送与角色</td>
+<td><code>sync</code></td>
+<td>本人、共享编辑或相应管理权限</td>
+</tr>
+<tr>
+<td>文件夹、上传、引擎、图库、壁纸、消息与个人偏好</td>
+<td><code>resources</code> 查接口，<code>api</code> 执行</td>
+<td>按对象归属和角色检查</td>
+</tr>
+<tr>
+<td>服务、空间、依赖、状态页、监控、资产与自动化</td>
+<td>同上</td>
+<td>还会检查服务中心名单、发布许可及部署开关</td>
+</tr>
+<tr>
+<td>用户、站点设置、公告、审计与 SSO</td>
+<td>同上</td>
+<td>后台沿用角色限制，SSO 配置仅超级管理员可管理</td>
+</tr>
+<tr>
+<td>创建或撤销个人密钥、修改本地密码</td>
+<td>网页会话</td>
+<td>不能用个人密钥再次签发密钥或改密</td>
+</tr>
+<tr>
+<td>数据库、对象存储连接、探测目标和其他部署项</td>
+<td>服务器配置文件、部署环境</td>
+<td>需单独具备主机操作权限，个人密钥不授予主机权限</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-sh">python3 -B skills/navhub/scripts/navhub.py catalog 时钟
+python3 -B skills/navhub/scripts/navhub.py resources 服务
+python3 -B skills/navhub/scripts/navhub.py api GET /api/services
+</code></pre>
+<p><code>resources</code> 在本地查找接口，不代表账号已获授权。<code>api</code> 直接访问本站业务接口，非 GET 需显式传 <code>--apply</code>。它不会自动备份、去重或回读，先核对现状，修改后再查一次。参阅<a href="../04-modules/03-api/01-overview.html">接口总览</a>和<a href="../04-modules/01-auth/02-permissions.html">角色权限</a>。</p>
+<h2 id="五常见问题和撤销">五、常见问题和撤销</h2>
+<ul>
+<li>只读 Key 可以查询和预览。读写 Key 仍受当前账号、共享范围和资源归属限制。SSO 普通用户不能借此管理用户，管理员的只读 Key 也不能写入。</li>
+<li>返回 401 时确认实例版本、地址、有效期和密钥状态。反向代理需保留 <code>Authorization</code> 请求头。返回 403 时查看错误原因，检查 Key 范围、角色、名单及共享编辑授权。部分不可见对象会返回 404。</li>
+<li>更换设备或怀疑泄露时，在「偏好设置 → API Key」按名称和前缀撤销。撤销后新的请求会被拒绝。退出网页登录不会撤销 Key。更改角色、密码、SSO 绑定或要求强制改密时原 Key 失效。恢复旧数据库后需复核并撤销不再使用的密钥。</li>
+</ul>
+<hr />
+<p><a href="../index.html">返回文档中心</a></p></article></main></body></html>
