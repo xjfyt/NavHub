@@ -7,6 +7,7 @@ import { groupDroppableId } from "../utils/dragTarget";
 import { useI18n } from "../i18n";
 
 export const Sidebar = ({
+  scenePicker,
   groups,
   activeGroup,
   setActiveGroup,
@@ -20,6 +21,7 @@ export const Sidebar = ({
   onReorderGroup,
   dndActiveItemId = null,
 }: {
+  scenePicker?: React.ReactNode;
   groups: GroupView[];
   activeGroup: string;
   setActiveGroup: (id: string) => void;
@@ -95,6 +97,7 @@ export const Sidebar = ({
         ) : null}
       </div>
       <div className="sidebar-bottom">
+        {scenePicker}
         {(canUseServices(user) || import.meta.env.MODE === "demo") && (
           <button
             type="button"

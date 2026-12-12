@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>配置 NavHub</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="options.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header><img src="icon.svg" alt="" /> NavHub</header>
+      <h1>连接你的导航页</h1>
+      <p>保存后，新标签页会打开这个地址。请使用自己的 NavHub 实例。</p>
+      <form>
+        <label for="url">桌面地址</label>
+        <input
+          required
+          type="url"
+          id="url"
+          maxlength="2048"
+          placeholder="https://nav.example.com/"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <p>支持 HTTPS 及本机 HTTP。不要附加登录凭证、查询参数或锚点。</p>
+        <button>保存设置</button>
+      </form>
+      <p role="status"></p>
+    </main>
+  </body>
+</html>

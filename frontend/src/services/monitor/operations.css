@@ -1,0 +1,318 @@
+.mon-root .mon-controls > div button[type] {
+  padding-inline: clamp(7px, 1cqi, 13px);
+  white-space: nowrap;
+}
+.mon-root .mon-controls > div {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.ops-span {
+  grid-column: 1/-1;
+}
+.ops-pick {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: crosshair;
+}
+.ops-matrix .mon-row,
+.ops-window {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ops-matrix select {
+  margin-left: auto;
+}
+.ops-lane,
+.ops-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(24px, 2fr) 90px 75px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--mon-line);
+  text-align: right;
+}
+.ops-lane span:first-child,
+.ops-reading span:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ops-lane small,
+.ops-reading small,
+.ops-contract > *,
+.ops-budget small,
+.ops-wall header small,
+.ops-timeline span small {
+  display: block;
+  margin-top: 3px;
+}
+.ops-lane b,
+.ops-reading b,
+.ops-contract span,
+.ops-budget > div[data-tone] strong,
+.ops-timeline li > b {
+  color: var(--tone);
+}
+.ops-lane > i,
+.ops-metrics i {
+  display: block;
+  background: var(--mon-track);
+  height: 6px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ops-lane > i > b,
+.ops-metrics i > b {
+  display: block;
+  background: var(--tone);
+  height: 100%;
+  border-radius: inherit;
+}
+.ops-budget,
+.ops-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.ops-budget > div {
+  padding: 4px 0 8px;
+}
+.ops-contract {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  margin: 8px 0 12px;
+}
+.mon-root .ops-window select:first-child {
+  max-width: min(100%, 380px);
+}
+.ops-timeline {
+  list-style: none;
+  padding: 0;
+}
+.ops-timeline li {
+  display: grid;
+  grid-template-columns: 120px 40px 1fr auto;
+  align-items: center;
+  position: relative;
+  padding: 13px 12px 13px 29px;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.ops-timeline li[data-anchor="true"] {
+  background: var(--mon-slab);
+  border-radius: 12px;
+}
+.ops-timeline li::before,
+.ops-timeline li::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--mon-line);
+}
+.ops-timeline li::after {
+  left: 9.5px;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 13%, transparent);
+}
+.mon-root.ops-wall {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 3vh, 40px) 3vw;
+  --text: #eef7ff;
+  --text-soft: #b8cce2;
+  color: var(--text);
+  font-size: clamp(14px, 1.15vw, 20px);
+  background:
+    radial-gradient(ellipse at 80% -5%, #143762 0, transparent 56%), #081526;
+}
+html[data-mode="light"] .mon-root.ops-wall,
+.mon-root.ops-wall {
+  --mon-line: #a5c6f126;
+  --mon-track: #a2c2ea23;
+  --mon-card: #112740ad;
+  --mon-slab: #11253f;
+  --mon-green: #54e5bc;
+  --mon-amber: #ffcf7c;
+  --mon-blue: #73baff;
+  --mon-violet: #b397ff;
+  --mon-muted: #96b2d3;
+  --mon-bad: #ff8e98;
+  --mon-quiet: #849dbb;
+}
+.ops-wall header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 3vh;
+}
+.ops-wall header strong {
+  font-size: 1.3em;
+}
+.ops-wall header > div {
+  margin-right: auto;
+}
+.ops-wall button {
+  font-size: 0.9em;
+  padding: 9px 14px;
+  background: var(--mon-track);
+  color: var(--text-soft);
+  border-radius: 10px;
+}
+.ops-wall button:is(:hover, [aria-pressed="true"]) {
+  background: #2367ce;
+  color: white;
+}
+.ops-wall small,
+.ops-wall time {
+  font-size: max(0.8em, 12px);
+}
+.ops-stats > div {
+  padding: 2vh 2vw;
+  border: 1px solid var(--mon-line);
+  border-radius: 18px;
+  background: linear-gradient(132deg, #26589942, #26589912);
+}
+.ops-stats b {
+  display: block;
+  font-size: clamp(19px, 2vw, 42px);
+  margin-top: 6px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.ops-stats > div:nth-child(3) b {
+  color: var(--mon-blue);
+}
+.ops-stats > div:nth-child(4) b {
+  color: var(--mon-green);
+}
+.ops-split {
+  display: grid;
+  grid-template-columns: 1.8fr minmax(325px, 1fr);
+  gap: 2vw;
+  align-items: start;
+}
+.ops-split > div {
+  min-width: 0;
+  max-height: 66vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.ops-wall h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.12em;
+  margin: 1.6vh 0;
+}
+.ops-wall h3 small {
+  font-weight: 400;
+}
+.ops-reading {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 1.5vw;
+  padding: 1.3vh 0;
+}
+.ops-wall .route-layer {
+  inset: 0;
+}
+.ops-resources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2vh;
+  margin-top: 1.6vh;
+}
+.ops-wall .mon-row {
+  justify-content: space-between;
+}
+.ops-wall .mon-card {
+  padding: 2vh 1.5vw;
+}
+.ops-wall .mon-canvas {
+  height: clamp(50px, 9vh, 150px);
+}
+.ops-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5vw;
+  margin-top: 1.5vh;
+}
+.ops-metrics i {
+  margin-top: 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ops-beam {
+    animation: ops-flow 1.9s linear infinite;
+  }
+  @keyframes ops-flow {
+    to {
+      stroke-dashoffset: -78;
+    }
+  }
+  .ops-scene {
+    animation: ops-fade 0.32s ease-out;
+  }
+  @keyframes ops-fade {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  .ops-lane > i > b,
+  .ops-metrics i > b {
+    transition: width 0.5s ease-out;
+  }
+}
+@media (max-width: 880px) {
+  .ops-split,
+  .ops-resources {
+    grid-template-columns: 1fr;
+  }
+  .ops-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:700px) {
+  .ops-budget {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ops-timeline li {
+    grid-template-columns: 1fr auto;
+  }
+  .ops-lane {
+    grid-template-columns: minmax(0, 1fr) minmax(12px, 1fr) 70px 58px;
+  }
+}
+.ops-wall .route-world {
+  max-width: 115vh;
+  margin: auto;
+}
+.ops-wall .route-pin span {
+  position: absolute;
+  width: max-content;
+  max-width: 140px;
+  padding: 5px 9px;
+  background: #061a34d9;
+  font-size: 12px;
+  font-style: normal;
+  box-shadow: 0 3px 12px #0002;
+  border: 1px solid #ffffff25;
+  border-radius: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

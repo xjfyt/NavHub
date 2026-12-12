@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "icons": { "128": "icon.png" },
+  "name": "NavHub 新标签页",
+  "version": "0.3.1",
+  "description": "新标签页打开自托管 NavHub，经确认后把当前网页加入桌面。",
+  "permissions": ["storage", "activeTab"],
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "action": { "default_title": "收藏至 NavHub", "default_popup": "popup.html" },
+  "options_page": "options.html"
+}

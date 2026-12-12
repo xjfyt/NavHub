@@ -17,6 +17,7 @@ import { SpaceEditor } from "./SpaceEditor";
 import { Insights } from "./Insights";
 import { sections, inSpace, savedNetwork, type View } from "./workbench";
 import type { Space } from "./api";
+const Integrations = lazy(() => import("./integrations"));
 const Monitor = lazy(() => import("./monitor"));
 const Fleet = lazy(() => import("./fleet"));
 const Portal = lazy(() => import("./portal"));
@@ -301,6 +302,7 @@ export default function ServiceCenter({
                 }}
               />
             )}
+            {page === "integrations" && privileged && <Integrations />}
             {page === "fleet" && privileged && <Fleet />}
             {page === "connectors" && privileged && (
               <Connectors directory={directory} onRefresh={refresh} />

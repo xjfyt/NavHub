@@ -41,6 +41,35 @@
       content="NavHub — 自托管的个人导航与工作台，聚合书签、搜索与小组件。"
     />
     <style>
+      #root:empty::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: 28px;
+        height: 28px;
+        border: 3px solid #ffffff40;
+        border-top-color: white;
+        border-radius: 50%;
+        opacity: 0;
+        animation: boot 900ms 450ms linear infinite;
+      }
+      @keyframes boot {
+        from {
+          opacity: 1;
+          transform: rotate(0deg);
+        }
+        to {
+          opacity: 1;
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #root:empty::after {
+          animation: none;
+          opacity: 1;
+        }
+      }
       #root:empty::before {
         content: "";
         position: fixed;
@@ -146,10 +175,14 @@
               );
             }
             if (type !== "video") {
-              var small = (Math.max(innerWidth, innerHeight) <= 1024 ||
-                (navigator.connection && navigator.connection.saveData)) &&
+              var small =
+                (Math.max(innerWidth, innerHeight) <= 1024 ||
+                  (navigator.connection && navigator.connection.saveData)) &&
                 /^\/api\/wallpapers\/[a-f0-9-]{36}\/preview$/i.test(poster);
-              addPreload(small ? poster + "?size=screen" : url, poster ? "auto" : "high");
+              addPreload(
+                small ? poster + "?size=screen" : url,
+                poster ? "auto" : "high",
+              );
             }
           };
           if (

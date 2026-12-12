@@ -36,9 +36,11 @@ export const modeOpts = [
 
 export const navItems = [
   { id: "general", icon: navIcons.general, label: "常规设置" },
+  { id: "scenes", icon: navIcons.apps, label: "桌面场景" },
   { id: "wallpaper", icon: navIcons.wallpaper, label: "背景与壁纸" },
   { id: "search", icon: navIcons.search, label: "搜索引擎" },
   { id: "notify", icon: navIcons.notify, label: "消息通知" },
+  { id: "keys", icon: navIcons.keys, label: "API Key" },
   { id: "about", icon: navIcons.about, label: "关于我们" },
 ];
 

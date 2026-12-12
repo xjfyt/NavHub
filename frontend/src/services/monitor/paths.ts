@@ -49,3 +49,38 @@ export function arc(a: Coordinates, b: Coordinates) {
     )
     .join(" ");
 }
+
+export const probeKey = (p: Probe) => p.kind + ":" + p.name;
+
+export function comparisons(hosts: Host[]) {
+  const groups = new Map<string, { h: Host; p: Probe }[]>();
+  for (const h of hosts) {
+    for (const p of h.stats?.probes ?? []) {
+      const key = probeKey(p);
+      const rows = groups.get(key) ?? [];
+      rows.push({ h, p });
+      groups.set(key, rows);
+    }
+  }
+  return [...groups].sort(([, a], [, b]) => b.length - a.length);
+}
+
+export type Markers = ReturnType<typeof positions>;
+export function connections(
+  markers: Markers,
+  all: Host[],
+  plans: Tweaks["monitorPlans"],
+) {
+  const byId = new Map(markers.map((m) => [m.h.id, m]));
+  const byName = new Map<string, string | null>();
+  for (const h of all) byName.set(h.name, byName.has(h.name) ? null : h.id);
+  return markers.flatMap(({ h, coords }) =>
+    (h.stats?.probes ?? []).flatMap((p) => {
+      const id =
+        plans?.[h.id]?.destinations?.[probeKey(p)] ?? byName.get(p.name);
+      const target = id && byId.get(id);
+      if (!target || id === h.id) return [];
+      return [{ source: h, p, d: arc(coords, target.coords) }];
+    }),
+  );
+}

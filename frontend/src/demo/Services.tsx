@@ -5,6 +5,7 @@ import { Modal, ModalClose } from "../components/Modal";
 import { useDirectory } from "../services/useDirectory";
 import { ServiceOverview } from "../services/ServiceOverview";
 import Monitor from "../services/monitor";
+import Integrations from "../services/integrations";
 import { Insights } from "../services/Insights";
 import Connectors from "../services/connectors";
 import { views } from "../services/workbench";
@@ -101,6 +102,7 @@ export default function DemoServices({ onClose }: { onClose: () => void }) {
               onService={select}
             />
           )}
+          {page === "integrations" && <Integrations />}
           {page === "insights" && (
             <Insights
               directory={directory}

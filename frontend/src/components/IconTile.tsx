@@ -1,3 +1,4 @@
+import { Indicator } from "../services/desktopStatus";
 import { RecordDockVisit } from "../utils/dockActivity";
 import React, { useRef } from "react";
 import { IconView, FolderItemView } from "../types";
@@ -112,6 +113,7 @@ const IconTileImpl = ({
           onContextMenu={ctx}
         >
           {children}
+          <Indicator url={icon.url} />
         </a>
       );
     }
@@ -124,6 +126,7 @@ const IconTileImpl = ({
         onContextMenu={ctx}
       >
         {children}
+        <Indicator url={icon.url} />
       </button>
     );
   };

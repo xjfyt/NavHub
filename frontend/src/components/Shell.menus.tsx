@@ -80,6 +80,11 @@ export function buildBlankCtx(
   if (ctx.isGuest) {
     ctx.openCtx(x, y, [
       launchpad,
+      {
+        icon: "settings",
+        label: "偏好设置",
+        onClick: () => ctx.setTweaksOpen(true),
+      },
       ...(import.meta.env.MODE === "demo"
         ? [
             {
@@ -142,12 +147,11 @@ export function buildBlankCtx(
     label: "随机壁纸",
     onClick: ctx.randomWallpaper,
   });
-  if (editable)
-    items.push({
-      icon: "edit",
-      label: "编辑主页",
-      onClick: () => ctx.setTweaksOpen(true),
-    });
+  items.push({
+    icon: editable ? "edit" : "settings",
+    label: editable ? "编辑主页" : "偏好设置",
+    onClick: () => ctx.setTweaksOpen(true),
+  });
   items.push({ divider: true });
   items.push(launchpad, {
     icon: "search",

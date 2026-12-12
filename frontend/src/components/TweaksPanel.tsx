@@ -10,6 +10,8 @@ import type {
   PublicWallpaperSource,
 } from "../types";
 import { navItems } from "./tweaks/constants";
+import { ScenesSection } from "./tweaks/ScenesSection";
+import { ApiKeysSection } from "./tweaks/ApiKeysSection";
 import { GeneralSection } from "./tweaks/GeneralSection";
 import { WallpaperSection } from "./tweaks/WallpaperSection";
 import { NotifySection } from "./tweaks/NotifySection";
@@ -32,6 +34,7 @@ export const TweaksPanel = ({
     deleteCustomEngine,
   } = useWorkspace();
   const s = workspace.preferences.tweaks || {};
+  const canUseKeys = me && !workspace.guest && import.meta.env.MODE !== "demo";
   const [activeNav, setActiveNav] = useState("general");
   const [sub, setSub] = useState<string | null>(null);
   // UX-7: 正在编辑的自定义引擎(null = 新增模式)。
@@ -141,6 +144,9 @@ export const TweaksPanel = ({
   let content = null;
   if (activeNav === "general")
     content = <GeneralSection sub={sub} setSub={setSub} s={s} set={set} />;
+  else if (activeNav === "scenes") content = <ScenesSection />;
+  else if (activeNav === "keys" && canUseKeys)
+    content = <ApiKeysSection key={me.id + me.role} me={me} />;
   else if (activeNav === "search")
     content = (
       <SearchSection
@@ -238,23 +244,29 @@ export const TweaksPanel = ({
             <div className="tw-user-name">{userName}</div>
           </div>
           <nav className="tw-nav-list">
-            {navItems.map((it) => (
-              <button
-                key={it.id}
-                className={
-                  "tw-nav-item" + (activeNav === it.id ? " active" : "")
-                }
-                onClick={() => {
-                  if (it.id === "notify" && activeNav !== it.id && me)
-                    setMessagesLoading(true);
-                  setActiveNav(it.id);
-                  setSub(null);
-                }}
-              >
-                <span className="tw-nav-ico">{it.icon}</span>
-                <span className="tw-nav-label">{it.label}</span>
-              </button>
-            ))}
+            {navItems
+              .filter((it) =>
+                it.id === "keys"
+                  ? canUseKeys
+                  : me || !["notify", "search"].includes(it.id),
+              )
+              .map((it) => (
+                <button
+                  key={it.id}
+                  className={
+                    "tw-nav-item" + (activeNav === it.id ? " active" : "")
+                  }
+                  onClick={() => {
+                    if (it.id === "notify" && activeNav !== it.id && me)
+                      setMessagesLoading(true);
+                    setActiveNav(it.id);
+                    setSub(null);
+                  }}
+                >
+                  <span className="tw-nav-ico">{it.icon}</span>
+                  <span className="tw-nav-label">{it.label}</span>
+                </button>
+              ))}
           </nav>
           <div className="tw-nav-foot">
             <div className="tw-version" style={{ marginBottom: 4 }}>

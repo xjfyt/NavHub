@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { dateLabel } from "../fleet/model";
 import { active, type Host, type Probe } from "./data";
-import { arc, level, loss, positions } from "./paths";
+import {
+  probeKey,
+  connections,
+  level,
+  loss,
+  positions,
+  type Markers,
+} from "./paths";
 import { readPlan } from "./billing";
 
-const latency = (p: Probe) =>
+export const latency = (p: Probe) =>
   p.latencyMs == null
     ? "未连通"
     : p.latencyMs < 0.1
@@ -62,12 +69,70 @@ export function Quality({ host }: { host: Host }) {
   return (
     <div className="route-probes">
       {probes.map((p) => (
-        <PathRow key={p.name} host={host} probe={p} />
+        <PathRow key={probeKey(p)} host={host} probe={p} />
       ))}
     </div>
   );
 }
-export function Topology({ hosts }: { hosts: Host[] }) {
+export function WorldLinks({
+  markers,
+  all,
+  selected,
+}: {
+  markers: Markers;
+  all: Host[];
+  selected?: Host;
+}) {
+  const { workspace } = useWorkspace();
+  const lines = connections(
+    markers,
+    all,
+    workspace.preferences.tweaks.monitorPlans,
+  );
+  return (
+    <svg viewBox="0 0 720 360" aria-hidden="true">
+      {lines.map(({ source, p, d }) => {
+        const live = active(source);
+        const focus = !selected || source === selected;
+        return (
+          <g
+            key={source.id + ":" + probeKey(p)}
+            data-tone={live ? level(p) : "quiet"}
+            opacity={focus ? 1 : 0.4}
+            stroke="var(--tone)"
+            fill="none"
+          >
+            <path
+              vectorEffect="non-scaling-stroke"
+              d={d}
+              opacity=".65"
+              strokeWidth="1.6"
+              strokeDasharray={!live || !p.received ? "5 5" : undefined}
+            />
+            {live && focus && p.received > 0 && (
+              <path
+                className="ops-beam"
+                vectorEffect="non-scaling-stroke"
+                d={d}
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray="4 74"
+              />
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+export function Topology({
+  hosts,
+  all = hosts,
+}: {
+  hosts: Host[];
+  all?: Host[];
+}) {
+  const form = useRef<HTMLFormElement>(null);
   const { workspace, updateTweaks } = useWorkspace();
   const plans = workspace.preferences.tweaks.monitorPlans ?? {};
   const [choice, select] = useState("");
@@ -84,9 +149,16 @@ export function Topology({ hosts }: { hosts: Host[] }) {
   const left = offset((origin?.x ?? 0) / 7.2),
     top = offset((origin?.y ?? 0) / 3.6);
   const plan = readPlan(plans[current.id]);
-  const save = (lat?: number, lon?: number) => {
+  const save = (
+    lat?: number,
+    lon?: number,
+    destinations = plan.destinations,
+  ) => {
     updateTweaks({
-      monitorPlans: { ...plans, [current.id]: { ...plan, lat, lon } },
+      monitorPlans: {
+        ...plans,
+        [current.id]: { ...plan, lat, lon, destinations },
+      },
     });
     edit("");
   };
@@ -124,29 +196,26 @@ export function Topology({ hosts }: { hosts: Host[] }) {
               top: top + "%",
             }}
           >
-            <svg viewBox="0 0 720 360" aria-hidden="true">
-              {origin &&
-                current.stats?.probes?.map((p) => {
-                  const matches = markers.filter((m) => m.h.name === p.name);
-                  if (matches.length !== 1 || matches[0] === origin)
-                    return null;
-                  return (
-                    <path
-                      key={p.name}
-                      data-tone={active(current) ? level(p) : "quiet"}
-                      d={arc(origin.coords, matches[0].coords)}
-                      stroke="var(--tone)"
-                      fill="none"
-                      strokeWidth={2.5 / factor}
-                      strokeDasharray={
-                        p.received === 0
-                          ? 6 / factor + " " + 5 / factor
-                          : undefined
-                      }
-                    />
-                  );
-                })}
-            </svg>
+            <WorldLinks markers={markers} all={all} selected={current} />
+            {editing === current.id && (
+              <div
+                className="ops-pick"
+                aria-hidden="true"
+                onPointerDown={(event) => {
+                  if (event.button !== 0 || !form.current) return;
+                  const r = event.currentTarget.getBoundingClientRect();
+                  const { elements } = form.current;
+                  (elements.namedItem("lat") as HTMLInputElement).value = (
+                    90 -
+                    (180 * (event.clientY - r.top)) / r.height
+                  ).toFixed(3);
+                  (elements.namedItem("lon") as HTMLInputElement).value = (
+                    (360 * (event.clientX - r.left)) / r.width -
+                    180
+                  ).toFixed(3);
+                }}
+              />
+            )}
             {markers.map(({ h, x, y }) => (
               <button
                 type="button"
@@ -211,12 +280,27 @@ export function Topology({ hosts }: { hosts: Host[] }) {
             <form
               key={current.id}
               className="meter-form"
+              ref={form}
               onSubmit={(e) => {
                 e.preventDefault();
                 const data = new FormData(e.currentTarget);
-                save(Number(data.get("lat")), Number(data.get("lon")));
+                const destinations = { ...plan.destinations };
+                (current.stats?.probes ?? []).forEach((p) => {
+                  const key = probeKey(p);
+                  const value = data.get(key);
+                  if (value) destinations[key] = String(value);
+                  else delete destinations[key];
+                });
+                save(
+                  Number(data.get("lat")),
+                  Number(data.get("lon")),
+                  destinations,
+                );
               }}
             >
+              <small className="ops-span">
+                点击地图取坐标，或手动输入经纬度。
+              </small>
               <label>
                 纬度
                 <input
@@ -241,6 +325,31 @@ export function Topology({ hosts }: { hosts: Host[] }) {
                   defaultValue={origin?.coords.lon}
                 />
               </label>
+              {(current.stats?.probes ?? []).map((p) => {
+                const key = probeKey(p);
+                const value = plan.destinations?.[key];
+                return (
+                  <label className="ops-span" key={key}>
+                    {p.name} · {p.kind.toUpperCase()} 指向
+                    <select name={key} defaultValue={value}>
+                      <option value="">自动匹配唯一同名节点</option>
+                      <option value="-">外部目标，不连线</option>
+                      {value &&
+                        value !== "-" &&
+                        !all.some((h) => h.id === value) && (
+                          <option value={value}>节点已移除</option>
+                        )}
+                      {all
+                        .filter((h) => h !== current)
+                        .map((h) => (
+                          <option key={h.id} value={h.id}>
+                            {h.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                );
+              })}
               <div>
                 <button type="button" onClick={() => save()}>
                   恢复上报位置
