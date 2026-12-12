@@ -69,7 +69,8 @@ jobs:
       - name: Test service, fleet and portal migrations and permissions
         env:
           NAVHUB_SERVICES_TEST_URL: postgres://postgres:ci_ephemeral@127.0.0.1:5432/navhub_services_test
-        run: cargo test --locked -- --ignored handlers::services:: handlers::fleet:: handlers::portal::
+        run: |
+          cargo test --locked -- --ignored handlers::services:: handlers::fleet:: handlers::portal::
 
       - name: Check agent
         working-directory: agent
