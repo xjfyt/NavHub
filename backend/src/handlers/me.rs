@@ -1,5 +1,5 @@
 use crate::{
-    auth::services::Access,
+    auth::{api_key::Scope, services::Access},
     error::AppResult,
     models::{SessionUser, User},
     state::AppState,
@@ -20,12 +20,15 @@ pub struct MeResp {
     pub has_password: bool,
     pub service_center_allowed: bool,
     pub service_publishing_allowed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub api_key_scope: Option<Scope>,
 }
 
 pub async fn get_me(
     State(state): State<Arc<AppState>>,
     Extension(user): Extension<SessionUser>,
     Extension(access): Extension<Access>,
+    scope: Option<Extension<Scope>>,
 ) -> AppResult<Json<MeResp>> {
     let u = sqlx::query_as::<_, User>(
         "SELECT id, username, email, display_name, avatar_url, role, password_hash, casdoor_id, \
@@ -44,6 +47,7 @@ pub async fn get_me(
         has_password: u.password_hash.is_some(),
         service_center_allowed: access.center,
         service_publishing_allowed: access.publishing,
+        api_key_scope: scope.map(|Extension(scope)| scope),
     }))
 }
 
@@ -60,6 +64,7 @@ pub async fn patch_me(
     State(state): State<Arc<AppState>>,
     Extension(user): Extension<SessionUser>,
     Extension(access): Extension<Access>,
+    scope: Option<Extension<Scope>>,
     Json(body): Json<PatchMeReq>,
 ) -> AppResult<Json<MeResp>> {
     let mut u = sqlx::query_as::<_, User>(
@@ -97,5 +102,6 @@ pub async fn patch_me(
         has_password: u.password_hash.is_some(),
         service_center_allowed: access.center,
         service_publishing_allowed: access.publishing,
+        api_key_scope: scope.map(|Extension(scope)| scope),
     }))
 }

@@ -1,5 +1,5 @@
 use crate::{
-    auth::session,
+    auth::{api_key, session},
     error::{AppError, AppResult},
     models::{Role, SessionUser},
     state::AppState,
@@ -72,11 +72,64 @@ async fn db_user_role(state: &Arc<AppState>, uid: Uuid) -> AppResult<Option<(Str
     Ok(row)
 }
 
-pub async fn require_login(
-    State(state): State<Arc<AppState>>,
+enum Login {
+    Required,
+    Optional,
+    SessionOnly,
+}
+
+async fn key_login(
+    state: Arc<AppState>,
     mut req: Request,
     next: Next,
+    hash: Vec<u8>,
+    login: Login,
 ) -> AppResult<Response> {
+    let (user, has_sso, scope) = api_key::authenticate(&state.pg, &hash).await?;
+    if matches!(login, Login::SessionOnly) {
+        return Err(AppError::Forbidden("session_required"));
+    }
+    scope.authorize(user.role, req.method())?;
+    // Never pass raw credentials to resource handlers or slide a parallel cookie.
+    req.headers_mut().remove(header::AUTHORIZATION);
+    req.headers_mut().remove(header::COOKIE);
+    req.extensions_mut().insert(scope);
+    req.extensions_mut()
+        .insert(state.cfg.services.access(user.id, user.role, has_sso));
+    bump_last_seen(state, user.id);
+    if matches!(login, Login::Optional) {
+        req.extensions_mut().insert(Some(user));
+    } else {
+        req.extensions_mut().insert(user);
+    }
+    Ok(next.run(req).await)
+}
+
+pub async fn require_session(
+    State(state): State<Arc<AppState>>,
+    req: Request,
+    next: Next,
+) -> AppResult<Response> {
+    authenticated(state, req, next, Login::SessionOnly).await
+}
+
+pub async fn require_login(
+    State(state): State<Arc<AppState>>,
+    req: Request,
+    next: Next,
+) -> AppResult<Response> {
+    authenticated(state, req, next, Login::Required).await
+}
+
+async fn authenticated(
+    state: Arc<AppState>,
+    mut req: Request,
+    next: Next,
+    login: Login,
+) -> AppResult<Response> {
+    if let Some(hash) = api_key::digest(req.headers())? {
+        return key_login(state, req, next, hash, login).await;
+    }
     let sid = session::extract_sid(req.headers()).ok_or(AppError::Unauthorized)?;
     let data = match session::get_session(&state, &sid).await? {
         Some(d) => d,
@@ -124,6 +177,9 @@ pub async fn optional_login(
     mut req: Request,
     next: Next,
 ) -> AppResult<Response> {
+    if let Some(hash) = api_key::digest(req.headers())? {
+        return key_login(state, req, next, hash, Login::Optional).await;
+    }
     let sid_opt = session::extract_sid(req.headers());
     let mut stale_cookie = false;
     let maybe_user: Option<SessionUser> = match sid_opt.as_deref() {
