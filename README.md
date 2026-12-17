@@ -92,7 +92,7 @@ curl -fsS http://127.0.0.1:8088/api/readyz
 [GitHub Releases](https://github.com/xjfyt/NavHub/releases) 对应的容器镜像由 GitHub Actions 构建。已有 PostgreSQL、Redis 和 S3 的环境可在对应镜像发布后拉取固定版本。容器内的 `127.0.0.1` 指向容器自身，需在配置中填入它能访问的数据库与缓存地址。
 
 ```sh
-docker pull ghcr.io/xjfyt/navhub:v0.3.1
+docker pull ghcr.io/xjfyt/navhub:v0.3.2
 ```
 
 使用 [Docker 部署指南](docs/07-deployment/01-docker.md)中的挂载和网络设置启动。**旧版请先备份数据库、对象存储和配置**，再按[升级与回退](docs/07-deployment/04-upgrade.md)验证登录、旧桌面和服务权限。已有部署请保持原 Compose 项目名和数据卷。

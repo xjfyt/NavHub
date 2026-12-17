@@ -12,7 +12,7 @@ Open the demo, use Alt + L for the launcher, then click the pulse icon for the s
 
 ## Install
 
-Use a new checkout with Docker Compose v2 and OpenSSL. This script creates a new directory, chooses random passwords and binds to loopback. Its default image is the published v0.3.1 release.
+Use a new checkout with Docker Compose v2 and OpenSSL. This script creates a new directory, chooses random passwords and binds to loopback. Its default image is the published v0.3.2 release.
 
 ```sh
 sh scripts/install.sh --dir "$HOME/navhub" --port 8088

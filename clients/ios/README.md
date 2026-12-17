@@ -1,6 +1,6 @@
 # NavHub for iPhone and iPad
 
-SwiftUI + WKWebView，要求 iOS / iPadOS 17 或更新版本。工程使用 Xcode 16 支持的同步目录格式，无第三方依赖。版本为 0.3.1 (1)。
+SwiftUI + WKWebView，要求 iOS / iPadOS 17 或更新版本。工程使用 Xcode 16 支持的同步目录格式，无第三方依赖。版本为 0.3.2 (2)。
 
 ## 一、运行
 
