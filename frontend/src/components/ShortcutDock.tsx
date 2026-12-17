@@ -1,8 +1,13 @@
 import { useSyncExternalStore, type MouseEvent } from "react";
-import { dockSites, type DockActivity } from "../utils/dockActivity";
+import { useDraggable } from "@dnd-kit/core";
+import {
+  dockSites,
+  isDockSite,
+  type DockActivity,
+} from "../utils/dockActivity";
 import type { CtxItem } from "./ContextMenu";
 import type { IconView } from "../types";
-import { safeHttpUrl, parseBuiltinIconUrl } from "../utils/iconSources";
+import { parseBuiltinIconUrl } from "../utils/iconSources";
 import { SiteImage } from "./SiteImage";
 import { Icon } from "./Icon";
 import "./shortcuts.css";
@@ -13,7 +18,7 @@ export function collectPins(icons: IconView[], ids?: string[]) {
   return [...new Set(ids)]
     .flatMap((id) => {
       const i = byId.get(id);
-      return i && !i.isFolder && safeHttpUrl(i.url) ? [i] : [];
+      return i && isDockSite(i) ? [i] : [];
     })
     .slice(0, 10);
 }
@@ -44,6 +49,7 @@ export function Dock({
   pin,
   changePins,
   hideDock,
+  receiving = false,
 }: {
   showLaunchpad: () => void;
   sites: IconView[];
@@ -54,6 +60,7 @@ export function Dock({
   pin: (id: string) => void;
   changePins: (ids: string[]) => void;
   hideDock: () => void;
+  receiving?: boolean;
 }) {
   const usage = useSyncExternalStore(
     activity.subscribe,
@@ -124,7 +131,12 @@ export function Dock({
     openCtx(e.clientX, e.clientY, items);
   }
   return (
-    <nav className="shortcut-dock" aria-label="快捷栏">
+    <nav
+      className="shortcut-dock"
+      aria-label="快捷栏"
+      data-dock-drop
+      data-receiving={receiving || undefined}
+    >
       <button
         type="button"
         className="shortcut-launchpad"
@@ -151,20 +163,14 @@ export function Dock({
         </span>
       </button>
       {links.slice(0, limit).map((i, index) => (
-        <button
+        <DockLink
           key={i.id}
-          className={
-            index === 0 || index === pins.length ? "dock-section" : undefined
-          }
-          data-pinned={index < pins.length}
-          type="button"
-          aria-label={i.name}
-          title={i.name}
-          onClick={() => open(i)}
+          site={i}
+          section={index === 0 || index === pins.length}
+          pinned={index < pins.length}
+          open={open}
           onContextMenu={(e) => options(e, i)}
-        >
-          <ShortcutImage item={i} />
-        </button>
+        />
       ))}
       {links.length > limit && (
         <button
@@ -190,5 +196,40 @@ export function Dock({
         </button>
       )}
     </nav>
+  );
+}
+
+function DockLink({
+  site,
+  section,
+  pinned,
+  open,
+  onContextMenu,
+}: {
+  site: IconView;
+  section: boolean;
+  pinned: boolean;
+  open: (site: IconView) => void;
+  onContextMenu: (event: MouseEvent) => void;
+}) {
+  const { setNodeRef, listeners, isDragging } = useDraggable({
+    id: "dock:" + site.id,
+    data: { dockSiteId: site.id },
+  });
+  return (
+    <button
+      ref={setNodeRef}
+      {...listeners}
+      className={section ? "dock-section" : undefined}
+      data-pinned={pinned}
+      data-dragging={isDragging || undefined}
+      type="button"
+      aria-label={site.name}
+      title={site.name}
+      onClick={() => open(site)}
+      onContextMenu={onContextMenu}
+    >
+      <ShortcutImage item={site} />
+    </button>
   );
 }

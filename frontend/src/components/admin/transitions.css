@@ -40,7 +40,7 @@
     animation: nh-fade 180ms ease-out;
   }
   .admin-side {
-    animation: admin-side-in 300ms var(--nh-settle);
+    animation: admin-side-in 235ms var(--nh-settle);
   }
   .admin-root .admin-nav {
     transition:
@@ -61,19 +61,19 @@
     scale: 1.14;
   }
   .admin-page {
-    animation: nh-appear 265ms var(--nh-settle);
+    animation: nh-appear 225ms var(--nh-settle);
   }
   .admin-stats > * {
-    animation: admin-card 330ms var(--nh-settle) backwards;
+    animation: admin-card 270ms var(--nh-settle) backwards;
   }
   .admin-stats > :nth-child(2) {
-    animation-delay: 32ms;
+    animation-delay: 22ms;
   }
   .admin-stats > :nth-child(3) {
-    animation-delay: 64ms;
+    animation-delay: 44ms;
   }
   .admin-stats > :nth-child(4) {
-    animation-delay: 96ms;
+    animation-delay: 66ms;
   }
   .admin-table td {
     transition: background-color 160ms ease;
@@ -89,15 +89,13 @@
   }
   @keyframes admin-card {
     from {
-      opacity: 0.18;
-      translate: 0 10px;
-      scale: 0.984;
+      opacity: 0.55;
+      translate: 0 6px;
     }
   }
   @keyframes admin-side-in {
     from {
-      opacity: 0.36;
-      translate: -12px 0;
+      translate: -8px 0;
     }
   }
 }

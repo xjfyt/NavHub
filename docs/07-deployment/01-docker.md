@@ -30,7 +30,7 @@ docker compose -f docker-compose.yaml -f docker-compose.config.yaml ps
 将容器可访问的地址填入配置文件。下例使用固定的发布镜像，绑定本机端口，适用于同机反向代理。请在对应的 [GitHub Release](https://github.com/xjfyt/NavHub/releases) 镜像构建完成后执行。已有安装请先按[升级与回退](04-upgrade.md)备份。
 
 ```sh
-IMAGE=ghcr.io/xjfyt/navhub:v0.3.1
+IMAGE=ghcr.io/xjfyt/navhub:v0.3.2
 docker pull "$IMAGE"
 docker run -d --name navhub --restart unless-stopped --stop-timeout 35 \
   -p 127.0.0.1:8088:8088 \

@@ -1,7 +1,12 @@
 import { createContext } from "react";
 import type { IconView } from "../types";
+import { safeHttpUrl } from "./iconSources";
 
 export const RecordDockVisit = createContext<(id: string) => void>(() => {});
+
+export function isDockSite(icon: Pick<IconView, "isFolder" | "url">) {
+  return !icon.isFolder && !!safeHttpUrl(icon.url);
+}
 
 type Activity = {
   visits: [string, number][];

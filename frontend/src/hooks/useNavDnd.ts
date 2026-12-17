@@ -18,6 +18,7 @@ import {
 } from "@dnd-kit/core";
 import { useI18n } from "../i18n";
 import { IconView, WidgetView } from "../types";
+import { isDockSite } from "../utils/dockActivity";
 import {
   mouseActivationConstraint,
   touchActivationConstraint,
@@ -91,6 +92,8 @@ export interface UseNavDndArgs {
   onReorderGroupItems: (groupId: string, items: LayoutOrder) => void;
   onReorderFolderItems: (folderId: string, order: string[]) => void;
   onDropItem: (drop: NavDrop) => void;
+  dockEnabled: boolean;
+  onPinDockIcon: (id: string) => boolean;
 }
 
 type Point = { x: number; y: number };
@@ -101,11 +104,16 @@ interface Preview {
   folderId?: string;
   mergeId?: string;
   armed?: boolean;
+  fromDock?: boolean;
+  pinOnly?: boolean;
 }
 
 interface DragSession {
   sourceGroupId: string;
   sourceFolder: IconView | null;
+  fromDock: boolean;
+  pinOnly: boolean;
+  pinToDock?: boolean;
   item: NavGridItem;
   point: Point;
   origin: Point;
@@ -150,9 +158,10 @@ function suppressDropClick() {
       if (
         event.detail &&
         event.target instanceof Element &&
-        event.target.closest(".nav-cell, .folder-motion-cell")
+        event.target.closest(".nav-cell, .folder-motion-cell, .shortcut-dock")
       ) {
         event.preventDefault();
+        event.stopPropagation();
       }
     },
     options,
@@ -250,6 +259,7 @@ export function useNavDnd(args: UseNavDndArgs) {
     folderGrid.current = grid;
   }, []);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [overDock, setOverDock] = useState(false);
   const base = useMemo(
     () => groupItems({ icons, widgets, activeGroup }),
     [icons, widgets, activeGroup],
@@ -259,7 +269,13 @@ export function useNavDnd(args: UseNavDndArgs) {
   const previewGroup = preview?.groupId;
   const previewFolder = preview?.folderId;
   const gridItems = useMemo(() => {
-    if (!item || previewGroup !== activeGroup || previewFolder || index == null)
+    if (
+      !item ||
+      previewGroup !== activeGroup ||
+      previewFolder ||
+      index == null ||
+      index < 0
+    )
       return base;
     return project(base, item, index);
   }, [item, base, activeGroup, previewGroup, previewFolder, index]);
@@ -270,7 +286,8 @@ export function useNavDnd(args: UseNavDndArgs) {
       !openedFolder ||
       openedFolder.id !== previewFolder ||
       item?.kind !== "icon" ||
-      index == null
+      index == null ||
+      index < 0
     )
       return entries;
     return project(entries, item.icon, index);
@@ -323,7 +340,7 @@ export function useNavDnd(args: UseNavDndArgs) {
           shown.armed === next.armed)
       )
         return;
-      setPreview(next);
+      setPreview({ ...next, fromDock: s.fromDock });
     };
     const now = performance.now();
     clearTimeout(s.timer);
@@ -341,8 +358,22 @@ export function useNavDnd(args: UseNavDndArgs) {
     };
 
     s.landing = undefined;
-    if (!canEditGroup(sourceGroupId)) return;
     const under = document.elementFromPoint(x, y);
+    const pinToDock =
+      !s.fromDock &&
+      a.dockEnabled &&
+      active.kind === "icon" &&
+      isDockSite(active.icon) &&
+      !!under?.closest("[data-dock-drop]");
+    if (pinToDock !== !!s.pinToDock) {
+      s.pinToDock = pinToDock;
+      setOverDock(pinToDock);
+    }
+    if (pinToDock || s.pinOnly || !canEditGroup(sourceGroupId)) {
+      clearCue();
+      return;
+    }
+    if (s.fromDock && !under?.closest(".nav-content")) return;
     const button = under?.closest<HTMLElement>("[data-group-id]");
     const dest = button?.dataset.groupId;
     if (dest) {
@@ -444,6 +475,7 @@ export function useNavDnd(args: UseNavDndArgs) {
       slot &&
       inspectSlot(slot, px, py, from, shown?.mergeId === slot.id ? 6 : 0);
     const mergeable =
+      !s.fromDock &&
       hit?.center &&
       target?.kind === "icon" &&
       !target.icon.readOnly &&
@@ -538,6 +570,8 @@ export function useNavDnd(args: UseNavDndArgs) {
     stop(s);
     session.current = null;
     setPreview(null);
+    setOverDock(false);
+    if (s.fromDock) return;
     const { args: a } = latest.current;
     if (a.activeGroup !== s.sourceGroupId) a.setActiveGroup(s.sourceGroupId);
     if (a.openedFolder?.id !== s.sourceFolder?.id)
@@ -550,17 +584,39 @@ export function useNavDnd(args: UseNavDndArgs) {
   }
 
   function onDragStart(e: DragStartEvent) {
-    const id = String(e.active.id);
+    const dockSiteId = e.active.data.current?.dockSiteId;
+    const fromDock = typeof dockSiteId === "string";
+    const id = fromDock ? dockSiteId : String(e.active.id);
     const { args: a, base: original } = latest.current;
     const group = a.activeGroup;
-    if (!a.canEditGroup(group)) return;
-    const folder = a.openedFolder;
-    const list = folder?.folderItems ?? original;
-    const index = list.findIndex((it) => it.id === id);
-    if (index < 0) return;
-    const item = folder
-      ? fromIcon(childAsIcon(folder.folderItems[index], group))
-      : original[index];
+    const folder = fromDock
+      ? (a.icons.find((icon) => icon.folderItems?.some((it) => it.id === id)) ??
+        null)
+      : a.openedFolder;
+    const index = (folder?.folderItems ?? original).findIndex(
+      (it) => it.id === id,
+    );
+    let item: NavGridItem | undefined;
+    if (folder) {
+      const child = folder.folderItems[index];
+      if (child) item = fromIcon(childAsIcon(child, folder.groupId));
+    } else if (fromDock) {
+      const icon = a.icons.find((it) => it.id === id);
+      if (icon && isDockSite(icon)) item = fromIcon(icon);
+    } else {
+      item = original[index];
+    }
+    if (!item) return;
+    const entry = item.kind === "icon" ? item.icon : item.widget;
+    const sourceGroupId = entry.groupId;
+    const movable =
+      a.canEditGroup(sourceGroupId) && !(folder?.readOnly ?? entry.readOnly);
+    if (fromDock && (!movable || !a.canEditGroup(group))) return;
+    if (
+      !movable &&
+      (!a.dockEnabled || item.kind !== "icon" || !isDockSite(item.icon))
+    )
+      return;
     const origin = pointOf(e.activatorEvent);
     spoken.current = {
       name:
@@ -572,8 +628,10 @@ export function useNavDnd(args: UseNavDndArgs) {
     };
     const abort = new AbortController();
     const s: DragSession = {
-      sourceGroupId: group,
+      sourceGroupId,
       sourceFolder: folder,
+      fromDock,
+      pinOnly: !movable,
       item,
       point: origin,
       origin,
@@ -582,7 +640,14 @@ export function useNavDnd(args: UseNavDndArgs) {
       previousScroll: document.querySelector(".nav-content")?.scrollTop ?? 0,
     };
     session.current = s;
-    setPreview({ item, index, groupId: group, folderId: folder?.id });
+    setPreview({
+      item,
+      index: fromDock || !movable ? -1 : index,
+      groupId: group,
+      folderId: folder?.id,
+      fromDock,
+      pinOnly: !movable,
+    });
     // Native client coordinates remain stable while auto-scrolling. Capture
     // the release itself, even if it precedes the next animation frame.
     const track = (event: Event) => {
@@ -641,6 +706,15 @@ export function useNavDnd(args: UseNavDndArgs) {
     );
     const entries = origin && "folderItems" in origin ? origin.folderItems : [];
     const child = s.sourceFolder && entries.find((it) => it.id === s.item.id);
+    if (s.pinToDock && origin && (!s.sourceFolder || child)) {
+      cancel();
+      if (a.onPinDockIcon(s.item.id))
+        spoken.current.outcome =
+          lang === "zh"
+            ? `已将“${spoken.current.name}”固定到快捷栏。`
+            : `Pinned ${spoken.current.name} to the Dock.`;
+      return;
+    }
     if (!drop || !origin || origin.readOnly || (s.sourceFolder && !child)) {
       cancel();
       return;
@@ -648,6 +722,7 @@ export function useNavDnd(args: UseNavDndArgs) {
     stop(s);
     session.current = null;
     setPreview(null);
+    setOverDock(false);
     const name = spoken.current.name;
     const target =
       drop.targetId && a.icons.find((it) => it.id === drop.targetId);
@@ -708,6 +783,10 @@ export function useNavDnd(args: UseNavDndArgs) {
     mergeId: preview?.mergeId,
     armed: preview?.armed,
     isDragging: !!item,
+    fromDock: !!preview?.fromDock,
+    movingDesktopItem: !!preview && !preview.fromDock && !preview.pinOnly,
+    dockEnabled: args.dockEnabled,
+    overDock,
     sensors,
     accessibility,
     collisionDetection: pointerWithin,

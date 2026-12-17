@@ -6,6 +6,7 @@ import "./navMotion.css";
 import { useDesktopMotion } from "../hooks/useDesktopMotion";
 import { GroupView, IconView, Tweaks, WidgetView } from "../types";
 import { opensInPlace } from "../utils/nativeClient";
+import { isDockSite } from "../utils/dockActivity";
 import { IconTile } from "./IconTile";
 import { Icon } from "./Icon";
 import { pickEmptyState } from "../utils/emptyState";
@@ -315,11 +316,12 @@ export const NavView = ({
               key={item.id}
               item={item}
               disabled={
-                !editable ||
-                (item.kind === "icon"
-                  ? item.icon.readOnly
-                  : item.widget.readOnly)
+                item.kind === "icon"
+                  ? (!editable || item.icon.readOnly) &&
+                    !(dnd.dockEnabled && isDockSite(item.icon))
+                  : !editable || item.widget.readOnly
               }
+              dockPlaceholder={dnd.fromDock && item.id === dnd.activeId}
               merge={
                 item.id === dnd.mergeId
                   ? dnd.armed
@@ -486,18 +488,20 @@ const NavCellContent = React.memo(NavCellContentImpl);
 // their layout and trigger sortable context updates on every pointer move.
 const NavGridCell = React.memo(function Cell({
   disabled,
+  dockPlaceholder,
   merge,
   dropLabel,
   ...content
 }: React.ComponentProps<typeof NavCellContent> & {
   disabled: boolean;
+  dockPlaceholder: boolean;
   merge?: "armed" | "pending";
   dropLabel?: string;
 }) {
   const { item } = content;
   const { listeners, setNodeRef, isDragging } = useDraggable({
     id: item.id,
-    disabled,
+    disabled: disabled || dockPlaceholder,
   });
 
   const canStart = (target: EventTarget) =>
@@ -515,7 +519,7 @@ const NavGridCell = React.memo(function Cell({
       data-drop-label={dropLabel}
       className={
         `nav-cell w-${item.span.w} h-${item.span.h}` +
-        (isDragging ? " is-dragging" : "")
+        (isDragging || dockPlaceholder ? " is-dragging" : "")
       }
       role="presentation"
       onMouseDown={(e) => {

@@ -9,7 +9,7 @@ const users = ["root", "reader"].map((username, index) => ({
   username,
   displayName: index ? "测试读者" : "测试管理员",
   email: username + "@example.org",
-  avatarUrl: null,
+  avatarUrl: index ? "/test-unreadable-avatar.svg" : "/icon.svg",
   role: index ? "user" : "superadmin",
   casdoorBound: index === 1,
   hasPassword: index === 0,
@@ -252,6 +252,11 @@ try {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (!request.url().startsWith(base)) return route.abort();
+    if (path === "/test-unreadable-avatar.svg")
+      return route.fulfill({
+        contentType: "image/svg+xml",
+        body: "unreadable",
+      });
     if (path === "/api/services/search" && request.method() === "POST") {
       searches.push(request.postDataJSON());
       return route.fulfill({
@@ -412,6 +417,12 @@ try {
   await p.keyboard.press("Escape");
   await p.locator(".avatar-btn").click();
   await p.locator(".user-menu").getByText("管理后台", { exact: true }).click();
+  const accountAvatar = p.locator(".admin-account .admin-user-avatar img");
+  await accountAvatar.waitFor();
+  await p.waitForFunction(
+    () => document.querySelector(".admin-account img")?.naturalWidth > 0,
+  );
+  assert.equal(await accountAvatar.getAttribute("src"), "/icon.svg");
   await tab("服务中心");
   await text("打开内网").waitFor();
   await label("搜索服务").fill("empty");
@@ -423,6 +434,10 @@ try {
   await text("请至少填写一个访问地址").waitFor();
   await cancel("添加服务");
   await tab("用户管理");
+  await p
+    .locator(".admin-table .admin-user-avatar")
+    .filter({ hasText: "测试" })
+    .waitFor();
   await label("搜索用户").fill("reader@");
   await label("来源筛选").selectOption("sso");
   await label("测试读者 (@reader) 的角色").selectOption("admin");

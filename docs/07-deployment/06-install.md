@@ -17,7 +17,7 @@ cd NavHub
 sh scripts/install.sh
 ```
 
-默认使用已发布镜像 `ghcr.io/xjfyt/navhub:v0.3.1`，创建 `$HOME/navhub`，访问 [本机首页](http://127.0.0.1:8088/)。目标目录的父目录须已存在。目标已存在、为空目录或为符号链接时脚本会退出。每次安装使用单独的项目名、网络和数据卷。
+默认使用已发布镜像 `ghcr.io/xjfyt/navhub:v0.3.2`，创建 `$HOME/navhub`，访问 [本机首页](http://127.0.0.1:8088/)。目标目录的父目录须已存在。目标已存在、为空目录或为符号链接时脚本会退出。每次安装使用单独的项目名、网络和数据卷。
 
 首次登录用户名为 `superadmin`，在安装机上私下查看 `.env` 的 `ADMIN_PASSWORD`，登录后按页面要求修改。脚本不会把密码打印到终端。不要公开 `.env`、未经脱敏的 Compose 配置输出或容器检查结果。
 
@@ -55,8 +55,8 @@ sh scripts/install.sh --image navhub:candidate --dir "$HOME/navhub-candidate" --
 在仓库根目录运行 `sh scripts/test-install.sh` 检查离线生成、随机凭证、目录权限和拒绝覆盖。传入已存在的本机镜像可额外运行隔离安装、就绪、配置读取与登录测试，完成后自动清理本次测试的容器和卷。自动选择临时端口需要 Python 3，也可设置 `NAVHUB_TEST_PORT`。
 
 ```sh
-docker pull ghcr.io/xjfyt/navhub:v0.3.1
-sh scripts/test-install.sh ghcr.io/xjfyt/navhub:v0.3.1
+docker pull ghcr.io/xjfyt/navhub:v0.3.2
+sh scripts/test-install.sh ghcr.io/xjfyt/navhub:v0.3.2
 ```
 
 ---

@@ -179,7 +179,11 @@ test(
     await key("W");
     await until(async () => (await count()) === 2, "shortcut close");
     await chrome.locator(".switch").first().click();
+    await chrome.locator(".tab.active").waitFor();
+    const tabNode = await chrome.locator(".tab.active").elementHandle();
     await chrome.locator(".brand").click();
+    await chrome.locator(".brand.active").waitFor();
+    assert.equal(await tabNode.evaluate((node) => node.isConnected), true);
     assert.equal(
       await inspect('document.querySelector("#memo").value'),
       "keep",
@@ -198,8 +202,8 @@ test(
     }
     await key("9");
     await chrome.locator(".tab.active:last-child").waitFor();
-    assert.ok(
-      await chrome.locator("#strip").evaluate((el) => el.scrollLeft > 0),
+    await chrome.waitForFunction(
+      () => document.querySelector("#strip").scrollLeft > 0,
     );
     for (let n = 10; n > 0; n--) {
       await key("9");

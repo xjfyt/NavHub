@@ -9,12 +9,12 @@ sh scripts/install.sh [--generate-only] [--dir DIRECTORY] [--port PORT] [--image
   --generate-only  Generate files without contacting Docker or the network
   --dir            New directory (default: $HOME/navhub)
   --port           Host loopback port (default: 8088)
-  --image          Published or local image (default: ghcr.io/xjfyt/navhub:v0.3.1)
+  --image          Published or local image (default: ghcr.io/xjfyt/navhub:v0.3.2)
 HELP
 }
 dir="$HOME/navhub"
 port=8088
-image=ghcr.io/xjfyt/navhub:v0.3.1
+image=ghcr.io/xjfyt/navhub:v0.3.2
 generate=no
 while [ "$#" -gt 0 ]; do
   case "$1" in

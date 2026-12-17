@@ -162,19 +162,20 @@ export const Shell = ({
     [sites, tweaks.dockIds],
   );
   const pinned = pins.map((i) => i.id);
-  const pin = (id: string) => {
-    if (!pinned.includes(id) && pinned.length >= 10) {
+  const setDockPin = (id: string, enabled: boolean) => {
+    if (pinned.includes(id) === enabled) return true;
+    if (enabled && pinned.length >= 10) {
       toast.error("快捷栏最多固定 10 个网站");
-      return;
+      return false;
     }
-    if (pinned.includes(id)) activity.hide(id);
+    if (!enabled) activity.hide(id);
     updateTweaks({
-      ...(!pinned.includes(id) && { dockEnabled: true }),
-      dockIds: pinned.includes(id)
-        ? pinned.filter((i) => i !== id)
-        : [...pinned, id],
+      ...(enabled && { dockEnabled: true }),
+      dockIds: enabled ? [...pinned, id] : pinned.filter((i) => i !== id),
     });
+    return true;
   };
+  const pin = (id: string) => setDockPin(id, !pinned.includes(id));
   const [tweaksOpen, setTweaksOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -423,6 +424,8 @@ export const Shell = ({
     onReorderGroupItems: reorderGroupItems,
     onReorderFolderItems: reorderFolderItems,
     onDropItem: dropItem,
+    dockEnabled,
+    onPinDockIcon: (id) => setDockPin(id, true),
   });
 
   const { openedFolder } = navDnd;
@@ -717,7 +720,7 @@ export const Shell = ({
               setAddCatOpen(true);
             }}
             onReorderGroup={reorderGroup}
-            dndActiveItemId={navDnd.activeId}
+            dndActiveItemId={navDnd.movingDesktopItem ? navDnd.activeId : null}
           />
 
           <main className={dockEnabled ? "main with-shortcuts" : "main"}>
@@ -729,6 +732,7 @@ export const Shell = ({
                 sites={sites}
                 activity={activity}
                 pin={pin}
+                receiving={navDnd.overDock}
                 changePins={(ids) => updateTweaks({ dockIds: ids })}
                 hideDock={() => updateTweaks({ dockEnabled: false })}
                 openCtx={openCtx}

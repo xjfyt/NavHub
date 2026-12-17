@@ -1,6 +1,8 @@
-/* Keep the current wallpaper (including video) behind a single frosted surface. */
-body:has(.launchpad:not(.lp-exit)) .app {
+/* Hide desktop controls so the launcher shares the current desktop background. */
+body:has(.launchpad:not(.lp-exit)) :is(.app, .mobile-nav-toggle) {
   visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 .launchpad {
   position: fixed;
@@ -11,8 +13,6 @@ body:has(.launchpad:not(.lp-exit)) .app {
   align-items: center;
   justify-items: center;
   color: white;
-  background: linear-gradient(175deg, #111e3e2b, #05163250);
-  backdrop-filter: blur(54px) saturate(1.2);
   overflow: clip;
   user-select: none;
   overscroll-behavior: none;
@@ -241,25 +241,29 @@ body:has(.launchpad:not(.lp-exit)) .app {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .launchpad.lp-exit {
-    animation: lp-fade 160ms ease-in forwards;
+  body:has(.launchpad) :is(.app, .mobile-nav-toggle) {
+    transition:
+      opacity 180ms ease,
+      visibility 180ms;
   }
-  .launchpad.lp-exit .lp-grid {
-    animation: lp-show 160ms ease-in reverse forwards;
+  .launchpad {
+    animation: nh-fade 180ms ease-out;
   }
   .lp-grid {
-    animation: lp-show 210ms cubic-bezier(0.2, 0.8, 0.3, 1);
+    animation: lp-show 250ms var(--nh-settle);
   }
   .lp-cell {
-    transition: transform 245ms cubic-bezier(0.22, 0.82, 0.24, 1);
+    transition: transform 245ms var(--nh-settle);
   }
   .lp-icon {
     transition:
       transform 160ms ease,
       box-shadow 180ms ease;
   }
-  .lp-cell:not(.lp-held) > button:hover .lp-icon {
-    transform: scale(1.05);
+  @media (hover: hover) {
+    .lp-cell:not(.lp-held) > button:hover .lp-icon {
+      transform: scale(1.05);
+    }
   }
   .lp-cell:not(.lp-held) > button:active .lp-icon {
     transform: scale(0.95);
@@ -267,13 +271,7 @@ body:has(.launchpad:not(.lp-exit)) .app {
 }
 @keyframes lp-show {
   from {
-    opacity: 0;
-    transform: scale(1.07);
-  }
-}
-@keyframes lp-fade {
-  to {
-    opacity: 0;
+    transform: scale(1.035);
   }
 }
 .launchpad > .ctx-menu {

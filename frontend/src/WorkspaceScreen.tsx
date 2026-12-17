@@ -1,4 +1,3 @@
-import { DesktopStatus } from "./services/desktopStatus";
 import { Me, Workspace } from "./types";
 import { WorkspaceProvider } from "./hooks/useWorkspace";
 import { Shell } from "./components/Shell";
@@ -19,13 +18,11 @@ export function WorkspaceScreen(props: {
       initialWorkspace={workspace}
       onReload={onReload}
     >
-      <DesktopStatus me={props.revalidating ? null : me}>
-        <Shell
-          revalidating={props.revalidating}
-          onLogout={onLogout}
-          onRequestLogin={onRequestLogin}
-        />
-      </DesktopStatus>
+      <Shell
+        revalidating={props.revalidating}
+        onLogout={onLogout}
+        onRequestLogin={onRequestLogin}
+      />
     </WorkspaceProvider>
   );
 }

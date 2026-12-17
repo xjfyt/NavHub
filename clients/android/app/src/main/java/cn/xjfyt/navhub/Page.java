@@ -1,5 +1,6 @@
 package cn.xjfyt.navhub;
 
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -7,6 +8,7 @@ import android.net.http.SslError;
 import android.os.Message;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.animation.DecelerateInterpolator;
 import android.webkit.*;
 import android.widget.*;
 import androidx.webkit.WebViewCompat;
@@ -90,6 +92,8 @@ final class Page extends FrameLayout {
     }
 
     void hideTab() {
+        animate().cancel();
+        setAlpha(1f);
         setVisibility(GONE);
         if (web != null) web.onPause();
     }
@@ -103,6 +107,14 @@ final class Page extends FrameLayout {
         }
         web.onResume();
         setVisibility(VISIBLE);
+        animateTabIn();
+    }
+
+    void animateTabIn() {
+        if (!ValueAnimator.areAnimatorsEnabled()) return;
+        setAlpha(0.82f);
+        animate().alpha(1f).setDuration(170)
+                .setInterpolator(new DecelerateInterpolator()).start();
     }
 
     void sleep() {
@@ -115,6 +127,7 @@ final class Page extends FrameLayout {
 
     void release() {
         released = true;
+        animate().cancel();
         if (signIn != null) signIn.dismiss();
         saved = null;
         if (web != null) detachBrowser();

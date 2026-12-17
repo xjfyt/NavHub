@@ -137,6 +137,7 @@ html[data-mode="light"] :focus-visible {
   inset: 0;
   z-index: 1;
   overflow: hidden;
+  pointer-events: none;
 }
 /* Only the wallpaper that arrives during a shuffle transition fades in. The
    first paint shows the wallpaper instantly so a cached image isn't hidden
@@ -6874,7 +6875,7 @@ html[data-mode="light"] .nav-empty-btn.primary {
     order: 0 !important;
     z-index: 55;
     transform: translateX(-110%);
-    transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 245ms var(--nh-settle);
     overflow-y: auto;
     opacity: 1 !important;
     pointer-events: auto !important;
@@ -6891,13 +6892,23 @@ html[data-mode="light"] .nav-empty-btn.primary {
   }
 
   /* 半透明遮罩:抽屉打开时盖住内容,点击关闭。 */
-  .app.mobile-nav-open .mobile-nav-backdrop {
+  .app .mobile-nav-backdrop {
     display: block;
     position: fixed;
     inset: 0;
     z-index: 50;
     background: rgba(4, 8, 20, 0.42);
-    backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 200ms ease-out,
+      visibility 200ms;
+  }
+  .app.mobile-nav-open .mobile-nav-backdrop {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
 
   /* 内容区:回收侧边栏让出的横向空间,给汉堡按钮留出顶部空间。 */
@@ -7174,30 +7185,4 @@ html[data-mode="light"] .tile:focus-visible {
     padding: 0;
     margin-top: 6px;
   }
-}
-
-.tile-status {
-  position: absolute;
-  top: 8px;
-  right: 10%;
-  width: 12px;
-  height: 12px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #8798ab;
-  pointer-events: none;
-  box-shadow: 0 1px 4px #001c3a44;
-  z-index: 1;
-}
-.tile-status[data-state="up"] {
-  background: #0db786;
-}
-.tile-status[data-state="down"] {
-  background: #f0495d;
-}
-.tile-status[data-state="slow"] {
-  background: #f49c15;
-}
-.tile-status[data-state="maintenance"] {
-  background: #7380ec;
 }

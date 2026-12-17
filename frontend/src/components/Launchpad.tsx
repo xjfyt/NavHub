@@ -127,17 +127,38 @@ export default function Launchpad({
   const page = Math.min(requestedPage, pages - 1);
   const [menu, setMenu] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [touchLayout] = useState(
+    () => window.matchMedia("(pointer: coarse)").matches,
+  );
+  const exit = useRef<Animation | null>(null);
   const completeClose = useEffectEvent(onClose);
   useEffect(() => {
-    if (!closing) return;
-    const timer = window.setTimeout(completeClose, 160);
-    return () => window.clearTimeout(timer);
+    const animation = exit.current;
+    if (!closing || !animation) return;
+    const finish = () => completeClose();
+    if (animation.playState === "finished") finish();
+    else animation.onfinish = finish;
+    return () => {
+      animation.onfinish = null;
+      animation.cancel();
+    };
   }, [closing]);
 
   function dismiss() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (exit.current) return;
+    const pad = surface.current?.parentElement;
+    if (
+      !pad?.animate ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       onClose();
-    else setClosing(true);
+      return;
+    }
+    exit.current = pad.animate(
+      { opacity: [getComputedStyle(pad).opacity, "0"] },
+      { duration: 180, easing: "ease-in-out", fill: "forwards" },
+    );
+    setClosing(true);
   }
   const [drag, setDrag] = useState<{
     from: number;
@@ -146,6 +167,7 @@ export default function Launchpad({
   } | null>(null);
   const surface = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const backdrop = useRef<HTMLButtonElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const ignoreClick = useRef(false);
 
@@ -159,11 +181,17 @@ export default function Launchpad({
     setDrag(null);
   };
 
+  function focusLauncher() {
+    (touchLayout ? backdrop.current : search.current)?.focus({
+      preventScroll: true,
+    });
+  }
+
   function turn(next: number) {
     if (next < 0 || next >= pages || next === page) return;
     setMenu(false);
     setPage(next);
-    search.current?.focus();
+    focusLauncher();
   }
 
   const onResize = useEffectEvent(() => {
@@ -243,7 +271,7 @@ export default function Launchpad({
     setFolderId("");
     setEditing(false);
     setPage(parentPage.current);
-    requestAnimationFrame(() => search.current?.focus());
+    requestAnimationFrame(focusLauncher);
   }
   function back() {
     if (gesture.current) cancel();
@@ -660,6 +688,7 @@ export default function Launchpad({
           <Icon name="search" size={19} />
           <input
             ref={search}
+            data-initial-focus={!touchLayout || undefined}
             value={query}
             placeholder="搜索应用"
             aria-label="搜索应用"
@@ -749,8 +778,10 @@ export default function Launchpad({
         </div>
       )}
       <button
+        ref={backdrop}
         type="button"
         className="lp-back"
+        data-initial-focus={touchLayout || undefined}
         aria-label={folder ? "关闭文件夹" : "关闭启动器"}
         onPointerDown={(e) => start(e)}
         onClick={(e) => {

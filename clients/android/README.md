@@ -1,6 +1,6 @@
 # NavHub for Android
 
-基于 Android 系统 WebView 的手机和平板客户端。支持 Android 9（API 28）及以上版本。当前版本 0.3.1（1）。
+基于 Android 系统 WebView 的手机和平板客户端。支持 Android 9（API 28）及以上版本。当前版本 0.3.2（2）。
 
 ## 一、构建安装
 

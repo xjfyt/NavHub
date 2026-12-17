@@ -67,6 +67,75 @@ try {
     assert.equal(orders.filter((r) => r.n === n).length, 4);
     await p.close();
   }
+  const p = await b.newPage({
+    viewport: { width: 1440, height: 850 },
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  p.setDefaultTimeout(10000);
+  await p.goto(base);
+  const shortcut = p.locator(".shortcut-dock").getByRole("button", {
+    name: "图标 1",
+    exact: true,
+  });
+  await shortcut.click({ button: "right" });
+  await p.getByText("固定到快捷栏", { exact: true }).click();
+  const source = await shortcut.boundingBox();
+  const destination = await p
+    .locator('.nav-grid [data-nav-item-id="item3"]')
+    .boundingBox();
+  const saved = p.waitForRequest(
+    (req) => req.url().endsWith("/reorder-items"),
+    {
+      timeout: 10000,
+    },
+  );
+  await p.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(destination.x + 8, destination.y + 40, { steps: 18 });
+  await p.mouse.up();
+  const { order } = (await saved).postDataJSON();
+  assert.equal(order.filter((item) => item.id === "item0").length, 1);
+  assert.ok(order.findIndex((item) => item.id === "item0") > 0);
+  assert.equal(await shortcut.getAttribute("data-pinned"), "true");
+  await p.route("**/api/workspace/drop", async (route) => {
+    const response = await p.request.get(new URL("/api/workspace", base).href);
+    const { icons } = await response.json();
+    await route.fulfill({
+      json: {
+        groupIds: ["1", "2"],
+        icons: icons.map((icon) =>
+          icon.id === "item0" ? { ...icon, groupId: "2", sortOrder: 0 } : icon,
+        ),
+        widgets: [],
+        undoId: null,
+      },
+    });
+  });
+  // dnd-kit captures the click that follows mouseup for 50 ms.
+  await p.waitForTimeout(80);
+  await p.locator('[data-group-id="2"]').click();
+  await p.locator('[data-group-id="2"].active').waitFor();
+  const moved = p.waitForResponse(
+    (response) => response.url().endsWith("/api/workspace/drop"),
+    { timeout: 10000 },
+  );
+  await p.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(destination.x + 8, destination.y + 40, { steps: 18 });
+  await p.mouse.up();
+  const drop = (await moved).request().postDataJSON();
+  assert.equal(drop.id, "item0");
+  assert.equal(drop.sourceGroupId, "1");
+  assert.equal(drop.targetGroupId, "2");
+  const movedIcon = p.locator('.nav-grid [data-nav-item-id="item0"]');
+  await movedIcon.waitFor();
+  await p.waitForTimeout(80);
+  await p.locator('[data-group-id="1"]').click();
+  await movedIcon.waitFor({ state: "detached" });
+  assert.equal(await shortcut.getAttribute("data-pinned"), "true");
+  await p.close();
+  console.log("Dock shortcut repositions the existing desktop icon");
 } finally {
   server.kill();
   await b?.close();
