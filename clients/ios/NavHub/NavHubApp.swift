@@ -23,13 +23,19 @@ struct BrowserScreen: View {
     @ObservedObject var browser: Browser
 
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                if let web = browser.active.web { WebSurface(web: web).id(browser.active.id) }
+                if let web = browser.active.web {
+                    WebSurface(web: web)
+                        .id(browser.active.id)
+                        .transition(.asymmetric(insertion: .opacity, removal: .identity))
+                }
                 PageStatus(page: browser.active, browser: browser)
             }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: browser.active.id)
             if sizeClass == .regular && browser.pages.count > 1 {
                 TabStrip(browser: browser)
             }

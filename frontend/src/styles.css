@@ -6875,7 +6875,7 @@ html[data-mode="light"] .nav-empty-btn.primary {
     order: 0 !important;
     z-index: 55;
     transform: translateX(-110%);
-    transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 245ms var(--nh-settle);
     overflow-y: auto;
     opacity: 1 !important;
     pointer-events: auto !important;
@@ -6892,13 +6892,23 @@ html[data-mode="light"] .nav-empty-btn.primary {
   }
 
   /* 半透明遮罩:抽屉打开时盖住内容,点击关闭。 */
-  .app.mobile-nav-open .mobile-nav-backdrop {
+  .app .mobile-nav-backdrop {
     display: block;
     position: fixed;
     inset: 0;
     z-index: 50;
     background: rgba(4, 8, 20, 0.42);
-    backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 200ms ease-out,
+      visibility 200ms;
+  }
+  .app.mobile-nav-open .mobile-nav-backdrop {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
 
   /* 内容区:回收侧边栏让出的横向空间,给汉堡按钮留出顶部空间。 */

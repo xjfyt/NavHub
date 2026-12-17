@@ -32,6 +32,8 @@ struct TabList: View {
 
 struct TabStrip: View {
     @ObservedObject var browser: Browser
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
@@ -48,7 +50,9 @@ struct TabStrip: View {
             }
             .frame(height: 44)
             .onChange(of: browser.active.id, initial: true) {
-                withAnimation { proxy.scrollTo(browser.active.id, anchor: .center) }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
+                    proxy.scrollTo(browser.active.id, anchor: .center)
+                }
             }
         }
     }

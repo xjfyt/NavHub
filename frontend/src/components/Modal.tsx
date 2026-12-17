@@ -161,20 +161,29 @@ export function Modal({
       onCloseRef.current();
       return;
     }
-    panel.animate([{ scale: "0.975", translate: "0 5px" }], {
-      duration: 125,
-      easing: "ease-in",
-    });
-    const fade = overlay.animate([{ opacity: 0 }], {
-      duration: 125,
-      easing: "ease-in",
-    });
+    const panelStyle = getComputedStyle(panel);
+    const opacity = getComputedStyle(overlay).opacity;
+    const timing: KeyframeAnimationOptions = {
+      duration: 165,
+      easing: "cubic-bezier(.3, 0, .65, 1)",
+      fill: "forwards",
+    };
+    const slide = panel.animate(
+      [
+        { scale: panelStyle.scale, translate: panelStyle.translate },
+        { scale: 0.98, translate: "0 6px" },
+      ],
+      timing,
+    );
+    const fade = overlay.animate({ opacity: [opacity, "0"] }, timing);
     closing.current = fade;
     fade.onfinish = () => {
-      closing.current = null;
       if (panel.isConnected && dialogs.at(-1) === panel) onCloseRef.current();
+      // Release the exit styles if the owner keeps the dialog mounted.
+      requestAnimationFrame(() => fade.cancel());
     };
     fade.oncancel = () => {
+      slide.cancel();
       closing.current = null;
     };
   }, [renderOverlay]);

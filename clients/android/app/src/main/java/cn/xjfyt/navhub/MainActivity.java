@@ -274,6 +274,7 @@ public final class MainActivity extends Activity {
         Page page = new Page(this, previous == null);
         tabs.add(page);
         viewport.addView(page, MATCH_PARENT, MATCH_PARENT);
+        if (previous != null) page.animateTabIn();
         changedTab();
         return page;
     }

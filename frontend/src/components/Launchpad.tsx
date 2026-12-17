@@ -130,17 +130,35 @@ export default function Launchpad({
   const [touchLayout] = useState(
     () => window.matchMedia("(pointer: coarse)").matches,
   );
+  const exit = useRef<Animation | null>(null);
   const completeClose = useEffectEvent(onClose);
   useEffect(() => {
-    if (!closing) return;
-    const timer = window.setTimeout(completeClose, 160);
-    return () => window.clearTimeout(timer);
+    const animation = exit.current;
+    if (!closing || !animation) return;
+    const finish = () => completeClose();
+    if (animation.playState === "finished") finish();
+    else animation.onfinish = finish;
+    return () => {
+      animation.onfinish = null;
+      animation.cancel();
+    };
   }, [closing]);
 
   function dismiss() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (exit.current) return;
+    const pad = surface.current?.parentElement;
+    if (
+      !pad?.animate ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       onClose();
-    else setClosing(true);
+      return;
+    }
+    exit.current = pad.animate(
+      { opacity: [getComputedStyle(pad).opacity, "0"] },
+      { duration: 180, easing: "ease-in-out", fill: "forwards" },
+    );
+    setClosing(true);
   }
   const [drag, setDrag] = useState<{
     from: number;

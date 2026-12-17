@@ -14,11 +14,33 @@ function notice(text) {
 }
 
 let last = "";
+let selected;
 const strip = $("#strip");
+const tabElements = new Map();
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 strip.addEventListener("wheel", (event) => {
   if (Math.abs(event.deltaY) > Math.abs(event.deltaX))
     strip.scrollLeft += event.deltaY;
 });
+
+function createTab(id) {
+  const item = document.createElement("div");
+  item.className = "tab";
+  const name = document.createElement("button");
+  name.className = "switch";
+  name.onclick = () => run("select", id);
+  item.onauxclick = (event) => {
+    if (event.button === 1) run("close", id);
+  };
+  const close = document.createElement("button");
+  close.title = "关闭标签页";
+  close.className = "close";
+  close.textContent = "×";
+  close.onclick = () => run("close", id);
+  item.append(name, close);
+  return { item, name };
+}
+
 function renderTabs(state) {
   document.body.classList.toggle("first", state.first);
   $("#count").textContent = state.tabs.length;
@@ -26,29 +48,34 @@ function renderTabs(state) {
   const snapshot = JSON.stringify([state.active, state.tabs]);
   if (snapshot === last) return;
   last = snapshot;
-  strip.replaceChildren();
-  for (const tab of state.tabs.slice(1)) {
-    const item = document.createElement("div");
-    item.className = "tab" + (state.active === tab.id ? " active" : "");
-    const name = document.createElement("button");
-    name.className = "switch";
+  const tabs = state.tabs.slice(1);
+  const ids = new Set(tabs.map((tab) => tab.id));
+  for (const [id, { item }] of tabElements) {
+    if (ids.has(id)) continue;
+    item.remove();
+    tabElements.delete(id);
+  }
+  tabs.forEach((tab, index) => {
+    let elements = tabElements.get(tab.id);
+    if (!elements) {
+      elements = createTab(tab.id);
+      tabElements.set(tab.id, elements);
+    }
+    const { item, name } = elements;
+    item.classList.toggle("active", state.active === tab.id);
     name.title = tab.title + " · " + tab.host;
     name.textContent = tab.title;
-    name.onclick = () => run("select", tab.id);
-    item.onauxclick = (event) => {
-      if (event.button === 1) run("close", tab.id);
-    };
-    const close = document.createElement("button");
-    close.title = "关闭标签页";
-    close.className = "close";
-    close.textContent = "×";
-    close.onclick = () => run("close", tab.id);
-    item.append(name, close);
-    strip.append(item);
+    if (strip.children[index] !== item)
+      strip.insertBefore(item, strip.children[index] ?? null);
+  });
+  if (selected !== state.active) {
+    selected = state.active;
+    tabElements.get(selected)?.item.scrollIntoView({
+      inline: "nearest",
+      block: "nearest",
+      behavior: reducedMotion.matches ? "auto" : "smooth",
+    });
   }
-  strip
-    .querySelector(".active")
-    ?.scrollIntoView({ inline: "nearest", block: "nearest" });
 }
 window.client.onNotice(notice);
 window.client.onState((state) => {

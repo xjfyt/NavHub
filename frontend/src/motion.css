@@ -43,7 +43,7 @@
     animation: nh-fade 175ms ease-out;
   }
   [data-modal-backdrop] > [role="dialog"] {
-    animation: nh-sheet 270ms var(--nh-spring);
+    animation: nh-dialog-in 240ms var(--nh-settle);
   }
   .ctx-menu,
   .user-menu {
@@ -57,6 +57,12 @@
       opacity: 0;
       translate: 0 10px;
       scale: 0.96;
+    }
+  }
+  @keyframes nh-dialog-in {
+    from {
+      translate: 0 8px;
+      scale: 0.98;
     }
   }
   @keyframes nh-appear {

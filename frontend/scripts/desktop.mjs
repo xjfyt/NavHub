@@ -306,6 +306,10 @@ try {
   await mobile.waitForFunction(
     () => document.querySelector("video.bg-wallpaper-video")?.currentTime > 0,
   );
+  const mobileMenu = mobile.locator(".mobile-nav-backdrop");
+  await mobile.locator(".mobile-nav-toggle").tap();
+  await mobileMenu.tap({ position: { x: 200, y: 390 } });
+  await mobileMenu.waitFor({ state: "hidden" });
   const mobileAddress = mobile.url();
   let popups = 0;
   mobile.on("popup", () => popups++);

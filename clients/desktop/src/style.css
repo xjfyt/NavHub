@@ -464,3 +464,31 @@ button[data-action="reset"] {
     flex-wrap: wrap;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  header button,
+  #panel button,
+  .tab {
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      scale 170ms cubic-bezier(0.18, 0.83, 0.22, 1);
+  }
+  header button:active:not(:disabled),
+  #panel button:active:not(:disabled) {
+    scale: 0.96;
+  }
+  #panel:not([hidden]),
+  #failure:not([hidden]) {
+    animation: panel-in 230ms cubic-bezier(0.18, 0.83, 0.22, 1);
+  }
+  .tab,
+  #notice:not([hidden]) {
+    animation: panel-in 160ms ease-out;
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0.45;
+      translate: 0 5px;
+    }
+  }
+}
