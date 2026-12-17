@@ -54,43 +54,15 @@ export const AdminUserAvatar = ({
   avatarUrl: string | null;
   name: string;
 }) => {
-  const [broken, setBroken] = useState(false);
-  const text = name.trim().slice(0, 2).toUpperCase() || "U";
-
-  if (avatarUrl && !broken) {
-    return (
-      <img
-        src={avatarUrl}
-        alt={name}
-        onErrorCapture={() => setBroken(true)}
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: "50%",
-          objectFit: "cover",
-          display: "block",
-          background: "var(--admin-border-soft)",
-        }}
-      />
-    );
-  }
-
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   return (
-    <div
-      style={{
-        width: 32,
-        height: 32,
-        borderRadius: "50%",
-        background: "var(--accent)",
-        color: "var(--text-inv)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontWeight: "bold",
-      }}
-    >
-      {text}
-    </div>
+    <span className="admin-user-avatar" aria-hidden="true">
+      {avatarUrl && avatarUrl !== failedUrl ? (
+        <img src={avatarUrl} alt="" onError={() => setFailedUrl(avatarUrl)} />
+      ) : (
+        Array.from(name.trim()).slice(0, 2).join("").toUpperCase() || "U"
+      )}
+    </span>
   );
 };
 

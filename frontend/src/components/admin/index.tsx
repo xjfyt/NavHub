@@ -11,7 +11,7 @@ import {
 } from "react";
 import { Icon } from "../Icon";
 import { useWorkspace } from "../../hooks/useWorkspace";
-import { ErrorBoundary } from "./shared";
+import { AdminUserAvatar, ErrorBoundary } from "./shared";
 
 // Each admin tab is its own chunk so navigating into the panel doesn't pull
 // in a 60KB monolith for users who only need one screen.
@@ -55,6 +55,7 @@ export const AdminShell = ({
   }, [visibleTab]);
   const { me, workspace } = useWorkspace();
   const isSuper = me?.role === "superadmin";
+  const accountName = me?.displayName || me?.username || "";
 
   const tabs = [
     { id: "dashboard", name: "总览", icon: "grid" },
@@ -120,11 +121,12 @@ export const AdminShell = ({
           ))}
         </nav>
         <div className="admin-account">
-          <span>
-            {(me?.displayName || me?.username || "A").slice(0, 1).toUpperCase()}
-          </span>
+          <AdminUserAvatar
+            avatarUrl={me?.avatarUrl ?? null}
+            name={accountName}
+          />
           <div>
-            {me?.displayName || me?.username}
+            {accountName}
             <small>{isSuper ? "超级管理员" : "管理员"}</small>
           </div>
         </div>
