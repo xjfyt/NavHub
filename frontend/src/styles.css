@@ -7175,29 +7175,3 @@ html[data-mode="light"] .tile:focus-visible {
     margin-top: 6px;
   }
 }
-
-.tile-status {
-  position: absolute;
-  top: 8px;
-  right: 10%;
-  width: 12px;
-  height: 12px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #8798ab;
-  pointer-events: none;
-  box-shadow: 0 1px 4px #001c3a44;
-  z-index: 1;
-}
-.tile-status[data-state="up"] {
-  background: #0db786;
-}
-.tile-status[data-state="down"] {
-  background: #f0495d;
-}
-.tile-status[data-state="slow"] {
-  background: #f49c15;
-}
-.tile-status[data-state="maintenance"] {
-  background: #7380ec;
-}
