@@ -275,7 +275,10 @@ export const FolderOverlay = ({
               <FolderCell
                 key={it.id}
                 item={it}
-                disabled={!onRename || folder.readOnly}
+                disabled={
+                  (!onRename || folder.readOnly) &&
+                  !(dnd.dockEnabled && safeHttpUrl(it.url))
+                }
                 placeholder={
                   it.id === dnd.activeId &&
                   !folder.folderItems.some((child) => child.id === it.id)

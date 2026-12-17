@@ -108,6 +108,29 @@ try {
     await dock.getByRole("button", { name: pinTarget, exact: true }).count(),
     1,
   );
+  const desktopIcon = q(".nav-grid .tile-icon").first();
+  const { x, y, width, height } = await desktopIcon.boundingBox();
+  const dockBox = await dock.boundingBox();
+  const dragged = await desktopIcon.locator("img").getAttribute("alt");
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(dockBox.x + 5, dockBox.y + 25, { steps: 16 });
+  await q(".shortcut-dock[data-receiving]").waitFor();
+  await page.mouse.up();
+  await dock
+    .locator('[data-pinned="true"]')
+    .getByRole("img", {
+      name: dragged,
+      exact: true,
+    })
+    .waitFor();
+  assert.equal(await desktopIcon.locator("img").getAttribute("alt"), dragged);
+  await dock.getByRole("button", { name: dragged, exact: true }).click({
+    button: "right",
+  });
+  await page.getByText("从快捷栏移除", { exact: true }).click();
+  await q(".shortcut-launchpad").click({ button: "right" });
+  await page.getByText("重置本机常用网站", { exact: true }).click();
   await page.setViewportSize({ width: 420, height: 850 });
   await q(".shortcut-more").click();
   assert.ok((await q(".ctx-menu .ctx-item").count()) > 0);
