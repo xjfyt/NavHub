@@ -160,8 +160,22 @@ try {
   await anchor.click();
   await (await popup).close();
   assert.equal(await links.first().getAttribute("aria-label"), name);
+  const wallpaper = await q("video.bg-wallpaper-video").elementHandle();
+  const wallpaperTime = await wallpaper.evaluate((video) => video.currentTime);
   await q(".shortcut-launchpad").click();
   await q(".lp-grid").waitFor();
+  assert.equal(
+    await q(".launchpad").evaluate((el) => getComputedStyle(el).backdropFilter),
+    "none",
+  );
+  await page.waitForFunction(
+    ({ video, time }) =>
+      video === document.querySelector("video.bg-wallpaper-video") &&
+      video.currentTime !== time &&
+      !video.paused,
+    { video: wallpaper, time: wallpaperTime },
+  );
+  await wallpaper.dispose();
   await page.waitForTimeout(320);
   const cells = q(".lp-cell button:enabled");
   assert.equal(await cells.count(), 35);
@@ -281,6 +295,48 @@ try {
     0,
   );
   console.log("reduced motion OK");
+
+  const mobile = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    locale: "zh-CN",
+  });
+  await mobile.goto(base, { waitUntil: "domcontentloaded" });
+  await mobile.waitForFunction(
+    () => document.querySelector("video.bg-wallpaper-video")?.currentTime > 0,
+  );
+  const mobileAddress = mobile.url();
+  let popups = 0;
+  mobile.on("popup", () => popups++);
+  const mobileLaunchpad = mobile.locator(".launchpad");
+  const mobileBackdrop = mobileLaunchpad.locator(".lp-back");
+  const mobileVideo = await mobile
+    .locator("video.bg-wallpaper-video")
+    .elementHandle();
+  for (let i = 0; i < 2; i++) {
+    const time = await mobileVideo.evaluate((video) => video.currentTime);
+    await mobile.locator(".shortcut-launchpad").tap();
+    await mobileLaunchpad.locator(".lp-grid").waitFor();
+    await mobile.waitForFunction(() =>
+      document.activeElement?.classList.contains("lp-back"),
+    );
+    await mobile.waitForFunction(
+      ({ video, time }) =>
+        video === document.querySelector("video.bg-wallpaper-video") &&
+        video.playsInline &&
+        video.currentTime !== time &&
+        !video.paused &&
+        !document.fullscreenElement,
+      { video: mobileVideo, time },
+    );
+    await mobileBackdrop.tap({ position: { x: 8, y: 350 } });
+    await mobileLaunchpad.waitFor({ state: "detached" });
+  }
+  assert.equal(mobile.url(), mobileAddress);
+  assert.equal(popups, 0);
+  await mobile.close();
+  console.log("Mobile launcher and inline video wallpaper OK");
 } finally {
   await browser.close();
   await server?.close();

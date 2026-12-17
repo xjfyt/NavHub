@@ -127,6 +127,9 @@ export default function Launchpad({
   const page = Math.min(requestedPage, pages - 1);
   const [menu, setMenu] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [touchLayout] = useState(
+    () => window.matchMedia("(pointer: coarse)").matches,
+  );
   const completeClose = useEffectEvent(onClose);
   useEffect(() => {
     if (!closing) return;
@@ -146,6 +149,7 @@ export default function Launchpad({
   } | null>(null);
   const surface = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const backdrop = useRef<HTMLButtonElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const ignoreClick = useRef(false);
 
@@ -159,11 +163,17 @@ export default function Launchpad({
     setDrag(null);
   };
 
+  function focusLauncher() {
+    (touchLayout ? backdrop.current : search.current)?.focus({
+      preventScroll: true,
+    });
+  }
+
   function turn(next: number) {
     if (next < 0 || next >= pages || next === page) return;
     setMenu(false);
     setPage(next);
-    search.current?.focus();
+    focusLauncher();
   }
 
   const onResize = useEffectEvent(() => {
@@ -243,7 +253,7 @@ export default function Launchpad({
     setFolderId("");
     setEditing(false);
     setPage(parentPage.current);
-    requestAnimationFrame(() => search.current?.focus());
+    requestAnimationFrame(focusLauncher);
   }
   function back() {
     if (gesture.current) cancel();
@@ -660,6 +670,7 @@ export default function Launchpad({
           <Icon name="search" size={19} />
           <input
             ref={search}
+            data-initial-focus={!touchLayout || undefined}
             value={query}
             placeholder="搜索应用"
             aria-label="搜索应用"
@@ -749,8 +760,10 @@ export default function Launchpad({
         </div>
       )}
       <button
+        ref={backdrop}
         type="button"
         className="lp-back"
+        data-initial-focus={touchLayout || undefined}
         aria-label={folder ? "关闭文件夹" : "关闭启动器"}
         onPointerDown={(e) => start(e)}
         onClick={(e) => {

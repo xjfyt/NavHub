@@ -137,6 +137,7 @@ html[data-mode="light"] :focus-visible {
   inset: 0;
   z-index: 1;
   overflow: hidden;
+  pointer-events: none;
 }
 /* Only the wallpaper that arrives during a shuffle transition fades in. The
    first paint shows the wallpaper instantly so a cached image isn't hidden

@@ -1,4 +1,4 @@
-/* Keep the current wallpaper (including video) behind a single frosted surface. */
+/* Hide desktop controls so the launcher shares the current desktop background. */
 body:has(.launchpad:not(.lp-exit)) .app {
   visibility: hidden;
 }
@@ -11,8 +11,6 @@ body:has(.launchpad:not(.lp-exit)) .app {
   align-items: center;
   justify-items: center;
   color: white;
-  background: linear-gradient(175deg, #111e3e2b, #05163250);
-  backdrop-filter: blur(54px) saturate(1.2);
   overflow: clip;
   user-select: none;
   overscroll-behavior: none;
